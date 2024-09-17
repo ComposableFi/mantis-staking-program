@@ -66,6 +66,7 @@ pub mod restaking_v2 {
         ctx: Context<InitializeStaking>,
         whitelisted_token: Pubkey,
         paused: bool,
+        unstaking_period: u64,
     ) -> Result<()> {
         msg!("Initializng Restaking program");
 
@@ -76,6 +77,7 @@ pub mod restaking_v2 {
         common_state.whitelisted_token = whitelisted_token;
         common_state.mint = ctx.accounts.mint.key();
         common_state.paused = paused;
+        common_state.unstaking_period = unstaking_period;
 
         Ok(())
     }
@@ -743,7 +745,7 @@ pub mod restaking_v2 {
         ctx: Context<UpdateStakingParamsStaking>,
         paused: bool,
     ) -> Result<()> {
-        msg!("Updating token pause flag for {} to {}", mint, paused);
+        msg!("Updating token pause flag to {}", paused);
         let staking_params = &mut ctx.accounts.common_state;
         // let whitelisted_token = staking_params
         //     .whitelisted_tokens
@@ -1024,6 +1026,7 @@ pub struct Deposit<'info> {
 
 #[derive(Accounts)]
 pub struct DepositStaking<'info> {
+    #[account(mut)]
     pub staker: Signer<'info>,
 
     #[account(mut)]
@@ -1031,6 +1034,20 @@ pub struct DepositStaking<'info> {
 
     #[account(mut, seeds = [COMMON_SEED], bump)]
     pub common_state: Account<'info, CommonStateStaking>,
+
+    /// Stake status PDA
+    #[account(
+        init,
+        seeds = [
+            b"StakeStatus".as_ref(),
+            staker.key().to_bytes().as_ref(),
+            common_state.key().to_bytes().as_ref()
+        ],
+        bump,
+        space = StakeStatus::LEN,
+        payer = staker
+    )]
+    pub claim_status: Account<'info, StakeStatus>,
 
     pub token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
@@ -1281,6 +1298,8 @@ pub struct CommonStateStaking {
     /// [Mint] of the token to be distributed.
     pub mint: Pubkey,
 
+    pub unstaking_period: u64,
+
     pub whitelisted_token: Pubkey, 
     /// Bump seed.
     pub bump: u8,
@@ -1291,6 +1310,31 @@ pub struct CommonStateStaking {
 impl CommonStateStaking {
     pub const LEN: usize = 8 + std::mem::size_of::<CommonStateStaking>();
 }
+
+/// Holds whether or not a claimant has claimed tokens.
+#[account]
+#[derive(Default)]
+pub struct StakeStatus {
+    /// Authority that staked the tokens.
+    pub staker: Pubkey,
+    /// Locked amount  
+    pub stake_amount: Option<u64>,
+
+    //timestamp when the stake was started
+    pub stake_timestamp_start: Option<i64>, 
+    /// unstake amount
+    pub unstake_amount: u64,
+
+    /// timestamp when the unstake was started
+    pub unstake_timestamp_start: Option<i64>,
+    // pub already_staked_duration_time: i64,
+}
+
+impl StakeStatus {
+    pub const LEN: usize = 8 + std::mem::size_of::<StakeStatus>();
+}
+
+
 
 #[error_code]
 pub enum ErrorCodes {
