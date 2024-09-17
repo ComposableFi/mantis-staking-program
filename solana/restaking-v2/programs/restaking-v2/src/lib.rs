@@ -228,6 +228,9 @@ pub mod restaking_v2 {
         //     .iter()
         //     .position(|x| &x.address == stake_token_mint)
         //     .ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
+        if common_state.whitelisted_token != *stake_token_mint {
+            return Err(error!(ErrorCodes::InvalidTokenMint));
+        }
 
         // let whitelisted_token =
         //     &common_state.whitelisted_tokens[whitelisted_token_idx];
@@ -482,6 +485,10 @@ pub mod restaking_v2 {
 
         // let whitelisted_token =
         //     &common_state.whitelisted_tokens[whitelisted_token_idx];
+
+        if common_state.whitelisted_token != *stake_token_mint {
+            return Err(error!(ErrorCodes::InvalidTokenMint));
+        }
 
         let bump = ctx.bumps.common_state;
         let seeds = [COMMON_SEED, core::slice::from_ref(&bump)];
