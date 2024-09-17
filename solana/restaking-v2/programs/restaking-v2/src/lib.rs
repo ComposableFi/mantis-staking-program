@@ -237,9 +237,9 @@ pub mod restaking_v2 {
         // let whitelisted_token =
         //     &common_state.whitelisted_tokens[whitelisted_token_idx];
 
-        // if whitelisted_token.paused {
-        //     return Err(error!(ErrorCodes::TokenDepositIsPaused));
-        // }
+        if common_state.paused {
+            return Err(error!(ErrorCodes::TokenDepositIsPaused));
+        }
 
         if ctx.accounts.staker_token_account.amount < amount {
             return Err(error!(ErrorCodes::NotEnoughTokensToStake));
