@@ -64,6 +64,7 @@ pub mod restaking_v2 {
 
     pub fn initialize_staking(
         ctx: Context<InitializeStaking>,
+        whitelisted_token: Pubkey,
     ) -> Result<()> {
         msg!("Initializng Restaking program");
 
@@ -71,6 +72,7 @@ pub mod restaking_v2 {
 
         common_state.admin = ctx.accounts.admin.key();
         // common_state.bump = *ctx.bumps.get("common_state").unwrap(); ??
+        common_state.whitelisted_token = whitelisted_token;
         common_state.mint = ctx.accounts.mint.key();
 
         Ok(())
@@ -1197,6 +1199,8 @@ pub struct CommonStateStaking {
     pub admin: Pubkey,
     /// [Mint] of the token to be distributed.
     pub mint: Pubkey,
+
+    pub whitelisted_token: Pubkey, 
     /// Bump seed.
     pub bump: u8,
     pub new_admin_proposal: Option<Pubkey>,
