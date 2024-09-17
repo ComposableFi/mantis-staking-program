@@ -670,6 +670,52 @@ pub mod restaking_v2 {
         Ok(())
     }
 
+    /// Whitelists new tokens
+    ///
+    /// This method checks if any of the new token mints which are to be whitelisted
+    /// are already whitelisted. If they are the method fails to update the
+    /// whitelisted token list.
+    pub fn update_token_whitelist_staking(
+        ctx: Context<UpdateStakingParamsStaking>,
+        new_token_mint: Pubkey,
+    ) -> Result<()> {
+        let staking_params = &mut ctx.accounts.common_state;
+
+        // let mut token_address_set = BTreeSet::new();
+        // let is_token_list_unique = new_token_mints
+        //     .iter()
+        //     .all(|token_mint| token_address_set.insert(token_mint.address));
+
+        // if !is_token_list_unique {
+        //     return Err(error!(ErrorCodes::TokenListContainDuplicates));
+        // }
+
+        // let contains_mint = new_token_mints.iter().any(|token_mint| {
+        //     staking_params.whitelisted_tokens.iter().any(
+        //         |whitelisted_token_mint| {
+        //             whitelisted_token_mint.address == token_mint.address
+        //         },
+        //     )
+        // });
+
+        if staking_params.whitelisted_token == new_token_mint {
+            return Err(error!(ErrorCodes::TokenAlreadyWhitelisted));
+        }
+
+        // let new_token_mints = new_token_mints
+        //     .into_iter()
+        //     .map(StakeToken::from)
+        //     .collect::<Vec<StakeToken>>();
+
+        staking_params.whitelisted_token = new_token_mint;
+
+        // staking_params
+        //     .whitelisted_tokens
+        //     .extend_from_slice(new_token_mints.as_slice());
+
+        Ok(())
+    }
+
     /// Updates the token pause flag for specified token.
     ///
     /// Requires the admin to call this method.
@@ -1132,6 +1178,15 @@ pub struct UpdateStakingParams<'info> {
 
     #[account(mut, seeds = [COMMON_SEED], bump, has_one = admin)]
     pub common_state: Account<'info, CommonState>,
+}
+
+#[derive(Accounts)]
+pub struct UpdateStakingParamsStaking<'info> {
+    #[account(mut)]
+    pub admin: Signer<'info>,
+
+    #[account(mut, seeds = [COMMON_SEED], bump, has_one = admin)]
+    pub common_state: Account<'info, CommonStateStaking>,
 }
 
 #[derive(Accounts)]
