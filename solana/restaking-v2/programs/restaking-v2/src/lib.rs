@@ -65,6 +65,7 @@ pub mod restaking_v2 {
     pub fn initialize_staking(
         ctx: Context<InitializeStaking>,
         whitelisted_token: Pubkey,
+        paused: bool,
     ) -> Result<()> {
         msg!("Initializng Restaking program");
 
@@ -74,6 +75,7 @@ pub mod restaking_v2 {
         // common_state.bump = *ctx.bumps.get("common_state").unwrap(); ??
         common_state.whitelisted_token = whitelisted_token;
         common_state.mint = ctx.accounts.mint.key();
+        common_state.paused = paused;
 
         Ok(())
     }
@@ -737,6 +739,23 @@ pub mod restaking_v2 {
         Ok(())
     }
 
+    pub fn update_token_pause_flag_staking(
+        ctx: Context<UpdateStakingParamsStaking>,
+        paused: bool,
+    ) -> Result<()> {
+        msg!("Updating token pause flag for {} to {}", mint, paused);
+        let staking_params = &mut ctx.accounts.common_state;
+        // let whitelisted_token = staking_params
+        //     .whitelisted_tokens
+        //     .iter_mut()
+        //     .find(|x| x.address == mint)
+        //     .ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
+
+        staking_params.paused = paused;
+
+        Ok(())
+    }
+
     /// Adds new validator who are part of social consensus
     ///
     /// This method checks if any of the new validators to be added are already part of
@@ -1265,6 +1284,7 @@ pub struct CommonStateStaking {
     pub whitelisted_token: Pubkey, 
     /// Bump seed.
     pub bump: u8,
+    pub paused: bool,
     pub new_admin_proposal: Option<Pubkey>,
 }
 
