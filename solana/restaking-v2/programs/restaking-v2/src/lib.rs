@@ -224,6 +224,7 @@ pub mod restaking_v2 {
     /// - accounts needed to call guest chain program are missing
     pub fn deposit_staking(ctx: Context<DepositStaking>, amount: u64) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
+        let stake_state = &mut ctx.accounts.stake_status;
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
@@ -299,6 +300,10 @@ pub mod restaking_v2 {
         );
 
         anchor_spl::token::mint_to(cpi_ctx, amount)?;
+
+        stake_state.staker = *ctx.accounts.staker.to_account_info().key;
+        stake_state.stake_amount_for_new_era = Some(amount);
+        stake_state.stake_timestamp_start = Clock::get()?.unix_timestamp as u64;
 
         /*
         // Call guest chain program to update the stake equally
@@ -1037,7 +1042,7 @@ pub struct DepositStaking<'info> {
 
     /// Stake status PDA
     #[account(
-        init,
+        init_if_needed,
         seeds = [
             b"StakeStatus".as_ref(),
             staker.key().to_bytes().as_ref(),
@@ -1047,7 +1052,7 @@ pub struct DepositStaking<'info> {
         space = StakeStatus::LEN,
         payer = staker
     )]
-    pub claim_status: Account<'info, StakeStatus>,
+    pub stake_status: Account<'info, StakeStatus>,
 
     pub token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
@@ -1319,6 +1324,8 @@ pub struct StakeStatus {
     pub staker: Pubkey,
     /// Locked amount  
     pub stake_amount: Option<u64>,
+
+    pub stake_amount_for_new_era: Option<u64>,
 
     //timestamp when the stake was started
     pub stake_timestamp_start: Option<i64>, 
