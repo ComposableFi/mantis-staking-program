@@ -82,6 +82,26 @@ pub mod restaking_v2 {
         Ok(())
     }
 
+    pub fn initialize_staking_mode_1(
+        ctx: Context<InitializeStakingMode1>,
+        whitelisted_token: Pubkey,
+        paused: bool,
+        unstaking_period: u64,
+    ) -> Result<()> {
+        msg!("Initializng Restaking program");
+
+        let common_state = &mut ctx.accounts.common_state;
+
+        common_state.admin = ctx.accounts.admin.key();
+        // common_state.bump = *ctx.bumps.get("common_state").unwrap(); ??
+        common_state.whitelisted_token = whitelisted_token;
+        common_state.mint = ctx.accounts.mint.key();
+        common_state.paused = paused;
+        common_state.unstaking_period = unstaking_period;
+
+        Ok(())
+    }
+
     /// Deposit tokens in the escrow and mint receipt tokens to the staker while updating the
     /// stake for the validators on the guest chain.
     ///
@@ -303,7 +323,156 @@ pub mod restaking_v2 {
 
         stake_state.staker = *ctx.accounts.staker.to_account_info().key;
         stake_state.stake_amount_for_new_era = Some(amount);
-        stake_state.stake_timestamp_start = Clock::get()?.unix_timestamp as u64;
+        stake_state.stake_timestamp_start = Some((Clock::get()?.unix_timestamp as u64).try_into().unwrap());
+
+        /*
+        // Call guest chain program to update the stake equally
+
+        let stake_per_validator = amount_in_sol / validators_len;
+
+        let set_stake_ix = solana_ibc::cpi::accounts::SetStake {
+            sender: ctx.accounts.fee_payer.to_account_info(),
+            chain: ctx.accounts.chain.to_account_info(),
+            trie: ctx.accounts.trie.to_account_info(),
+            system_program: ctx.accounts.system_program.to_account_info(),
+            instruction: ctx.accounts.instruction.to_account_info(),
+        };
+
+        let cpi_ctx = CpiContext::new(
+            ctx.accounts.guest_chain_program.to_account_info(),
+            set_stake_ix,
+        );
+
+        let set_stake_arg = common_state
+            .validators
+            .iter()
+            .map(|validator| {
+                (
+                    sigverify::ed25519::PubKey::from(*validator),
+                    stake_per_validator as i128,
+                )
+            })
+            .collect::<Vec<_>>();
+
+        let delegations_len = common_state.whitelisted_tokens
+            [whitelisted_token_idx]
+            .delegations
+            .len();
+
+        set_stake_arg.iter().enumerate().for_each(|(index, _validator)| {
+            if delegations_len <= index {
+                common_state.whitelisted_tokens[whitelisted_token_idx]
+                    .delegations
+                    .push(amount as u128)
+            } else {
+                common_state.whitelisted_tokens[whitelisted_token_idx]
+                    .delegations[index] += amount as u128
+            }
+        });
+
+        msg!("Depositing {}", amount);
+
+        solana_ibc::cpi::update_stake(cpi_ctx, set_stake_arg)?;
+        */
+
+        Ok(())
+    }
+
+
+    /// Deposit tokens in the escrow and mint receipt tokens to the staker while updating the
+    /// stake for the validators on the guest chain.
+    ///
+    /// Fails if
+    /// - token to be staked is not whitelisted
+    /// - staker does not have enough tokens
+    /// - accounts needed to call guest chain program are missing
+    pub fn deposit_staking_mode_1(ctx: Context<DepositStakingMode1>, amount: u64) -> Result<()> {
+        let common_state = &mut ctx.accounts.common_state;
+        let stake_state = &mut ctx.accounts.stake_status;
+
+        let stake_token_mint = &ctx.accounts.token_mint.key();
+
+        // let whitelisted_token_idx = common_state
+        //     .whitelisted_tokens
+        //     .iter()
+        //     .position(|x| &x.address == stake_token_mint)
+        //     .ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
+        if common_state.whitelisted_token != *stake_token_mint {
+            return Err(error!(ErrorCodes::InvalidTokenMint));
+        }
+
+        // let whitelisted_token =
+        //     &common_state.whitelisted_tokens[whitelisted_token_idx];
+
+        if common_state.paused {
+            return Err(error!(ErrorCodes::TokenDepositIsPaused));
+        }
+
+        if ctx.accounts.staker_token_account.amount < amount {
+            return Err(error!(ErrorCodes::NotEnoughTokensToStake));
+        }
+
+        let bump = ctx.bumps.common_state;
+        let seeds = [COMMON_SEED, core::slice::from_ref(&bump)];
+        let seeds = seeds.as_ref();
+        let seeds = core::slice::from_ref(&seeds);
+
+        // let validators_len = common_state.validators.len() as u64;
+
+        // // Making sure that the amount is equally divisible between all validators
+        // let amount = amount - (amount % validators_len);
+
+        // let amount_in_sol = if whitelisted_token.oracle_address.is_some() {
+        //     // Check if the price is stale
+        //     let current_time = Clock::get()?.unix_timestamp as u64;
+
+        //     if (current_time - whitelisted_token.last_updated_in_sec)
+        //         > whitelisted_token.max_update_time_in_sec
+        //     {
+        //         return Err(error!(ErrorCodes::PriceTooStale));
+        //     }
+
+        //     (whitelisted_token.latest_price * amount)
+        //         / 10u64.pow(SOL_DECIMALS as u32)
+        // } else {
+        //     amount
+        // };
+
+        let transfer_ix = Transfer {
+            from: ctx.accounts.staker_token_account.to_account_info(),
+            to: ctx.accounts.escrow_token_account.to_account_info(),
+            authority: ctx.accounts.staker.to_account_info(),
+        };
+
+        let cpi_ctx = CpiContext::new(
+            ctx.accounts.token_program.to_account_info(),
+            transfer_ix,
+        );
+
+        anchor_spl::token::transfer(cpi_ctx, amount)?;
+
+
+        /* 
+        nothing to mint back because we are not send back any liquidity token to the user
+        let mint_to_ix = MintTo {
+            mint: ctx.accounts.receipt_token_mint.to_account_info(),
+            to: ctx.accounts.staker_receipt_token_account.to_account_info(),
+            authority: common_state.to_account_info(),
+        };
+
+        let cpi_ctx = CpiContext::new_with_signer(
+            ctx.accounts.token_program.to_account_info(),
+            mint_to_ix,
+            seeds,
+        );
+        anchor_spl::token::mint_to(cpi_ctx, amount)?;
+
+        */
+
+
+        stake_state.staker = *ctx.accounts.staker.to_account_info().key;
+        stake_state.stake_amount_for_new_era = Some(amount);
+        stake_state.stake_timestamp_start = Some((Clock::get()?.unix_timestamp as u64).try_into().unwrap());
 
         /*
         // Call guest chain program to update the stake equally
@@ -983,6 +1152,24 @@ pub struct InitializeStaking<'info> {
 }
 
 #[derive(Accounts)]
+pub struct InitializeStakingMode1<'info> {
+
+    #[account(init, payer = admin, seeds = [COMMON_SEED], bump, space = CommonStateStaking::LEN)]
+    pub common_state: Account<'info, CommonStateStakingMode1>,
+
+    /// The mint to distribute.
+    pub mint: Account<'info, Mint>,
+
+    #[account(mut)]
+    pub admin: Signer<'info>,
+
+    /// The [Associated Token] program.
+    pub associated_token_program: Program<'info, AssociatedToken>,
+
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
 pub struct Deposit<'info> {
     pub staker: Signer<'info>,
 
@@ -1065,6 +1252,71 @@ pub struct DepositStaking<'info> {
     pub receipt_token_mint: Account<'info, Mint>,
     #[account(init_if_needed, payer = fee_payer, associated_token::authority = staker, associated_token::mint = receipt_token_mint)]
     pub staker_receipt_token_account: Account<'info, TokenAccount>,
+
+    pub token_program: Program<'info, Token>,
+    pub associated_token_program: Program<'info, AssociatedToken>,
+
+    pub system_program: Program<'info, System>,
+
+    // #[account(mut, seeds = [solana_ibc::CHAIN_SEED], bump, seeds::program = guest_chain_program)]
+    // /// CHECK:
+    // pub chain: UncheckedAccount<'info>,
+
+    // #[account(mut, seeds = [solana_ibc::TRIE_SEED], bump, seeds::program = guest_chain_program)]
+    // /// CHECK:
+    // pub trie: UncheckedAccount<'info>,
+
+    // pub guest_chain_program: Program<'info, SolanaIbc>,
+
+    // /// The Instructions sysvar.
+    // ///
+    // /// CHECK: The account is passed on during CPI and destination contract
+    // /// performs the validation so this is safe even if we don’t check the
+    // /// address.  Nonetheless, the account is checked at each use.
+    // #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
+    // /// CHECK:
+    // pub instruction: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
+pub struct DepositStakingMode1<'info> {
+    #[account(mut)]
+    pub staker: Signer<'info>,
+
+    #[account(mut)]
+    pub fee_payer: Signer<'info>,
+
+    #[account(mut, seeds = [COMMON_SEED], bump)]
+    pub common_state: Account<'info, CommonStateStakingMode1>,
+
+    /// Stake status PDA
+    #[account(
+        init_if_needed,
+        seeds = [
+            b"StakeStatus".as_ref(),
+            staker.key().to_bytes().as_ref(),
+            common_state.key().to_bytes().as_ref()
+        ],
+        bump,
+        space = StakeStatus::LEN,
+        payer = staker
+    )]
+    pub stake_status: Account<'info, StakeStatus>,
+
+    pub token_mint: Account<'info, Mint>,
+    #[account(mut, token::authority = staker, token::mint = token_mint)]
+    pub staker_token_account: Account<'info, TokenAccount>,
+
+    #[account(init_if_needed, payer = fee_payer, seeds = [ESCROW_SEED, &token_mint.key().to_bytes()], bump, token::mint = token_mint, token::authority = common_state)]
+    pub escrow_token_account: Account<'info, TokenAccount>,
+
+    /* 
+    no need this for mode 1 when there is no lsMantis token back when user stake
+    #[account(init_if_needed, payer = fee_payer, seeds = [RECEIPT_SEED, &token_mint.key().to_bytes()], bump, mint::authority = common_state, mint::decimals = RECEIPT_TOKEN_DECIMALS)]
+    pub receipt_token_mint: Account<'info, Mint>,
+    #[account(init_if_needed, payer = fee_payer, associated_token::authority = staker, associated_token::mint = receipt_token_mint)]
+    pub staker_receipt_token_account: Account<'info, TokenAccount>,
+    */
 
     pub token_program: Program<'info, Token>,
     pub associated_token_program: Program<'info, AssociatedToken>,
@@ -1310,6 +1562,53 @@ pub struct CommonStateStaking {
     pub bump: u8,
     pub paused: bool,
     pub new_admin_proposal: Option<Pubkey>,
+}
+
+#[account]
+#[derive(Debug)]
+pub struct CommonStateStakingMode1 {
+    pub admin: Pubkey,
+    /// [Mint] of the token to be distributed.
+    pub mint: Pubkey,
+    // what is the time for the very first epoch
+    pub epoch_0_start_timestamp: i64,
+    // how long is an epoch duration
+    pub epoch_duration: u64,
+
+    //how long is the unstaking period if user wants to unstake
+    pub unstaking_period: u64,
+
+    //how many token staked in active era
+    pub total_staked_amount: u64,
+
+    //how many token staked in this era that want to be added in the next era
+    pub add_amount_to_next_era: u64,
+
+    //how many token unstaked in this era that want to be subtracted in the next era
+    pub sub_amount_from_next_era: u64,
+
+    pub last_200_epochs: Vec<EpochState>,
+
+    pub whitelisted_token: Pubkey, 
+    /// Bump seed.
+    pub bump: u8,
+    pub paused: bool,
+    pub new_admin_proposal: Option<Pubkey>,
+}
+
+pub struct EpochState{
+    pub epoch_number: u64,
+    pub total_stake_amount: u64,
+    pub total_reward_amount: u64,
+}
+
+impl EpochState {
+    pub const LEN: usize = std::mem::size_of::<EpochState>();
+}
+
+impl CommonStateStakingMode1 {
+    //todo double check
+    pub const LEN: usize = 8 + std::mem::size_of::<CommonStateStakingMode1>() + EpochState::LEN * 200; 
 }
 
 impl CommonStateStaking {
