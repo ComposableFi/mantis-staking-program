@@ -99,6 +99,7 @@ pub mod restaking_v2 {
         common_state.paused = paused;
         common_state.unstaking_period = unstaking_period;
 
+
         Ok(())
     }
 
@@ -322,8 +323,8 @@ pub mod restaking_v2 {
         anchor_spl::token::mint_to(cpi_ctx, amount)?;
 
         stake_state.staker = *ctx.accounts.staker.to_account_info().key;
-        stake_state.stake_amount_for_new_era = Some(amount);
-        stake_state.stake_timestamp_start = Some((Clock::get()?.unix_timestamp as u64).try_into().unwrap());
+        // stake_state.stake_amount_for_new_era = Some(amount);
+        // stake_state.stake_timestamp_start = Some((Clock::get()?.unix_timestamp as u64).try_into().unwrap());
 
         /*
         // Call guest chain program to update the stake equally
@@ -401,6 +402,10 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::InvalidTokenMint));
         }
 
+        if stake_state.stake_list.len() > 9 {
+            return Err(error!(ErrorCodes::StakeListFull));
+        }
+
         // let whitelisted_token =
         //     &common_state.whitelisted_tokens[whitelisted_token_idx];
 
@@ -469,10 +474,14 @@ pub mod restaking_v2 {
 
         */
 
+        common_state.add_amount_to_next_era += amount;
 
         stake_state.staker = *ctx.accounts.staker.to_account_info().key;
-        stake_state.stake_amount_for_new_era = Some(amount);
-        stake_state.stake_timestamp_start = Some((Clock::get()?.unix_timestamp as u64).try_into().unwrap());
+        let staker_state = StakerState{
+            timestamp: Clock::get()?.unix_timestamp as u64,
+            amount: amount,
+        };
+        stake_state.stake_list.push(staker_state);
 
         /*
         // Call guest chain program to update the stake equally
@@ -1236,10 +1245,10 @@ pub struct DepositStaking<'info> {
             common_state.key().to_bytes().as_ref()
         ],
         bump,
-        space = StakeStatus::LEN,
+        space = StakeState::LEN,
         payer = staker
     )]
-    pub stake_status: Account<'info, StakeStatus>,
+    pub stake_status: Account<'info, StakeState>,
 
     pub token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
@@ -1298,10 +1307,10 @@ pub struct DepositStakingMode1<'info> {
             common_state.key().to_bytes().as_ref()
         ],
         bump,
-        space = StakeStatus::LEN,
+        space = StakeState::LEN,
         payer = staker
     )]
-    pub stake_status: Account<'info, StakeStatus>,
+    pub stake_status: Account<'info, StakeState>,
 
     pub token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
@@ -1627,26 +1636,34 @@ impl CommonStateStaking {
 /// Holds whether or not a claimant has claimed tokens.
 #[account]
 #[derive(Default)]
-pub struct StakeStatus {
+pub struct StakeState {
     /// Authority that staked the tokens.
     pub staker: Pubkey,
-    /// Locked amount  
-    pub stake_amount: Option<u64>,
+    /// list on stake: when and how many token staked
+    pub stake_list: Vec<StakerState>,
+    /// list on unstake: when and how many token unstaked
+    pub unstake_list: Vec<StakerState>,
 
-    pub stake_amount_for_new_era: Option<u64>,
-
-    //timestamp when the stake was started
-    pub stake_timestamp_start: Option<i64>, 
-    /// unstake amount
-    pub unstake_amount: u64,
-
-    /// timestamp when the unstake was started
-    pub unstake_timestamp_start: Option<i64>,
-    // pub already_staked_duration_time: i64,
+    // claim instruction timestamp. once it claim all rewards then need to store only last claim timestamp
+    pub claim_timestamp: Option<i64>,
 }
 
-impl StakeStatus {
-    pub const LEN: usize = 8 + std::mem::size_of::<StakeStatus>();
+#[derive(
+    Clone,
+    Debug,
+    Default,
+    PartialEq,
+    Eq,
+    borsh::BorshSerialize,
+    borsh::BorshDeserialize,
+)]
+pub struct StakerState{
+    pub timestamp: u64, 
+    pub amount: u64,
+}
+
+impl StakeState {
+    pub const LEN: usize = 8 + std::mem::size_of::<StakeState>();
 }
 
 
@@ -1679,4 +1696,7 @@ pub enum ErrorCodes {
     ValidatorListContainDuplicates,
     #[msg("Deposit for the token is paused")]
     TokenDepositIsPaused,
+
+    #[msg("Stake list full, claim to make space for new stake")]
+    StakeListFull,
 }
