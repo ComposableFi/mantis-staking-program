@@ -824,11 +824,17 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::NotEnoughStakeToWithdraw));
         }
 
-        //todo auto claim all rewards for the staker before unbonding
-        todo!();
-        staker_state.claim_timestamp = Some(Clock::get()?.unix_timestamp);
-        let total_unstake = amount;
-        for i in staker_state.stake_list{
+        //todo execute auto claim or not allow to withdraw if user not call claim in this epoch
+        //this needed to not lose rewards
+        let last_claim_epoch_id = staker_state.claim_timestamp.unwrap_or(0) as u64 / common_state.epoch_duration;
+        let current_epoch_id = ((Clock::get()?.unix_timestamp as u64 - common_state.epoch_0_start_timestamp as u64) / common_state.epoch_duration) as u64;
+        if last_claim_epoch_id != current_epoch_id{
+            return Err(error!(ErrorCodes::ClaimRewardsBeforeUnstake));
+        }
+
+        
+        let mut total_unstake = amount;
+        for i in staker_state.stake_list.iter_mut(){
             if total_unstake == 0 {
                 break;
             }
@@ -2398,5 +2404,8 @@ pub enum ErrorCodes {
     #[msg("Stake list full, claim to make space for new stake")]
     StakeListFull,
     #[msg("Not enough stake to withdraw")]
-    NotEnoughStakeToWithdraw
+    NotEnoughStakeToWithdraw,
+
+    #[msg("Claim rewards before unstake")]
+    ClaimRewardsBeforeUnstake,
 }
