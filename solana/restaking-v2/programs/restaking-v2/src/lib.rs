@@ -56,8 +56,10 @@ pub mod restaking_v2 {
         }
 
         common_state.admin = ctx.accounts.admin.key();
-        common_state.whitelisted_tokens =
-            whitelisted_tokens.into_iter().map(StakeToken::from).collect();
+        common_state.whitelisted_tokens = whitelisted_tokens
+            .into_iter()
+            .map(StakeToken::from)
+            .collect();
         common_state.validators = initial_validators;
 
         Ok(())
@@ -101,7 +103,6 @@ pub mod restaking_v2 {
         common_state.unstaking_period = unstaking_period;
         common_state.last_200_epochs = vec![];
 
-
         Ok(())
     }
 
@@ -123,8 +124,7 @@ pub mod restaking_v2 {
             .position(|x| &x.address == stake_token_mint)
             .ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
 
-        let whitelisted_token =
-            &common_state.whitelisted_tokens[whitelisted_token_idx];
+        let whitelisted_token = &common_state.whitelisted_tokens[whitelisted_token_idx];
 
         if whitelisted_token.paused {
             return Err(error!(ErrorCodes::TokenDepositIsPaused));
@@ -154,8 +154,7 @@ pub mod restaking_v2 {
                 return Err(error!(ErrorCodes::PriceTooStale));
             }
 
-            (whitelisted_token.latest_price * amount)
-                / 10u64.pow(SOL_DECIMALS as u32)
+            (whitelisted_token.latest_price * amount) / 10u64.pow(SOL_DECIMALS as u32)
         } else {
             amount
         };
@@ -166,10 +165,7 @@ pub mod restaking_v2 {
             authority: ctx.accounts.staker.to_account_info(),
         };
 
-        let cpi_ctx = CpiContext::new(
-            ctx.accounts.token_program.to_account_info(),
-            transfer_ix,
-        );
+        let cpi_ctx = CpiContext::new(ctx.accounts.token_program.to_account_info(), transfer_ix);
 
         anchor_spl::token::transfer(cpi_ctx, amount)?;
 
@@ -215,21 +211,23 @@ pub mod restaking_v2 {
             })
             .collect::<Vec<_>>();
 
-        let delegations_len = common_state.whitelisted_tokens
-            [whitelisted_token_idx]
+        let delegations_len = common_state.whitelisted_tokens[whitelisted_token_idx]
             .delegations
             .len();
 
-        set_stake_arg.iter().enumerate().for_each(|(index, _validator)| {
-            if delegations_len <= index {
-                common_state.whitelisted_tokens[whitelisted_token_idx]
-                    .delegations
-                    .push(amount as u128)
-            } else {
-                common_state.whitelisted_tokens[whitelisted_token_idx]
-                    .delegations[index] += amount as u128
-            }
-        });
+        set_stake_arg
+            .iter()
+            .enumerate()
+            .for_each(|(index, _validator)| {
+                if delegations_len <= index {
+                    common_state.whitelisted_tokens[whitelisted_token_idx]
+                        .delegations
+                        .push(amount as u128)
+                } else {
+                    common_state.whitelisted_tokens[whitelisted_token_idx].delegations[index] +=
+                        amount as u128
+                }
+            });
 
         msg!("Depositing {}", amount);
 
@@ -303,10 +301,7 @@ pub mod restaking_v2 {
             authority: ctx.accounts.staker.to_account_info(),
         };
 
-        let cpi_ctx = CpiContext::new(
-            ctx.accounts.token_program.to_account_info(),
-            transfer_ix,
-        );
+        let cpi_ctx = CpiContext::new(ctx.accounts.token_program.to_account_info(), transfer_ix);
 
         anchor_spl::token::transfer(cpi_ctx, amount)?;
 
@@ -381,7 +376,6 @@ pub mod restaking_v2 {
         Ok(())
     }
 
-
     /// Deposit tokens in the escrow and mint receipt tokens to the staker while updating the
     /// stake for the validators on the guest chain.
     ///
@@ -451,15 +445,11 @@ pub mod restaking_v2 {
             authority: ctx.accounts.staker.to_account_info(),
         };
 
-        let cpi_ctx = CpiContext::new(
-            ctx.accounts.token_program.to_account_info(),
-            transfer_ix,
-        );
+        let cpi_ctx = CpiContext::new(ctx.accounts.token_program.to_account_info(), transfer_ix);
 
         anchor_spl::token::transfer(cpi_ctx, amount)?;
 
-
-        /* 
+        /*
         nothing to mint back because we are not send back any liquidity token to the user
         let mint_to_ix = MintTo {
             mint: ctx.accounts.receipt_token_mint.to_account_info(),
@@ -478,16 +468,16 @@ pub mod restaking_v2 {
 
         // vec contais 2 elements
         // first that related to current era
-        // second that related to prev era. if prev current era  - 1 > prev era then need to claim rewards and 
+        // second that related to prev era. if prev current era  - 1 > prev era then need to claim rewards and
 
-        // if staked era is eq to the last staked era then just increase 
+        // if staked era is eq to the last staked era then just increase
 
-        // 
+        //
 
         common_state.add_amount_to_next_era += amount;
 
         stake_state.staker = *ctx.accounts.staker.to_account_info().key;
-        let staker_state = StakerState{
+        let staker_state = StakerState {
             timestamp: Clock::get()?.unix_timestamp,
             amount: amount,
         };
@@ -563,8 +553,7 @@ pub mod restaking_v2 {
             .position(|x| &x.address == stake_token_mint)
             .ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
 
-        let whitelisted_token =
-            &common_state.whitelisted_tokens[whitelisted_token_idx];
+        let whitelisted_token = &common_state.whitelisted_tokens[whitelisted_token_idx];
 
         let bump = ctx.bumps.common_state;
         let seeds = [COMMON_SEED, core::slice::from_ref(&bump)];
@@ -572,8 +561,7 @@ pub mod restaking_v2 {
         let seeds = core::slice::from_ref(&seeds);
 
         // Check if balance is enough
-        let staker_receipt_token_account =
-            &ctx.accounts.staker_receipt_token_account;
+        let staker_receipt_token_account = &ctx.accounts.staker_receipt_token_account;
 
         if staker_receipt_token_account.amount < amount {
             return Err(error!(ErrorCodes::NotEnoughReceiptTokensToWithdraw));
@@ -599,10 +587,7 @@ pub mod restaking_v2 {
             authority: ctx.accounts.staker.to_account_info(),
         };
 
-        let cpi_ctx = CpiContext::new(
-            ctx.accounts.token_program.to_account_info(),
-            burn_ix,
-        );
+        let cpi_ctx = CpiContext::new(ctx.accounts.token_program.to_account_info(), burn_ix);
 
         anchor_spl::token::burn(cpi_ctx, amount)?;
 
@@ -617,8 +602,7 @@ pub mod restaking_v2 {
             {
                 return Err(error!(ErrorCodes::PriceTooStale));
             }
-            (whitelisted_token.latest_price * amount)
-                / 10u64.pow(SOL_DECIMALS as u32)
+            (whitelisted_token.latest_price * amount) / 10u64.pow(SOL_DECIMALS as u32)
         } else {
             amount
         };
@@ -651,10 +635,13 @@ pub mod restaking_v2 {
             })
             .collect::<Vec<_>>();
 
-        set_stake_arg.iter().enumerate().for_each(|(index, _validator)| {
-            common_state.whitelisted_tokens[whitelisted_token_idx]
-                .delegations[index] -= original_amount as u128;
-        });
+        set_stake_arg
+            .iter()
+            .enumerate()
+            .for_each(|(index, _validator)| {
+                common_state.whitelisted_tokens[whitelisted_token_idx].delegations[index] -=
+                    original_amount as u128;
+            });
 
         msg!("Withdrawing {}", amount);
 
@@ -693,8 +680,7 @@ pub mod restaking_v2 {
         let seeds = core::slice::from_ref(&seeds);
 
         // Check if balance is enough
-        let staker_receipt_token_account =
-            &ctx.accounts.staker_receipt_token_account;
+        let staker_receipt_token_account = &ctx.accounts.staker_receipt_token_account;
 
         if staker_receipt_token_account.amount < amount {
             return Err(error!(ErrorCodes::NotEnoughReceiptTokensToWithdraw));
@@ -720,10 +706,7 @@ pub mod restaking_v2 {
             authority: ctx.accounts.staker.to_account_info(),
         };
 
-        let cpi_ctx = CpiContext::new(
-            ctx.accounts.token_program.to_account_info(),
-            burn_ix,
-        );
+        let cpi_ctx = CpiContext::new(ctx.accounts.token_program.to_account_info(), burn_ix);
 
         anchor_spl::token::burn(cpi_ctx, amount)?;
 
@@ -784,8 +767,6 @@ pub mod restaking_v2 {
         Ok(())
     }
 
-
-
     //unbond wait for unstaking period and then withdraw todo rename fn
     pub fn withdraw_staking_mode_1(ctx: Context<WithdrawStakingMode1>, amount: u64) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
@@ -819,22 +800,27 @@ pub mod restaking_v2 {
         //     return Err(error!(ErrorCodes::NotEnoughReceiptTokensToWithdraw));
         // }
 
-        let total_stake = staker_state.stake_list.iter().fold(0, |acc, x| acc + x.amount);
+        let total_stake = staker_state
+            .stake_list
+            .iter()
+            .fold(0, |acc, x| acc + x.amount);
         if total_stake < amount {
             return Err(error!(ErrorCodes::NotEnoughStakeToWithdraw));
         }
 
         //todo execute auto claim or not allow to withdraw if user not call claim in this epoch
         //this needed to not lose rewards
-        let last_claim_epoch_id = staker_state.claim_timestamp.unwrap_or(0) as u64 / common_state.epoch_duration;
-        let current_epoch_id = ((Clock::get()?.unix_timestamp as u64 - common_state.epoch_0_start_timestamp as u64) / common_state.epoch_duration) as u64;
-        if last_claim_epoch_id != current_epoch_id{
+        let last_claim_epoch_id =
+            staker_state.claim_timestamp.unwrap_or(0) as u64 / common_state.epoch_duration;
+        let current_epoch_id = ((Clock::get()?.unix_timestamp as u64
+            - common_state.epoch_0_start_timestamp as u64)
+            / common_state.epoch_duration) as u64;
+        if last_claim_epoch_id != current_epoch_id {
             return Err(error!(ErrorCodes::ClaimRewardsBeforeUnstake));
         }
 
-        
         let mut total_unstake = amount;
-        for i in staker_state.stake_list.iter_mut(){
+        for i in staker_state.stake_list.iter_mut() {
             if total_unstake == 0 {
                 break;
             }
@@ -847,11 +833,10 @@ pub mod restaking_v2 {
         }
         staker_state.stake_list.retain(|x| x.amount > 0);
 
-        staker_state.unstake_list.push(StakerState{
+        staker_state.unstake_list.push(StakerState {
             amount: amount,
             timestamp: Clock::get()?.unix_timestamp,
         });
-
 
         // let transfer_ix = Transfer {
         //     from: ctx.accounts.escrow_token_account.to_account_info(),
@@ -974,17 +959,15 @@ pub mod restaking_v2 {
 
         let mut total_amount_to_withdraw = 0;
         let mut new_unstake_list = vec![];
-        for i in staker_state.unstake_list.iter(){
+        for i in staker_state.unstake_list.iter() {
             if timestamp_now - i.timestamp as u64 > unstaing_period {
                 total_amount_to_withdraw += i.amount;
-            }
-            else{
+            } else {
                 new_unstake_list.push(i.clone());
             }
         }
         staker_state.unstake_list = new_unstake_list;
 
-        
         // staker_state.claim_timestamp = Some(Clock::get()?.unix_timestamp);
         // let total_unstake = amount;
         // for i in staker_state.stake_list{
@@ -1008,7 +991,6 @@ pub mod restaking_v2 {
         if total_amount_to_withdraw == 0 {
             return Err(error!(ErrorCodes::NotEnoughReceiptTokensToWithdraw));
         }
-
 
         let transfer_ix = Transfer {
             from: ctx.accounts.escrow_token_account.to_account_info(),
@@ -1148,13 +1130,23 @@ pub mod restaking_v2 {
         let last_claim_epoch_id = last_claim_timestamp as u64 / common_state.epoch_duration;
         let epoch_duration = common_state.epoch_duration;
         let epoch_0_start_timestamp = common_state.epoch_0_start_timestamp as u64;
-        let current_epoch_id = ((Clock::get()?.unix_timestamp as u64 - epoch_0_start_timestamp) / epoch_duration) as u64;
+        let current_epoch_id = ((Clock::get()?.unix_timestamp as u64 - epoch_0_start_timestamp)
+            / epoch_duration) as u64;
         let mut total_reward_claim = 0;
-        for i in staker_state.stake_list.iter(){
+        for i in staker_state.stake_list.iter() {
             //find rewards for that epoch
-            let stake_epoch_id = ((i.timestamp as u64 - epoch_0_start_timestamp) / epoch_duration) as u64;
-            let all_epoch_to_claim = common_state.last_200_epochs.iter().filter(|x| x.epoch_number > stake_epoch_id && x.epoch_number > last_claim_epoch_id && x.epoch_number < current_epoch_id).collect::<Vec<_>>();
-            for y in all_epoch_to_claim{
+            let stake_epoch_id =
+                ((i.timestamp as u64 - epoch_0_start_timestamp) / epoch_duration) as u64;
+            let all_epoch_to_claim = common_state
+                .last_200_epochs
+                .iter()
+                .filter(|x| {
+                    x.epoch_number > stake_epoch_id
+                        && x.epoch_number > last_claim_epoch_id
+                        && x.epoch_number < current_epoch_id
+                })
+                .collect::<Vec<_>>();
+            for y in all_epoch_to_claim {
                 //todo recalculate rewards. double check. is it acurate calculation
                 let my_stake_in_this_epoch = i.amount;
                 let total_stake_in_this_epoch = y.total_stake_amount;
@@ -1163,38 +1155,34 @@ pub mod restaking_v2 {
                     continue;
                 }
                 let total_reward_in_this_epoch = y.total_reward_amount;
-                let my_reward = (total_reward_in_this_epoch * my_stake_in_this_epoch) as f64 / total_stake_in_this_epoch as f64;
+                let my_reward = (total_reward_in_this_epoch * my_stake_in_this_epoch) as f64
+                    / total_stake_in_this_epoch as f64;
                 total_reward_claim += my_reward as u64;
             }
         }
 
         staker_state.claim_timestamp = Some(Clock::get()?.unix_timestamp);
 
-
         let mut sum_of_stake_older_then_2_epoch_ago = 0;
         let mut new_stake_list = vec![];
-        for i in staker_state.stake_list.iter(){
-            let stake_epoch_id = ((i.timestamp as u64 - epoch_0_start_timestamp) / epoch_duration) as u64;
+        for i in staker_state.stake_list.iter() {
+            let stake_epoch_id =
+                ((i.timestamp as u64 - epoch_0_start_timestamp) / epoch_duration) as u64;
             if stake_epoch_id < current_epoch_id - 1 {
                 sum_of_stake_older_then_2_epoch_ago += i.amount;
-            }
-            else{
+            } else {
                 new_stake_list.push(i.clone());
             }
         }
         //regroup all stake into one object. this is for optimization so all stake that older then 2 epoch ago will be grouped into one object that means less object to iterate in the future so less calculation needed
         if sum_of_stake_older_then_2_epoch_ago > 0 {
-            new_stake_list.push(StakerState{
+            new_stake_list.push(StakerState {
                 amount: sum_of_stake_older_then_2_epoch_ago,
                 timestamp: Clock::get()?.unix_timestamp - 2 * epoch_duration as i64,
             });
             staker_state.stake_list = new_stake_list;
         }
-        
 
-
-
-        
         // staker_state.claim_timestamp = Some(Clock::get()?.unix_timestamp);
         // let total_unstake = amount;
         // for i in staker_state.stake_list{
@@ -1218,7 +1206,6 @@ pub mod restaking_v2 {
         // if total_amount_to_withdraw == 0 {
         //     return Err(error!(ErrorCodes::NotEnoughReceiptTokensToWithdraw));
         // }
-
 
         let transfer_ix = Transfer {
             from: ctx.accounts.reward_token_account.to_account_info(),
@@ -1364,11 +1351,10 @@ pub mod restaking_v2 {
         }
 
         let contains_mint = new_token_mints.iter().any(|token_mint| {
-            staking_params.whitelisted_tokens.iter().any(
-                |whitelisted_token_mint| {
-                    whitelisted_token_mint.address == token_mint.address
-                },
-            )
+            staking_params
+                .whitelisted_tokens
+                .iter()
+                .any(|whitelisted_token_mint| whitelisted_token_mint.address == token_mint.address)
         });
 
         if contains_mint {
@@ -1497,7 +1483,9 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::ValidatorAlreadyAdded));
         }
 
-        staking_params.validators.extend_from_slice(new_validators.as_slice());
+        staking_params
+            .validators
+            .extend_from_slice(new_validators.as_slice());
 
         Ok(())
     }
@@ -1517,8 +1505,7 @@ pub mod restaking_v2 {
             .iter_mut()
             .find(|whitelisted_token| whitelisted_token.address == token_mint);
 
-        let staked_token =
-            staked_token.ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
+        let staked_token = staked_token.ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
 
         let token_feed_id = staked_token
             .oracle_address
@@ -1526,16 +1513,18 @@ pub mod restaking_v2 {
             .ok_or_else(|| error!(ErrorCodes::OracleAddressNotFound))?;
         let (token_price, sol_price) = if cfg!(feature = "mocks") {
             let feed_id: [u8; 32] = get_feed_id_from_hex(token_feed_id)?;
-            let mut sol_price = sol_price_feed.get_price_unchecked(
-                &get_feed_id_from_hex(SOL_PRICE_FEED_ID)?,
-            )?;
+            let mut sol_price =
+                sol_price_feed.get_price_unchecked(&get_feed_id_from_hex(SOL_PRICE_FEED_ID)?)?;
             let token_price = token_price_feed.get_price_unchecked(&feed_id)?;
 
             // Using a random value since the price doesnt change when running locally.
             // The accounts are cloned during genesis and remain unchanged.
             let mut random_value = Clock::get()?.unix_timestamp % 10;
-            random_value =
-                if random_value == 0 { random_value + 1 } else { random_value };
+            random_value = if random_value == 0 {
+                random_value + 1
+            } else {
+                random_value
+            };
             msg!("Random value {}", random_value);
             sol_price.price *= random_value;
             (token_price, sol_price)
@@ -1560,8 +1549,7 @@ pub mod restaking_v2 {
         // There would be a slight loss in precision due to the conversion from f64 to u64
         // but only when the price is very large. And since it has exponents, the price being
         // extremely large would be quite rare.
-        let final_amount_in_sol =
-            token_price.price as f64 / sol_price.price as f64;
+        let final_amount_in_sol = token_price.price as f64 / sol_price.price as f64;
 
         let final_amount_in_sol = final_amount_in_sol
             * 10_f64.powi(
@@ -1571,8 +1559,7 @@ pub mod restaking_v2 {
 
         msg!("Final amount in sol {}", final_amount_in_sol);
 
-        let multipled_price =
-            final_amount_in_sol * 10f64.powi(SOL_DECIMALS as i32);
+        let multipled_price = final_amount_in_sol * 10f64.powi(SOL_DECIMALS as i32);
         let final_amount_in_sol = multipled_price.round() as u64;
 
         msg!(
@@ -1606,8 +1593,7 @@ pub mod restaking_v2 {
                     previous_price,
                     diff
                 );
-                let change_in_stake =
-                    (diff * amount) / 10_i128.pow(SOL_DECIMALS as u32);
+                let change_in_stake = (diff * amount) / 10_i128.pow(SOL_DECIMALS as u32);
                 msg!("This is change in stake {}", change_in_stake);
                 (sigverify::ed25519::PubKey::from(validator), change_in_stake)
             })
@@ -1634,10 +1620,7 @@ pub mod restaking_v2 {
         Ok(())
     }
 
-    pub fn realloc_common_state(
-        ctx: Context<UpdateStakingParams>,
-        new_space: usize,
-    ) -> Result<()> {
+    pub fn realloc_common_state(ctx: Context<UpdateStakingParams>, new_space: usize) -> Result<()> {
         let common_state = ctx.accounts.common_state.to_account_info();
         let minimum_rent_required = Rent::get()?.minimum_balance(new_space);
         let available_lamports = common_state.lamports();
@@ -1674,7 +1657,6 @@ pub struct Initialize<'info> {
 
 #[derive(Accounts)]
 pub struct InitializeStaking<'info> {
-
     #[account(init, payer = admin, seeds = [COMMON_SEED], bump, space = CommonStateStaking::LEN)]
     pub common_state: Account<'info, CommonStateStaking>,
 
@@ -1692,7 +1674,6 @@ pub struct InitializeStaking<'info> {
 
 #[derive(Accounts)]
 pub struct InitializeStakingMode1<'info> {
-
     #[account(init, payer = admin, seeds = [COMMON_SEED], bump, space = CommonStateStaking::LEN)]
     pub common_state: Account<'info, CommonStateStakingMode1>,
 
@@ -1802,7 +1783,6 @@ pub struct DepositStaking<'info> {
     pub associated_token_program: Program<'info, AssociatedToken>,
 
     pub system_program: Program<'info, System>,
-
     // #[account(mut, seeds = [solana_ibc::CHAIN_SEED], bump, seeds::program = guest_chain_program)]
     // /// CHECK:
     // pub chain: UncheckedAccount<'info>,
@@ -1855,19 +1835,17 @@ pub struct DepositStakingMode1<'info> {
     #[account(init_if_needed, payer = fee_payer, seeds = [ESCROW_SEED, &token_mint.key().to_bytes()], bump, token::mint = token_mint, token::authority = common_state)]
     pub escrow_token_account: Account<'info, TokenAccount>,
 
-    /* 
+    /*
     no need this for mode 1 when there is no lsMantis token back when user stake
     #[account(init_if_needed, payer = fee_payer, seeds = [RECEIPT_SEED, &token_mint.key().to_bytes()], bump, mint::authority = common_state, mint::decimals = RECEIPT_TOKEN_DECIMALS)]
     pub receipt_token_mint: Account<'info, Mint>,
     #[account(init_if_needed, payer = fee_payer, associated_token::authority = staker, associated_token::mint = receipt_token_mint)]
     pub staker_receipt_token_account: Account<'info, TokenAccount>,
     */
-
     pub token_program: Program<'info, Token>,
     pub associated_token_program: Program<'info, AssociatedToken>,
 
     pub system_program: Program<'info, System>,
-
     // #[account(mut, seeds = [solana_ibc::CHAIN_SEED], bump, seeds::program = guest_chain_program)]
     // /// CHECK:
     // pub chain: UncheckedAccount<'info>,
@@ -1931,7 +1909,6 @@ pub struct Withdraw<'info> {
     pub instruction: UncheckedAccount<'info>,
 }
 
-
 #[derive(Accounts)]
 pub struct WithdrawStaking<'info> {
     #[account(mut)]
@@ -1965,7 +1942,6 @@ pub struct WithdrawStaking<'info> {
     // pub trie: UncheckedAccount<'info>,
 
     // pub guest_chain_program: Program<'info, SolanaIbc>,
-
     /// The Instructions sysvar.
     ///
     /// CHECK: The account is passed on during CPI and destination contract
@@ -2006,7 +1982,6 @@ pub struct WithdrawStakingMode1<'info> {
     // pub receipt_token_mint: Account<'info, Mint>,
     // #[account(mut, token::authority = staker, token::mint = receipt_token_mint)]
     // pub staker_receipt_token_account: Account<'info, TokenAccount>,
-
     pub token_program: Program<'info, Token>,
 
     pub system_program: Program<'info, System>,
@@ -2020,7 +1995,6 @@ pub struct WithdrawStakingMode1<'info> {
     // pub trie: UncheckedAccount<'info>,
 
     // pub guest_chain_program: Program<'info, SolanaIbc>,
-
     /// The Instructions sysvar.
     ///
     /// CHECK: The account is passed on during CPI and destination contract
@@ -2061,7 +2035,6 @@ pub struct WithdrawUnbondStakingMode1<'info> {
     // pub receipt_token_mint: Account<'info, Mint>,
     // #[account(mut, token::authority = staker, token::mint = receipt_token_mint)]
     // pub staker_receipt_token_account: Account<'info, TokenAccount>,
-
     pub token_program: Program<'info, Token>,
 
     pub system_program: Program<'info, System>,
@@ -2075,7 +2048,6 @@ pub struct WithdrawUnbondStakingMode1<'info> {
     // pub trie: UncheckedAccount<'info>,
 
     // pub guest_chain_program: Program<'info, SolanaIbc>,
-
     /// The Instructions sysvar.
     ///
     /// CHECK: The account is passed on during CPI and destination contract
@@ -2084,7 +2056,6 @@ pub struct WithdrawUnbondStakingMode1<'info> {
     #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
     pub instruction: UncheckedAccount<'info>,
 }
-
 
 #[derive(Accounts)]
 pub struct ClaimRewardMode1<'info> {
@@ -2117,7 +2088,6 @@ pub struct ClaimRewardMode1<'info> {
     // pub receipt_token_mint: Account<'info, Mint>,
     // #[account(mut, token::authority = staker, token::mint = receipt_token_mint)]
     // pub staker_receipt_token_account: Account<'info, TokenAccount>,
-
     pub token_program: Program<'info, Token>,
 
     pub system_program: Program<'info, System>,
@@ -2131,7 +2101,6 @@ pub struct ClaimRewardMode1<'info> {
     // pub trie: UncheckedAccount<'info>,
 
     // pub guest_chain_program: Program<'info, SolanaIbc>,
-
     /// The Instructions sysvar.
     ///
     /// CHECK: The account is passed on during CPI and destination contract
@@ -2268,7 +2237,7 @@ pub struct CommonStateStaking {
 
     pub unstaking_period: u64,
 
-    pub whitelisted_token: Pubkey, 
+    pub whitelisted_token: Pubkey,
     /// Bump seed.
     pub bump: u8,
     pub paused: bool,
@@ -2298,25 +2267,17 @@ pub struct CommonStateStakingMode1 {
     //how many tokens unstaked in this era that want to be subtracted in the next era
     pub sub_amount_from_next_era: u64,
 
-    pub last_200_epochs: Vec<EpochState>,//?
+    pub last_200_epochs: Vec<EpochState>, //?
 
-    pub whitelisted_token: Pubkey, 
+    pub whitelisted_token: Pubkey,
     /// Bump seed.
     pub bump: u8,
     pub paused: bool,
     pub new_admin_proposal: Option<Pubkey>,
 }
 
-#[derive(
-    Clone,
-    Debug,
-    Default,
-    PartialEq,
-    Eq,
-    borsh::BorshSerialize,
-    borsh::BorshDeserialize,
-)]
-pub struct EpochState{
+#[derive(Clone, Debug, Default, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize)]
+pub struct EpochState {
     pub epoch_number: u64,
     pub total_stake_amount: u64,
     pub total_reward_amount: u64,
@@ -2328,7 +2289,8 @@ impl EpochState {
 
 impl CommonStateStakingMode1 {
     //todo double check
-    pub const LEN: usize = 8 + std::mem::size_of::<CommonStateStakingMode1>() + EpochState::LEN * 200; 
+    pub const LEN: usize =
+        8 + std::mem::size_of::<CommonStateStakingMode1>() + EpochState::LEN * 200;
 }
 
 impl CommonStateStaking {
@@ -2352,25 +2314,15 @@ pub struct StakeState {
     pub claim_timestamp: Option<i64>,
 }
 
-#[derive(
-    Clone,
-    Debug,
-    Default,
-    PartialEq,
-    Eq,
-    borsh::BorshSerialize,
-    borsh::BorshDeserialize,
-)]
-pub struct StakerState{
-    pub timestamp: i64, 
+#[derive(Clone, Debug, Default, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize)]
+pub struct StakerState {
+    pub timestamp: i64,
     pub amount: u64,
 }
 
 impl StakeState {
     pub const LEN: usize = 8 + std::mem::size_of::<StakeState>();
 }
-
-
 
 #[error_code]
 pub enum ErrorCodes {
@@ -2388,9 +2340,7 @@ pub enum ErrorCodes {
     TokenAlreadyWhitelisted,
     #[msg("Validator is already added")]
     ValidatorAlreadyAdded,
-    #[msg(
-        "Oracle address not found. Maybe its price doesnt need to be updated?"
-    )]
+    #[msg("Oracle address not found. Maybe its price doesnt need to be updated?")]
     OracleAddressNotFound,
     #[msg("The oracle price has not been updated yet")]
     PriceTooStale,
