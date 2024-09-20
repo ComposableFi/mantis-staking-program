@@ -990,6 +990,10 @@ pub mod restaking_v2 {
         //     timestamp: Clock::get()?.unix_timestamp,
         // });
 
+        if total_amount_to_withdraw == 0 {
+            return Err(error!(ErrorCodes::NotEnoughReceiptTokensToWithdraw));
+        }
+
 
         let transfer_ix = Transfer {
             from: ctx.accounts.escrow_token_account.to_account_info(),
