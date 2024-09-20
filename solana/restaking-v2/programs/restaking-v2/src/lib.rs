@@ -935,6 +935,152 @@ pub mod restaking_v2 {
         Ok(())
     }
 
+    pub fn rebond_staking_mode_1(ctx: Context<RebondStakingMode1>, amount: u64) -> Result<()> {
+        let common_state = &mut ctx.accounts.common_state;
+        let staker_state = &mut ctx.accounts.stake_status;
+
+        let total_unstake = staker_state
+            .unstake_list
+            .iter()
+            .fold(0, |acc, x| acc + x.amount);
+
+        if total_unstake < amount {
+            return Err(error!(ErrorCodes::NotEnoughUnstakeToRebond));
+        }
+
+        //order by timestamp desc
+        staker_state.unstake_list.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+
+        let mut rebonded_amount = 0;
+        for i in staker_state.unstake_list.iter_mut(){
+            if rebonded_amount == amount {
+                break;
+            }
+            let unstake_epoch_index = ((i.timestamp as u64
+                - common_state.epoch_0_start_timestamp as u64)
+                / common_state.epoch_duration) as u64;
+            let unstake_change = common_state.sub_amount_from_next_era.entry(unstake_epoch_index + 1).or_default();
+            if i.amount <= amount {
+                rebonded_amount += i.amount;
+                if *unstake_change >= i.amount {
+                    *unstake_change -= i.amount;
+                }
+                i.amount = 0;
+            } else {
+                rebonded_amount += amount;
+                if *unstake_change >= amount {
+                    *unstake_change -= amount;
+                }
+                i.amount -= amount;
+            }
+        }
+        //only elements where amount > 0
+        staker_state.unstake_list.retain(|x| x.amount > 0);
+        staker_state.stake_list.push(StakerState {
+            amount: rebonded_amount,
+            timestamp: Clock::get()?.unix_timestamp,
+        });
+
+        let current_epoch_id = ((Clock::get()?.unix_timestamp as u64
+            - common_state.epoch_0_start_timestamp as u64)
+            / common_state.epoch_duration) as u64;
+        let extra_stake_in_next_era = common_state.add_amount_to_next_era.entry(current_epoch_id + 1).or_insert(0);
+        *extra_stake_in_next_era += amount;
+
+
+        // let whitelisted_token_idx = common_state
+        //     .whitelisted_tokens
+        //     .iter()
+        //     .position(|x| &x.address == stake_token_mint)
+        //     .ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
+
+        // let whitelisted_token =
+        //     &common_state.whitelisted_tokens[whitelisted_token_idx];
+
+        // let transfer_ix = Transfer {
+        //     from: ctx.accounts.escrow_token_account.to_account_info(),
+        //     to: ctx.accounts.staker_token_account.to_account_info(),
+        //     authority: common_state.to_account_info(),
+        // };
+
+        // let cpi_ctx = CpiContext::new_with_signer(
+        //     ctx.accounts.token_program.to_account_info(),
+        //     transfer_ix,
+        //     seeds,
+        // );
+
+        // anchor_spl::token::transfer(cpi_ctx, amount)?;
+
+        // let burn_ix = Burn {
+        //     mint: ctx.accounts.receipt_token_mint.to_account_info(),
+        //     from: ctx.accounts.staker_receipt_token_account.to_account_info(),
+        //     authority: ctx.accounts.staker.to_account_info(),
+        // };
+
+        // let cpi_ctx = CpiContext::new(
+        //     ctx.accounts.token_program.to_account_info(),
+        //     burn_ix,
+        // );
+
+        // anchor_spl::token::burn(cpi_ctx, amount)?;
+
+        // let original_amount = amount;
+
+        // let amount = if whitelisted_token.oracle_address.is_some() {
+        //     // Check if the price is stale
+        //     let current_time = Clock::get()?.unix_timestamp as u64;
+
+        //     if (current_time - whitelisted_token.last_updated_in_sec)
+        //         > whitelisted_token.max_update_time_in_sec
+        //     {
+        //         return Err(error!(ErrorCodes::PriceTooStale));
+        //     }
+        //     (whitelisted_token.latest_price * amount)
+        //         / 10u64.pow(SOL_DECIMALS as u32)
+        // } else {
+        //     amount
+        // };
+
+        // // Call guest chain program to update the stake equally
+        // let validators_len = common_state.validators.len() as u64;
+        // let stake_per_validator = (amount / validators_len) as i128;
+
+        // let set_stake_ix = solana_ibc::cpi::accounts::SetStake {
+        //     sender: ctx.accounts.staker.to_account_info(),
+        //     chain: ctx.accounts.chain.to_account_info(),
+        //     trie: ctx.accounts.trie.to_account_info(),
+        //     system_program: ctx.accounts.system_program.to_account_info(),
+        //     instruction: ctx.accounts.instruction.to_account_info(),
+        // };
+
+        // let cpi_ctx = CpiContext::new(
+        //     ctx.accounts.guest_chain_program.to_account_info(),
+        //     set_stake_ix,
+        // );
+
+        // let set_stake_arg = common_state
+        //     .validators
+        //     .iter()
+        //     .map(|validator| {
+        //         (
+        //             sigverify::ed25519::PubKey::from(*validator),
+        //             -stake_per_validator,
+        //         )
+        //     })
+        //     .collect::<Vec<_>>();
+
+        // set_stake_arg.iter().enumerate().for_each(|(index, _validator)| {
+        //     common_state.whitelisted_tokens[whitelisted_token_idx]
+        //         .delegations[index] -= original_amount as u128;
+        // });
+
+        // msg!("Withdrawing {}", amount);
+
+        // solana_ibc::cpi::update_stake(cpi_ctx, set_stake_arg)?;
+
+        Ok(())
+    }
+
     pub fn withdraw_unbonded_stake_mode_1(ctx: Context<WithdrawUnbondStakingMode1>) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let staker_state = &mut ctx.accounts.stake_status;
@@ -2050,6 +2196,55 @@ pub struct WithdrawStakingMode1<'info> {
 }
 
 #[derive(Accounts)]
+pub struct RebondStakingMode1<'info> {
+    #[account(mut)]
+    pub staker: Signer<'info>,
+
+    #[account(mut, seeds = [COMMON_SEED], bump)]
+    pub common_state: Account<'info, CommonStateStakingMode1>,
+
+    /// Stake status PDA
+    #[account(
+        mut,
+        seeds = [
+            b"StakeStatus".as_ref(),
+            staker.key().to_bytes().as_ref(),
+            common_state.key().to_bytes().as_ref()
+        ],
+        bump,
+    )]
+    pub stake_status: Account<'info, StakeState>,
+
+    // #[account(mut, seeds = [ESCROW_SEED, &token_mint.key().to_bytes()], bump, token::mint = token_mint, token::authority = common_state)]
+    // pub escrow_token_account: Account<'info, TokenAccount>,
+
+    // #[account(mut, seeds = [RECEIPT_SEED, &token_mint.key().to_bytes()], bump, mint::authority = common_state, mint::decimals = RECEIPT_TOKEN_DECIMALS)]
+    // pub receipt_token_mint: Account<'info, Mint>,
+    // #[account(mut, token::authority = staker, token::mint = receipt_token_mint)]
+    // pub staker_receipt_token_account: Account<'info, TokenAccount>,
+    pub token_program: Program<'info, Token>,
+
+    pub system_program: Program<'info, System>,
+
+    // #[account(mut, seeds = [solana_ibc::CHAIN_SEED], bump, seeds::program = guest_chain_program)]
+    // /// CHECK:
+    // pub chain: UncheckedAccount<'info>,
+
+    // #[account(mut, seeds = [solana_ibc::TRIE_SEED], bump, seeds::program = guest_chain_program)]
+    // /// CHECK:
+    // pub trie: UncheckedAccount<'info>,
+
+    // pub guest_chain_program: Program<'info, SolanaIbc>,
+    /// The Instructions sysvar.
+    ///
+    /// CHECK: The account is passed on during CPI and destination contract
+    /// performs the validation so this is safe even if we don’t check the
+    /// address.  Nonetheless, the account is checked at each use.
+    #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
+    pub instruction: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
 pub struct WithdrawUnbondStakingMode1<'info> {
     #[account(mut)]
     pub staker: Signer<'info>,
@@ -2418,4 +2613,7 @@ pub enum ErrorCodes {
 
     #[msg("Epoch already submitted")]
     EpochAlreadySubmitted,
+
+    #[msg("Not enough stake to rebond")]
+    NotEnoughUnstakeToRebond,
 }
