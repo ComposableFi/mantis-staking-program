@@ -1,6 +1,9 @@
+use std::collections::{HashMap};
+
 use anchor_lang::prelude::*;
 use anchor_spl::associated_token::AssociatedToken;
 use anchor_spl::token::{Mint, Token, TokenAccount};
+use anchor_spl::token_2022::spl_token_2022::solana_zk_token_sdk::encryption::pedersen::H;
 use pyth_solana_receiver_sdk::price_update::PriceUpdateV2;
 use solana_ibc::program::SolanaIbc;
 
@@ -474,7 +477,11 @@ pub mod restaking_v2 {
 
         //
 
-        common_state.add_amount_to_next_era += amount;
+        let current_epoch_id = ((Clock::get()?.unix_timestamp as u64
+            - common_state.epoch_0_start_timestamp as u64)
+            / common_state.epoch_duration) as u64;
+        let extra_stake_in_next_era = common_state.add_amount_to_next_era.entry(current_epoch_id + 1).or_insert(0);
+        *extra_stake_in_next_era += amount;
 
         stake_state.staker = *ctx.accounts.staker.to_account_info().key;
         let staker_state = StakerState {
@@ -838,7 +845,11 @@ pub mod restaking_v2 {
             timestamp: Clock::get()?.unix_timestamp,
         });
 
-        common_state.sub_amount_from_next_era += amount;
+        let current_epoch_id = ((Clock::get()?.unix_timestamp as u64
+            - common_state.epoch_0_start_timestamp as u64)
+            / common_state.epoch_duration) as u64;
+        let remove_from_stake_in_next_era = common_state.sub_amount_from_next_era.entry(current_epoch_id + 1).or_insert(0);
+        *remove_from_stake_in_next_era += amount;
 
         // let transfer_ix = Transfer {
         //     from: ctx.accounts.escrow_token_account.to_account_info(),
@@ -1289,6 +1300,38 @@ pub mod restaking_v2 {
         // msg!("Withdrawing {}", amount);
 
         // solana_ibc::cpi::update_stake(cpi_ctx, set_stake_arg)?;
+
+        Ok(())
+    }
+
+
+    pub fn submit_epoch_rewards_by_admin_mode_1(ctx: Context<SubmitEpochRewards>, epoch_index: u64, epoch_rewards: u64) -> Result<()> {
+        //only able to submit rewards for era that already started
+        let current_timestamp = Clock::get()?.unix_timestamp as u64;
+        let current_epoch_index = ((current_timestamp - ctx.accounts.common_state.epoch_0_start_timestamp as u64) / ctx.accounts.common_state.epoch_duration) as u64;
+        if epoch_index != current_epoch_index {
+            return Err(error!(ErrorCodes::InvalidEpochIndex));
+        }
+
+        let common_state = &mut ctx.accounts.common_state;
+
+        let joined_this_era = common_state.add_amount_to_next_era.remove(&current_epoch_index).unwrap_or(0);
+        let left_this_era = common_state.sub_amount_from_next_era.remove(&current_epoch_index).unwrap_or(0);
+
+        
+        let new_total_staked_amount = common_state.total_staked_amount + joined_this_era - left_this_era;
+
+        let epoch_exist = common_state.last_200_epochs.iter().find(|x| x.epoch_number == epoch_index);
+        if epoch_exist.is_some() {
+            return Err(error!(ErrorCodes::EpochAlreadySubmitted));
+        }
+
+        common_state.last_200_epochs.push(EpochState {
+            epoch_number: epoch_index,
+            total_reward_amount: epoch_rewards,
+            total_stake_amount: new_total_staked_amount,
+        });
+        common_state.total_staked_amount = new_total_staked_amount;
 
         Ok(())
     }
@@ -2113,6 +2156,15 @@ pub struct ClaimRewardMode1<'info> {
 }
 
 #[derive(Accounts)]
+pub struct SubmitEpochRewards<'info> {
+    #[account(mut)]
+    pub admin: Signer<'info>,
+
+    #[account(mut, seeds = [COMMON_SEED], bump, has_one = admin)]
+    pub common_state: Account<'info, CommonStateStakingMode1>,
+}
+
+#[derive(Accounts)]
 pub struct UpdateTokenPrice<'info> {
     #[account(mut)]
     pub signer: Signer<'info>,
@@ -2263,11 +2315,11 @@ pub struct CommonStateStakingMode1 {
     //how many tokens staked in active era
     pub total_staked_amount: u64,
 
-    //how many tokens staked in this era that want to be added in the next era
-    pub add_amount_to_next_era: u64,
+    //we store how many extra tokens join the staking in specific era
+    pub add_amount_to_next_era: HashMap<u64, u64>, //will be reset in submit epoch rewards by admin
 
-    //how many tokens unstaked in this era that want to be subtracted in the next era
-    pub sub_amount_from_next_era: u64,
+    //we store how many tokens leave the staking in specific era
+    pub sub_amount_from_next_era: HashMap<u64, u64>, //will be reset in submit epoch rewards by admin
 
     pub last_200_epochs: Vec<EpochState>, //?
 
@@ -2360,4 +2412,10 @@ pub enum ErrorCodes {
 
     #[msg("Claim rewards before unstake")]
     ClaimRewardsBeforeUnstake,
+
+    #[msg("Invalid epoch index")]
+    InvalidEpochIndex,
+
+    #[msg("Epoch already submitted")]
+    EpochAlreadySubmitted,
 }
