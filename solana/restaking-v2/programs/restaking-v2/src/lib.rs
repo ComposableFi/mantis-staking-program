@@ -383,7 +383,7 @@ pub mod restaking_v2 {
     /// - token to be staked is not whitelisted
     /// - staker does not have enough tokens
     /// - accounts needed to call guest chain program are missing
-    pub fn deposit_staking_mode_1(ctx: Context<DepositStakingMode1>, amount: u64) -> Result<()> {
+    pub fn deposit_and_stake_mode_1(ctx: Context<DepositStakingMode1>, amount: u64) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let stake_state = &mut ctx.accounts.stake_status;
 
@@ -768,7 +768,7 @@ pub mod restaking_v2 {
     }
 
     //unbond wait for unstaking period and then withdraw todo rename fn
-    pub fn withdraw_staking_mode_1(ctx: Context<WithdrawStakingMode1>, amount: u64) -> Result<()> {
+    pub fn unbond_staking_mode_1(ctx: Context<WithdrawStakingMode1>, amount: u64) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let staker_state = &mut ctx.accounts.stake_status;
 
@@ -837,6 +837,8 @@ pub mod restaking_v2 {
             amount: amount,
             timestamp: Clock::get()?.unix_timestamp,
         });
+
+        common_state.sub_amount_from_next_era += amount;
 
         // let transfer_ix = Transfer {
         //     from: ctx.accounts.escrow_token_account.to_account_info(),
