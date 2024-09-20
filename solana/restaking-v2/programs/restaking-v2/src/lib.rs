@@ -476,6 +476,14 @@ pub mod restaking_v2 {
 
         */
 
+        // vec contais 2 elements
+        // first that related to current era
+        // second that related to prev era. if prev current era  - 1 > prev era then need to claim rewards and 
+
+        // if staked era is eq to the last staked era then just increase 
+
+        // 
+
         common_state.add_amount_to_next_era += amount;
 
         stake_state.staker = *ctx.accounts.staker.to_account_info().key;
@@ -1127,21 +1135,55 @@ pub mod restaking_v2 {
         // }
         // staker_state.unstake_list = new_unstake_list;
 
-        // //1 find all start end epoch id for all stake list
-        // //for for to find all rewards. sum all rewards into one variable
-        // //combine all prev stake into last stake object that recived rewards
-        // let last_claim_timestamp = staker_state.claim_timestamp.unwrap_or(0);
-        // let current_epoch_id = ((Clock::get()?.unix_timestamp as u64 - epoch_0_start_timestamp) / epoch_duration) as u64;
-        // let total_claim = 0;
-        // for i in staker_state.stake_list.iter(){
-        //     if i.timestamp > last_claim_timestamp{
-        //         //find rewards for that epoch
-        //         let epoch_0_start_timestamp = common_state.epoch_0_start_timestamp as u64;
-        //         let epoch_duration = common_state.epoch_duration;
-        //         let epoch_id = ((i.timestamp as u64 - epoch_0_start_timestamp) / epoch_duration) as u64;
-        //         let all_epoch_to_claim = common_state.last_200_epochs.iter().filter(|x| x.epoch_number > epoch_id && x.epoch_number < current_epoch_id).collect::<Vec<_>>();
-        //     }
-        // }
+        //1 find all start end epoch id for all stake list
+        //for for to find all rewards. sum all rewards into one variable
+        //combine all prev stake into last stake object that recived rewards
+        let last_claim_timestamp = staker_state.claim_timestamp.unwrap_or(0);
+        let last_claim_epoch_id = last_claim_timestamp as u64 / common_state.epoch_duration;
+        let epoch_duration = common_state.epoch_duration;
+        let epoch_0_start_timestamp = common_state.epoch_0_start_timestamp as u64;
+        let current_epoch_id = ((Clock::get()?.unix_timestamp as u64 - epoch_0_start_timestamp) / epoch_duration) as u64;
+        let mut total_reward_claim = 0;
+        for i in staker_state.stake_list.iter(){
+            //find rewards for that epoch
+            let stake_epoch_id = ((i.timestamp as u64 - epoch_0_start_timestamp) / epoch_duration) as u64;
+            let all_epoch_to_claim = common_state.last_200_epochs.iter().filter(|x| x.epoch_number > stake_epoch_id && x.epoch_number > last_claim_epoch_id && x.epoch_number < current_epoch_id).collect::<Vec<_>>();
+            for y in all_epoch_to_claim{
+                //todo recalculate rewards. double check. is it acurate calculation
+                let my_stake_in_this_epoch = i.amount;
+                let total_stake_in_this_epoch = y.total_stake_amount;
+                if total_stake_in_this_epoch == 0 {
+                    //somethign wrong. skip this epoch
+                    continue;
+                }
+                let total_reward_in_this_epoch = y.total_reward_amount;
+                let my_reward = (total_reward_in_this_epoch * my_stake_in_this_epoch) as f64 / total_stake_in_this_epoch as f64;
+                total_reward_claim += my_reward as u64;
+            }
+        }
+
+        staker_state.claim_timestamp = Some(Clock::get()?.unix_timestamp);
+
+
+        let mut sum_of_stake_older_then_2_epoch_ago = 0;
+        let mut new_stake_list = vec![];
+        for i in staker_state.stake_list.iter(){
+            let stake_epoch_id = ((i.timestamp as u64 - epoch_0_start_timestamp) / epoch_duration) as u64;
+            if stake_epoch_id < current_epoch_id - 1 {
+                sum_of_stake_older_then_2_epoch_ago += i.amount;
+            }
+            else{
+                new_stake_list.push(i.clone());
+            }
+        }
+        //regroup all stake into one object. this is for optimization so all stake that older then 2 epoch ago will be grouped into one object that means less object to iterate in the future so less calculation needed
+        if sum_of_stake_older_then_2_epoch_ago > 0 {
+            new_stake_list.push(StakerState{
+                amount: sum_of_stake_older_then_2_epoch_ago,
+                timestamp: Clock::get()?.unix_timestamp - 2 * epoch_duration as i64,
+            });
+            staker_state.stake_list = new_stake_list;
+        }
         
 
 
@@ -1184,7 +1226,7 @@ pub mod restaking_v2 {
             seeds,
         );
 
-        // anchor_spl::token::transfer(cpi_ctx, total_amount_to_withdraw)?;
+        anchor_spl::token::transfer(cpi_ctx, total_reward_claim)?;
 
         // let burn_ix = Burn {
         //     mint: ctx.accounts.receipt_token_mint.to_account_info(),
