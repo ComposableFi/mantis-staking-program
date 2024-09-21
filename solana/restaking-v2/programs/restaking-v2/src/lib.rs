@@ -477,9 +477,7 @@ pub mod restaking_v2 {
 
         //
 
-        let current_epoch_id = ((Clock::get()?.unix_timestamp as u64
-            - common_state.epoch_0_start_timestamp as u64)
-            / common_state.epoch_duration) as u64;
+        let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
         let extra_stake_in_next_era = common_state.add_amount_to_next_era.entry(current_epoch_id + 1).or_insert(0);
         *extra_stake_in_next_era += amount;
 
@@ -817,12 +815,8 @@ pub mod restaking_v2 {
 
         //todo execute auto claim or not allow to withdraw if user not call claim in this epoch
         //this needed to not lose rewards
-        let last_claim_epoch_id =
-            staker_state.claim_timestamp.unwrap_or(0) as u64 / common_state.epoch_duration;
-        let current_epoch_id = ((Clock::get()?.unix_timestamp as u64
-            - common_state.epoch_0_start_timestamp as u64)
-            / common_state.epoch_duration) as u64;
-        if last_claim_epoch_id != current_epoch_id {
+        let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
+        if staker_state.claim_timestamp.is_none() || to_epoch_index(staker_state.claim_timestamp.unwrap_or_default(), common_state.epoch_0_start_timestamp, common_state.epoch_duration) != current_epoch_id {
             return Err(error!(ErrorCodes::ClaimRewardsBeforeUnstake));
         }
 
@@ -845,9 +839,7 @@ pub mod restaking_v2 {
             timestamp: Clock::get()?.unix_timestamp,
         });
 
-        let current_epoch_id = ((Clock::get()?.unix_timestamp as u64
-            - common_state.epoch_0_start_timestamp as u64)
-            / common_state.epoch_duration) as u64;
+        let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
         let remove_from_stake_in_next_era = common_state.sub_amount_from_next_era.entry(current_epoch_id + 1).or_insert(0);
         *remove_from_stake_in_next_era += amount;
 
@@ -956,9 +948,7 @@ pub mod restaking_v2 {
             if rebonded_amount == amount {
                 break;
             }
-            let unstake_epoch_index = ((i.timestamp as u64
-                - common_state.epoch_0_start_timestamp as u64)
-                / common_state.epoch_duration) as u64;
+            let unstake_epoch_index = to_epoch_index(i.timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
             let unstake_change = common_state.sub_amount_from_next_era.entry(unstake_epoch_index + 1).or_default();
             if i.amount <= amount {
                 rebonded_amount += i.amount;
@@ -981,9 +971,7 @@ pub mod restaking_v2 {
             timestamp: Clock::get()?.unix_timestamp,
         });
 
-        let current_epoch_id = ((Clock::get()?.unix_timestamp as u64
-            - common_state.epoch_0_start_timestamp as u64)
-            / common_state.epoch_duration) as u64;
+        let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
         let extra_stake_in_next_era = common_state.add_amount_to_next_era.entry(current_epoch_id + 1).or_insert(0);
         *extra_stake_in_next_era += amount;
 
@@ -1282,29 +1270,44 @@ pub mod restaking_v2 {
         // }
         // staker_state.unstake_list = new_unstake_list;
 
-        //1 find all start end epoch id for all stake list
-        //for for to find all rewards. sum all rewards into one variable
-        //combine all prev stake into last stake object that recived rewards
-        let last_claim_timestamp = staker_state.claim_timestamp.unwrap_or(0);
-        let last_claim_epoch_id = last_claim_timestamp as u64 / common_state.epoch_duration;
+        let last_claim_epoch_id = match staker_state.claim_timestamp{
+            Some(last_claim_timestamp) => {
+                let last_claim_epoch_id = to_epoch_index(last_claim_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
+                Some(last_claim_epoch_id)
+            },
+            None => {
+                None
+            }
+        };
         let epoch_duration = common_state.epoch_duration;
-        let epoch_0_start_timestamp = common_state.epoch_0_start_timestamp as u64;
-        let current_epoch_id = ((Clock::get()?.unix_timestamp as u64 - epoch_0_start_timestamp)
-            / epoch_duration) as u64;
+        let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
         let mut total_reward_claim = 0;
         for i in staker_state.stake_list.iter() {
-            //find rewards for that epoch
-            let stake_epoch_id =
-                ((i.timestamp as u64 - epoch_0_start_timestamp) / epoch_duration) as u64;
-            let all_epoch_to_claim = common_state
-                .last_200_epochs
-                .iter()
-                .filter(|x| {
-                    x.epoch_number > stake_epoch_id
-                        && x.epoch_number > last_claim_epoch_id
-                        && x.epoch_number < current_epoch_id
-                })
-                .collect::<Vec<_>>();
+            let stake_epoch_id = to_epoch_index(i.timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
+            let all_epoch_to_claim = match last_claim_epoch_id {
+                Some(last_claim_epoch_id) => {
+                    //need to claim only that bigger then last claim epoch id
+                    common_state
+                    .last_200_epochs
+                    .iter()
+                    .filter(|x| {
+                        x.epoch_number > stake_epoch_id
+                            && x.epoch_number > last_claim_epoch_id
+                            && x.epoch_number < current_epoch_id
+                    })
+                    .collect::<Vec<_>>()
+                },
+                None => {
+                    common_state
+                    .last_200_epochs
+                    .iter()
+                    .filter(|x| {
+                        x.epoch_number > stake_epoch_id
+                            && x.epoch_number < current_epoch_id
+                    })
+                    .collect::<Vec<_>>()
+                }
+            };
             for y in all_epoch_to_claim {
                 //todo recalculate rewards. double check. is it acurate calculation
                 let my_stake_in_this_epoch = i.amount;
@@ -1325,8 +1328,7 @@ pub mod restaking_v2 {
         let mut sum_of_stake_older_then_2_epoch_ago = 0;
         let mut new_stake_list = vec![];
         for i in staker_state.stake_list.iter() {
-            let stake_epoch_id =
-                ((i.timestamp as u64 - epoch_0_start_timestamp) / epoch_duration) as u64;
+            let stake_epoch_id = to_epoch_index(i.timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
             if stake_epoch_id < current_epoch_id - 1 {
                 sum_of_stake_older_then_2_epoch_ago += i.amount;
             } else {
@@ -1453,8 +1455,7 @@ pub mod restaking_v2 {
 
     pub fn submit_epoch_rewards_by_admin_mode_1(ctx: Context<SubmitEpochRewards>, epoch_index: u64, epoch_rewards: u64) -> Result<()> {
         //only able to submit rewards for era that already started
-        let current_timestamp = Clock::get()?.unix_timestamp as u64;
-        let current_epoch_index = ((current_timestamp - ctx.accounts.common_state.epoch_0_start_timestamp as u64) / ctx.accounts.common_state.epoch_duration) as u64;
+        let current_epoch_index = to_epoch_index(Clock::get()?.unix_timestamp, ctx.accounts.common_state.epoch_0_start_timestamp, ctx.accounts.common_state.epoch_duration);
         if epoch_index != current_epoch_index {
             return Err(error!(ErrorCodes::InvalidEpochIndex));
         }
@@ -1481,6 +1482,8 @@ pub mod restaking_v2 {
 
         Ok(())
     }
+
+    
 
     /// Updating admin proposal created by the existing admin. Admin would only be changed
     /// if the new admin accepts it in `accept_admin_change` instruction.
@@ -2571,6 +2574,10 @@ pub struct StakerState {
 
 impl StakeState {
     pub const LEN: usize = 8 + std::mem::size_of::<StakeState>();
+}
+
+pub fn to_epoch_index(timestamp: i64, epoch_0_start_timestamp: i64, epoch_duration: u64) -> u64 {
+    ((timestamp - epoch_0_start_timestamp) / epoch_duration as i64) as u64
 }
 
 #[error_code]
