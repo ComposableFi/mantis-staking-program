@@ -252,17 +252,9 @@ pub mod restaking_v2 {
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
-        // let whitelisted_token_idx = common_state
-        //     .whitelisted_tokens
-        //     .iter()
-        //     .position(|x| &x.address == stake_token_mint)
-        //     .ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
         if common_state.whitelisted_token != *stake_token_mint {
             return Err(error!(ErrorCodes::InvalidTokenMint));
         }
-
-        // let whitelisted_token =
-        //     &common_state.whitelisted_tokens[whitelisted_token_idx];
 
         if common_state.paused {
             return Err(error!(ErrorCodes::TokenDepositIsPaused));
@@ -276,27 +268,6 @@ pub mod restaking_v2 {
         let seeds = [COMMON_SEED, core::slice::from_ref(&bump)];
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
-
-        // let validators_len = common_state.validators.len() as u64;
-
-        // // Making sure that the amount is equally divisible between all validators
-        // let amount = amount - (amount % validators_len);
-
-        // let amount_in_sol = if whitelisted_token.oracle_address.is_some() {
-        //     // Check if the price is stale
-        //     let current_time = Clock::get()?.unix_timestamp as u64;
-
-        //     if (current_time - whitelisted_token.last_updated_in_sec)
-        //         > whitelisted_token.max_update_time_in_sec
-        //     {
-        //         return Err(error!(ErrorCodes::PriceTooStale));
-        //     }
-
-        //     (whitelisted_token.latest_price * amount)
-        //         / 10u64.pow(SOL_DECIMALS as u32)
-        // } else {
-        //     amount
-        // };
 
         let transfer_ix = Transfer {
             from: ctx.accounts.staker_token_account.to_account_info(),
@@ -323,58 +294,6 @@ pub mod restaking_v2 {
         anchor_spl::token::mint_to(cpi_ctx, amount)?;
 
         stake_state.staker = *ctx.accounts.staker.to_account_info().key;
-        // stake_state.stake_amount_for_new_era = Some(amount);
-        // stake_state.stake_timestamp_start = Some((Clock::get()?.unix_timestamp as u64).try_into().unwrap());
-
-        /*
-        // Call guest chain program to update the stake equally
-
-        let stake_per_validator = amount_in_sol / validators_len;
-
-        let set_stake_ix = solana_ibc::cpi::accounts::SetStake {
-            sender: ctx.accounts.fee_payer.to_account_info(),
-            chain: ctx.accounts.chain.to_account_info(),
-            trie: ctx.accounts.trie.to_account_info(),
-            system_program: ctx.accounts.system_program.to_account_info(),
-            instruction: ctx.accounts.instruction.to_account_info(),
-        };
-
-        let cpi_ctx = CpiContext::new(
-            ctx.accounts.guest_chain_program.to_account_info(),
-            set_stake_ix,
-        );
-
-        let set_stake_arg = common_state
-            .validators
-            .iter()
-            .map(|validator| {
-                (
-                    sigverify::ed25519::PubKey::from(*validator),
-                    stake_per_validator as i128,
-                )
-            })
-            .collect::<Vec<_>>();
-
-        let delegations_len = common_state.whitelisted_tokens
-            [whitelisted_token_idx]
-            .delegations
-            .len();
-
-        set_stake_arg.iter().enumerate().for_each(|(index, _validator)| {
-            if delegations_len <= index {
-                common_state.whitelisted_tokens[whitelisted_token_idx]
-                    .delegations
-                    .push(amount as u128)
-            } else {
-                common_state.whitelisted_tokens[whitelisted_token_idx]
-                    .delegations[index] += amount as u128
-            }
-        });
-
-        msg!("Depositing {}", amount);
-
-        solana_ibc::cpi::update_stake(cpi_ctx, set_stake_arg)?;
-        */
 
         Ok(())
     }
@@ -392,11 +311,6 @@ pub mod restaking_v2 {
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
-        // let whitelisted_token_idx = common_state
-        //     .whitelisted_tokens
-        //     .iter()
-        //     .position(|x| &x.address == stake_token_mint)
-        //     .ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
         if common_state.whitelisted_token != *stake_token_mint {
             return Err(error!(ErrorCodes::InvalidTokenMint));
         }
@@ -404,9 +318,6 @@ pub mod restaking_v2 {
         if stake_state.stake_list.len() > 9 {
             return Err(error!(ErrorCodes::StakeListFull));
         }
-
-        // let whitelisted_token =
-        //     &common_state.whitelisted_tokens[whitelisted_token_idx];
 
         if common_state.paused {
             return Err(error!(ErrorCodes::TokenDepositIsPaused));
@@ -421,27 +332,6 @@ pub mod restaking_v2 {
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
 
-        // let validators_len = common_state.validators.len() as u64;
-
-        // // Making sure that the amount is equally divisible between all validators
-        // let amount = amount - (amount % validators_len);
-
-        // let amount_in_sol = if whitelisted_token.oracle_address.is_some() {
-        //     // Check if the price is stale
-        //     let current_time = Clock::get()?.unix_timestamp as u64;
-
-        //     if (current_time - whitelisted_token.last_updated_in_sec)
-        //         > whitelisted_token.max_update_time_in_sec
-        //     {
-        //         return Err(error!(ErrorCodes::PriceTooStale));
-        //     }
-
-        //     (whitelisted_token.latest_price * amount)
-        //         / 10u64.pow(SOL_DECIMALS as u32)
-        // } else {
-        //     amount
-        // };
-
         let transfer_ix = Transfer {
             from: ctx.accounts.staker_token_account.to_account_info(),
             to: ctx.accounts.escrow_token_account.to_account_info(),
@@ -451,31 +341,6 @@ pub mod restaking_v2 {
         let cpi_ctx = CpiContext::new(ctx.accounts.token_program.to_account_info(), transfer_ix);
 
         anchor_spl::token::transfer(cpi_ctx, amount)?;
-
-        /*
-        nothing to mint back because we are not send back any liquidity token to the user
-        let mint_to_ix = MintTo {
-            mint: ctx.accounts.receipt_token_mint.to_account_info(),
-            to: ctx.accounts.staker_receipt_token_account.to_account_info(),
-            authority: common_state.to_account_info(),
-        };
-
-        let cpi_ctx = CpiContext::new_with_signer(
-            ctx.accounts.token_program.to_account_info(),
-            mint_to_ix,
-            seeds,
-        );
-        anchor_spl::token::mint_to(cpi_ctx, amount)?;
-
-        */
-
-        // vec contais 2 elements
-        // first that related to current era
-        // second that related to prev era. if prev current era  - 1 > prev era then need to claim rewards and
-
-        // if staked era is eq to the last staked era then just increase
-
-        //
 
         let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
         let extra_stake_in_next_era = common_state.add_amount_to_next_era.entry(current_epoch_id + 1).or_insert(0);
@@ -487,56 +352,6 @@ pub mod restaking_v2 {
             amount: amount,
         };
         stake_state.stake_list.push(staker_state);
-
-        /*
-        // Call guest chain program to update the stake equally
-
-        let stake_per_validator = amount_in_sol / validators_len;
-
-        let set_stake_ix = solana_ibc::cpi::accounts::SetStake {
-            sender: ctx.accounts.fee_payer.to_account_info(),
-            chain: ctx.accounts.chain.to_account_info(),
-            trie: ctx.accounts.trie.to_account_info(),
-            system_program: ctx.accounts.system_program.to_account_info(),
-            instruction: ctx.accounts.instruction.to_account_info(),
-        };
-
-        let cpi_ctx = CpiContext::new(
-            ctx.accounts.guest_chain_program.to_account_info(),
-            set_stake_ix,
-        );
-
-        let set_stake_arg = common_state
-            .validators
-            .iter()
-            .map(|validator| {
-                (
-                    sigverify::ed25519::PubKey::from(*validator),
-                    stake_per_validator as i128,
-                )
-            })
-            .collect::<Vec<_>>();
-
-        let delegations_len = common_state.whitelisted_tokens
-            [whitelisted_token_idx]
-            .delegations
-            .len();
-
-        set_stake_arg.iter().enumerate().for_each(|(index, _validator)| {
-            if delegations_len <= index {
-                common_state.whitelisted_tokens[whitelisted_token_idx]
-                    .delegations
-                    .push(amount as u128)
-            } else {
-                common_state.whitelisted_tokens[whitelisted_token_idx]
-                    .delegations[index] += amount as u128
-            }
-        });
-
-        msg!("Depositing {}", amount);
-
-        solana_ibc::cpi::update_stake(cpi_ctx, set_stake_arg)?;
-        */
 
         Ok(())
     }
@@ -666,15 +481,6 @@ pub mod restaking_v2 {
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
-        // let whitelisted_token_idx = common_state
-        //     .whitelisted_tokens
-        //     .iter()
-        //     .position(|x| &x.address == stake_token_mint)
-        //     .ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
-
-        // let whitelisted_token =
-        //     &common_state.whitelisted_tokens[whitelisted_token_idx];
-
         if common_state.whitelisted_token != *stake_token_mint {
             return Err(error!(ErrorCodes::InvalidTokenMint));
         }
@@ -715,60 +521,6 @@ pub mod restaking_v2 {
 
         anchor_spl::token::burn(cpi_ctx, amount)?;
 
-        // let original_amount = amount;
-
-        // let amount = if whitelisted_token.oracle_address.is_some() {
-        //     // Check if the price is stale
-        //     let current_time = Clock::get()?.unix_timestamp as u64;
-
-        //     if (current_time - whitelisted_token.last_updated_in_sec)
-        //         > whitelisted_token.max_update_time_in_sec
-        //     {
-        //         return Err(error!(ErrorCodes::PriceTooStale));
-        //     }
-        //     (whitelisted_token.latest_price * amount)
-        //         / 10u64.pow(SOL_DECIMALS as u32)
-        // } else {
-        //     amount
-        // };
-
-        // // Call guest chain program to update the stake equally
-        // let validators_len = common_state.validators.len() as u64;
-        // let stake_per_validator = (amount / validators_len) as i128;
-
-        // let set_stake_ix = solana_ibc::cpi::accounts::SetStake {
-        //     sender: ctx.accounts.staker.to_account_info(),
-        //     chain: ctx.accounts.chain.to_account_info(),
-        //     trie: ctx.accounts.trie.to_account_info(),
-        //     system_program: ctx.accounts.system_program.to_account_info(),
-        //     instruction: ctx.accounts.instruction.to_account_info(),
-        // };
-
-        // let cpi_ctx = CpiContext::new(
-        //     ctx.accounts.guest_chain_program.to_account_info(),
-        //     set_stake_ix,
-        // );
-
-        // let set_stake_arg = common_state
-        //     .validators
-        //     .iter()
-        //     .map(|validator| {
-        //         (
-        //             sigverify::ed25519::PubKey::from(*validator),
-        //             -stake_per_validator,
-        //         )
-        //     })
-        //     .collect::<Vec<_>>();
-
-        // set_stake_arg.iter().enumerate().for_each(|(index, _validator)| {
-        //     common_state.whitelisted_tokens[whitelisted_token_idx]
-        //         .delegations[index] -= original_amount as u128;
-        // });
-
-        // msg!("Withdrawing {}", amount);
-
-        // solana_ibc::cpi::update_stake(cpi_ctx, set_stake_arg)?;
-
         Ok(())
     }
 
@@ -779,15 +531,6 @@ pub mod restaking_v2 {
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
-        // let whitelisted_token_idx = common_state
-        //     .whitelisted_tokens
-        //     .iter()
-        //     .position(|x| &x.address == stake_token_mint)
-        //     .ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
-
-        // let whitelisted_token =
-        //     &common_state.whitelisted_tokens[whitelisted_token_idx];
-
         if common_state.whitelisted_token != *stake_token_mint {
             return Err(error!(ErrorCodes::InvalidTokenMint));
         }
@@ -797,13 +540,6 @@ pub mod restaking_v2 {
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
 
-        // // Check if balance is enough
-        // let staker_receipt_token_account =
-        //     &ctx.accounts.staker_receipt_token_account;
-
-        // if staker_receipt_token_account.amount < amount {
-        //     return Err(error!(ErrorCodes::NotEnoughReceiptTokensToWithdraw));
-        // }
 
         let total_stake = staker_state
             .stake_list
@@ -842,87 +578,6 @@ pub mod restaking_v2 {
         let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
         let remove_from_stake_in_next_era = common_state.sub_amount_from_next_era.entry(current_epoch_id + 1).or_insert(0);
         *remove_from_stake_in_next_era += amount;
-
-        // let transfer_ix = Transfer {
-        //     from: ctx.accounts.escrow_token_account.to_account_info(),
-        //     to: ctx.accounts.staker_token_account.to_account_info(),
-        //     authority: common_state.to_account_info(),
-        // };
-
-        // let cpi_ctx = CpiContext::new_with_signer(
-        //     ctx.accounts.token_program.to_account_info(),
-        //     transfer_ix,
-        //     seeds,
-        // );
-
-        // anchor_spl::token::transfer(cpi_ctx, amount)?;
-
-        // let burn_ix = Burn {
-        //     mint: ctx.accounts.receipt_token_mint.to_account_info(),
-        //     from: ctx.accounts.staker_receipt_token_account.to_account_info(),
-        //     authority: ctx.accounts.staker.to_account_info(),
-        // };
-
-        // let cpi_ctx = CpiContext::new(
-        //     ctx.accounts.token_program.to_account_info(),
-        //     burn_ix,
-        // );
-
-        // anchor_spl::token::burn(cpi_ctx, amount)?;
-
-        // let original_amount = amount;
-
-        // let amount = if whitelisted_token.oracle_address.is_some() {
-        //     // Check if the price is stale
-        //     let current_time = Clock::get()?.unix_timestamp as u64;
-
-        //     if (current_time - whitelisted_token.last_updated_in_sec)
-        //         > whitelisted_token.max_update_time_in_sec
-        //     {
-        //         return Err(error!(ErrorCodes::PriceTooStale));
-        //     }
-        //     (whitelisted_token.latest_price * amount)
-        //         / 10u64.pow(SOL_DECIMALS as u32)
-        // } else {
-        //     amount
-        // };
-
-        // // Call guest chain program to update the stake equally
-        // let validators_len = common_state.validators.len() as u64;
-        // let stake_per_validator = (amount / validators_len) as i128;
-
-        // let set_stake_ix = solana_ibc::cpi::accounts::SetStake {
-        //     sender: ctx.accounts.staker.to_account_info(),
-        //     chain: ctx.accounts.chain.to_account_info(),
-        //     trie: ctx.accounts.trie.to_account_info(),
-        //     system_program: ctx.accounts.system_program.to_account_info(),
-        //     instruction: ctx.accounts.instruction.to_account_info(),
-        // };
-
-        // let cpi_ctx = CpiContext::new(
-        //     ctx.accounts.guest_chain_program.to_account_info(),
-        //     set_stake_ix,
-        // );
-
-        // let set_stake_arg = common_state
-        //     .validators
-        //     .iter()
-        //     .map(|validator| {
-        //         (
-        //             sigverify::ed25519::PubKey::from(*validator),
-        //             -stake_per_validator,
-        //         )
-        //     })
-        //     .collect::<Vec<_>>();
-
-        // set_stake_arg.iter().enumerate().for_each(|(index, _validator)| {
-        //     common_state.whitelisted_tokens[whitelisted_token_idx]
-        //         .delegations[index] -= original_amount as u128;
-        // });
-
-        // msg!("Withdrawing {}", amount);
-
-        // solana_ibc::cpi::update_stake(cpi_ctx, set_stake_arg)?;
 
         Ok(())
     }
@@ -976,96 +631,6 @@ pub mod restaking_v2 {
         *extra_stake_in_next_era += amount;
 
 
-        // let whitelisted_token_idx = common_state
-        //     .whitelisted_tokens
-        //     .iter()
-        //     .position(|x| &x.address == stake_token_mint)
-        //     .ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
-
-        // let whitelisted_token =
-        //     &common_state.whitelisted_tokens[whitelisted_token_idx];
-
-        // let transfer_ix = Transfer {
-        //     from: ctx.accounts.escrow_token_account.to_account_info(),
-        //     to: ctx.accounts.staker_token_account.to_account_info(),
-        //     authority: common_state.to_account_info(),
-        // };
-
-        // let cpi_ctx = CpiContext::new_with_signer(
-        //     ctx.accounts.token_program.to_account_info(),
-        //     transfer_ix,
-        //     seeds,
-        // );
-
-        // anchor_spl::token::transfer(cpi_ctx, amount)?;
-
-        // let burn_ix = Burn {
-        //     mint: ctx.accounts.receipt_token_mint.to_account_info(),
-        //     from: ctx.accounts.staker_receipt_token_account.to_account_info(),
-        //     authority: ctx.accounts.staker.to_account_info(),
-        // };
-
-        // let cpi_ctx = CpiContext::new(
-        //     ctx.accounts.token_program.to_account_info(),
-        //     burn_ix,
-        // );
-
-        // anchor_spl::token::burn(cpi_ctx, amount)?;
-
-        // let original_amount = amount;
-
-        // let amount = if whitelisted_token.oracle_address.is_some() {
-        //     // Check if the price is stale
-        //     let current_time = Clock::get()?.unix_timestamp as u64;
-
-        //     if (current_time - whitelisted_token.last_updated_in_sec)
-        //         > whitelisted_token.max_update_time_in_sec
-        //     {
-        //         return Err(error!(ErrorCodes::PriceTooStale));
-        //     }
-        //     (whitelisted_token.latest_price * amount)
-        //         / 10u64.pow(SOL_DECIMALS as u32)
-        // } else {
-        //     amount
-        // };
-
-        // // Call guest chain program to update the stake equally
-        // let validators_len = common_state.validators.len() as u64;
-        // let stake_per_validator = (amount / validators_len) as i128;
-
-        // let set_stake_ix = solana_ibc::cpi::accounts::SetStake {
-        //     sender: ctx.accounts.staker.to_account_info(),
-        //     chain: ctx.accounts.chain.to_account_info(),
-        //     trie: ctx.accounts.trie.to_account_info(),
-        //     system_program: ctx.accounts.system_program.to_account_info(),
-        //     instruction: ctx.accounts.instruction.to_account_info(),
-        // };
-
-        // let cpi_ctx = CpiContext::new(
-        //     ctx.accounts.guest_chain_program.to_account_info(),
-        //     set_stake_ix,
-        // );
-
-        // let set_stake_arg = common_state
-        //     .validators
-        //     .iter()
-        //     .map(|validator| {
-        //         (
-        //             sigverify::ed25519::PubKey::from(*validator),
-        //             -stake_per_validator,
-        //         )
-        //     })
-        //     .collect::<Vec<_>>();
-
-        // set_stake_arg.iter().enumerate().for_each(|(index, _validator)| {
-        //     common_state.whitelisted_tokens[whitelisted_token_idx]
-        //         .delegations[index] -= original_amount as u128;
-        // });
-
-        // msg!("Withdrawing {}", amount);
-
-        // solana_ibc::cpi::update_stake(cpi_ctx, set_stake_arg)?;
-
         Ok(())
     }
 
@@ -1074,15 +639,6 @@ pub mod restaking_v2 {
         let staker_state = &mut ctx.accounts.stake_status;
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
-
-        // let whitelisted_token_idx = common_state
-        //     .whitelisted_tokens
-        //     .iter()
-        //     .position(|x| &x.address == stake_token_mint)
-        //     .ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
-
-        // let whitelisted_token =
-        //     &common_state.whitelisted_tokens[whitelisted_token_idx];
 
         if common_state.whitelisted_token != *stake_token_mint {
             return Err(error!(ErrorCodes::InvalidTokenMint));
@@ -1093,13 +649,6 @@ pub mod restaking_v2 {
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
 
-        // // Check if balance is enough
-        // let staker_receipt_token_account =
-        //     &ctx.accounts.staker_receipt_token_account;
-
-        // if staker_receipt_token_account.amount < amount {
-        //     return Err(error!(ErrorCodes::NotEnoughReceiptTokensToWithdraw));
-        // }
 
         let unstaing_period = common_state.unstaking_period;
         let timestamp_now = Clock::get()?.unix_timestamp as u64;
@@ -1115,25 +664,6 @@ pub mod restaking_v2 {
         }
         staker_state.unstake_list = new_unstake_list;
 
-        // staker_state.claim_timestamp = Some(Clock::get()?.unix_timestamp);
-        // let total_unstake = amount;
-        // for i in staker_state.stake_list{
-        //     if total_unstake == 0 {
-        //         break;
-        //     }
-        //     if i.amount <= total_unstake {
-        //         total_unstake -= i.amount;
-        //     } else {
-        //         i.amount -= total_unstake;
-        //         total_unstake = 0;
-        //     }
-        // }
-        // staker_state.stake_list.retain(|x| x.amount > 0);
-
-        // staker_state.unstake_list.push(StakerState{
-        //     amount: amount,
-        //     timestamp: Clock::get()?.unix_timestamp,
-        // });
 
         if total_amount_to_withdraw == 0 {
             return Err(error!(ErrorCodes::NotEnoughReceiptTokensToWithdraw));
@@ -1153,73 +683,6 @@ pub mod restaking_v2 {
 
         anchor_spl::token::transfer(cpi_ctx, total_amount_to_withdraw)?;
 
-        // let burn_ix = Burn {
-        //     mint: ctx.accounts.receipt_token_mint.to_account_info(),
-        //     from: ctx.accounts.staker_receipt_token_account.to_account_info(),
-        //     authority: ctx.accounts.staker.to_account_info(),
-        // };
-
-        // let cpi_ctx = CpiContext::new(
-        //     ctx.accounts.token_program.to_account_info(),
-        //     burn_ix,
-        // );
-
-        // anchor_spl::token::burn(cpi_ctx, amount)?;
-
-        // let original_amount = amount;
-
-        // let amount = if whitelisted_token.oracle_address.is_some() {
-        //     // Check if the price is stale
-        //     let current_time = Clock::get()?.unix_timestamp as u64;
-
-        //     if (current_time - whitelisted_token.last_updated_in_sec)
-        //         > whitelisted_token.max_update_time_in_sec
-        //     {
-        //         return Err(error!(ErrorCodes::PriceTooStale));
-        //     }
-        //     (whitelisted_token.latest_price * amount)
-        //         / 10u64.pow(SOL_DECIMALS as u32)
-        // } else {
-        //     amount
-        // };
-
-        // // Call guest chain program to update the stake equally
-        // let validators_len = common_state.validators.len() as u64;
-        // let stake_per_validator = (amount / validators_len) as i128;
-
-        // let set_stake_ix = solana_ibc::cpi::accounts::SetStake {
-        //     sender: ctx.accounts.staker.to_account_info(),
-        //     chain: ctx.accounts.chain.to_account_info(),
-        //     trie: ctx.accounts.trie.to_account_info(),
-        //     system_program: ctx.accounts.system_program.to_account_info(),
-        //     instruction: ctx.accounts.instruction.to_account_info(),
-        // };
-
-        // let cpi_ctx = CpiContext::new(
-        //     ctx.accounts.guest_chain_program.to_account_info(),
-        //     set_stake_ix,
-        // );
-
-        // let set_stake_arg = common_state
-        //     .validators
-        //     .iter()
-        //     .map(|validator| {
-        //         (
-        //             sigverify::ed25519::PubKey::from(*validator),
-        //             -stake_per_validator,
-        //         )
-        //     })
-        //     .collect::<Vec<_>>();
-
-        // set_stake_arg.iter().enumerate().for_each(|(index, _validator)| {
-        //     common_state.whitelisted_tokens[whitelisted_token_idx]
-        //         .delegations[index] -= original_amount as u128;
-        // });
-
-        // msg!("Withdrawing {}", amount);
-
-        // solana_ibc::cpi::update_stake(cpi_ctx, set_stake_arg)?;
-
         Ok(())
     }
 
@@ -1228,15 +691,6 @@ pub mod restaking_v2 {
         let staker_state = &mut ctx.accounts.stake_status;
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
-
-        // let whitelisted_token_idx = common_state
-        //     .whitelisted_tokens
-        //     .iter()
-        //     .position(|x| &x.address == stake_token_mint)
-        //     .ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
-
-        // let whitelisted_token =
-        //     &common_state.whitelisted_tokens[whitelisted_token_idx];
 
         if common_state.whitelisted_token != *stake_token_mint {
             return Err(error!(ErrorCodes::InvalidTokenMint));
@@ -1247,28 +701,6 @@ pub mod restaking_v2 {
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
 
-        // // Check if balance is enough
-        // let staker_receipt_token_account =
-        //     &ctx.accounts.staker_receipt_token_account;
-
-        // if staker_receipt_token_account.amount < amount {
-        //     return Err(error!(ErrorCodes::NotEnoughReceiptTokensToWithdraw));
-        // }
-
-        // let unstaing_period = common_state.unstaking_period;
-        // let timestamp_now = Clock::get()?.unix_timestamp as u64;
-
-        // let mut total_amount_to_withdraw = 0;
-        // let mut new_unstake_list = vec![];
-        // for i in staker_state.unstake_list.iter(){
-        //     if timestamp_now - i.timestamp as u64 > unstaing_period {
-        //         total_amount_to_withdraw += i.amount;
-        //     }
-        //     else{
-        //         new_unstake_list.push(i.clone());
-        //     }
-        // }
-        // staker_state.unstake_list = new_unstake_list;
 
         let last_claim_epoch_id = match staker_state.claim_timestamp{
             Some(last_claim_timestamp) => {
@@ -1344,30 +776,6 @@ pub mod restaking_v2 {
             staker_state.stake_list = new_stake_list;
         }
 
-        // staker_state.claim_timestamp = Some(Clock::get()?.unix_timestamp);
-        // let total_unstake = amount;
-        // for i in staker_state.stake_list{
-        //     if total_unstake == 0 {
-        //         break;
-        //     }
-        //     if i.amount <= total_unstake {
-        //         total_unstake -= i.amount;
-        //     } else {
-        //         i.amount -= total_unstake;
-        //         total_unstake = 0;
-        //     }
-        // }
-        // staker_state.stake_list.retain(|x| x.amount > 0);
-
-        // staker_state.unstake_list.push(StakerState{
-        //     amount: amount,
-        //     timestamp: Clock::get()?.unix_timestamp,
-        // });
-
-        // if total_amount_to_withdraw == 0 {
-        //     return Err(error!(ErrorCodes::NotEnoughReceiptTokensToWithdraw));
-        // }
-
         let transfer_ix = Transfer {
             from: ctx.accounts.reward_token_account.to_account_info(),
             to: ctx.accounts.staker_token_account.to_account_info(),
@@ -1381,73 +789,6 @@ pub mod restaking_v2 {
         );
 
         anchor_spl::token::transfer(cpi_ctx, total_reward_claim)?;
-
-        // let burn_ix = Burn {
-        //     mint: ctx.accounts.receipt_token_mint.to_account_info(),
-        //     from: ctx.accounts.staker_receipt_token_account.to_account_info(),
-        //     authority: ctx.accounts.staker.to_account_info(),
-        // };
-
-        // let cpi_ctx = CpiContext::new(
-        //     ctx.accounts.token_program.to_account_info(),
-        //     burn_ix,
-        // );
-
-        // anchor_spl::token::burn(cpi_ctx, amount)?;
-
-        // let original_amount = amount;
-
-        // let amount = if whitelisted_token.oracle_address.is_some() {
-        //     // Check if the price is stale
-        //     let current_time = Clock::get()?.unix_timestamp as u64;
-
-        //     if (current_time - whitelisted_token.last_updated_in_sec)
-        //         > whitelisted_token.max_update_time_in_sec
-        //     {
-        //         return Err(error!(ErrorCodes::PriceTooStale));
-        //     }
-        //     (whitelisted_token.latest_price * amount)
-        //         / 10u64.pow(SOL_DECIMALS as u32)
-        // } else {
-        //     amount
-        // };
-
-        // // Call guest chain program to update the stake equally
-        // let validators_len = common_state.validators.len() as u64;
-        // let stake_per_validator = (amount / validators_len) as i128;
-
-        // let set_stake_ix = solana_ibc::cpi::accounts::SetStake {
-        //     sender: ctx.accounts.staker.to_account_info(),
-        //     chain: ctx.accounts.chain.to_account_info(),
-        //     trie: ctx.accounts.trie.to_account_info(),
-        //     system_program: ctx.accounts.system_program.to_account_info(),
-        //     instruction: ctx.accounts.instruction.to_account_info(),
-        // };
-
-        // let cpi_ctx = CpiContext::new(
-        //     ctx.accounts.guest_chain_program.to_account_info(),
-        //     set_stake_ix,
-        // );
-
-        // let set_stake_arg = common_state
-        //     .validators
-        //     .iter()
-        //     .map(|validator| {
-        //         (
-        //             sigverify::ed25519::PubKey::from(*validator),
-        //             -stake_per_validator,
-        //         )
-        //     })
-        //     .collect::<Vec<_>>();
-
-        // set_stake_arg.iter().enumerate().for_each(|(index, _validator)| {
-        //     common_state.whitelisted_tokens[whitelisted_token_idx]
-        //         .delegations[index] -= original_amount as u128;
-        // });
-
-        // msg!("Withdrawing {}", amount);
-
-        // solana_ibc::cpi::update_stake(cpi_ctx, set_stake_arg)?;
 
         Ok(())
     }
@@ -1578,37 +919,11 @@ pub mod restaking_v2 {
     ) -> Result<()> {
         let staking_params = &mut ctx.accounts.common_state;
 
-        // let mut token_address_set = BTreeSet::new();
-        // let is_token_list_unique = new_token_mints
-        //     .iter()
-        //     .all(|token_mint| token_address_set.insert(token_mint.address));
-
-        // if !is_token_list_unique {
-        //     return Err(error!(ErrorCodes::TokenListContainDuplicates));
-        // }
-
-        // let contains_mint = new_token_mints.iter().any(|token_mint| {
-        //     staking_params.whitelisted_tokens.iter().any(
-        //         |whitelisted_token_mint| {
-        //             whitelisted_token_mint.address == token_mint.address
-        //         },
-        //     )
-        // });
-
         if staking_params.whitelisted_token == new_token_mint {
             return Err(error!(ErrorCodes::TokenAlreadyWhitelisted));
         }
 
-        // let new_token_mints = new_token_mints
-        //     .into_iter()
-        //     .map(StakeToken::from)
-        //     .collect::<Vec<StakeToken>>();
-
         staking_params.whitelisted_token = new_token_mint;
-
-        // staking_params
-        //     .whitelisted_tokens
-        //     .extend_from_slice(new_token_mints.as_slice());
 
         Ok(())
     }
@@ -1640,12 +955,7 @@ pub mod restaking_v2 {
     ) -> Result<()> {
         msg!("Updating token pause flag to {}", paused);
         let staking_params = &mut ctx.accounts.common_state;
-        // let whitelisted_token = staking_params
-        //     .whitelisted_tokens
-        //     .iter_mut()
-        //     .find(|x| x.address == mint)
-        //     .ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
-
+       
         staking_params.paused = paused;
 
         Ok(())
