@@ -690,6 +690,8 @@ pub mod restaking_v2 {
         let common_state = &mut ctx.accounts.common_state;
         let staker_state = &mut ctx.accounts.stake_status;
 
+       
+
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
         if common_state.whitelisted_token != *stake_token_mint {
@@ -713,14 +715,45 @@ pub mod restaking_v2 {
         };
         let epoch_duration = common_state.epoch_duration;
         let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
+
+        let mut epoch_list = vec![];
+        let mut prev = 0;
+        for acc in ctx.remaining_accounts{
+            
+            let epochs_data =
+            ctx.remaining_accounts[0].data.try_borrow().unwrap();
+            let mut epochs_accounts: &[u8] = &epochs_data;
+            let mut epochs_account =
+                EpochsAccount::try_deserialize(&mut epochs_accounts).unwrap();
+            if prev == 0 {
+                prev = epochs_account.epoch_range_index;
+            }
+            else{
+                if prev + 1 != epochs_account.epoch_range_index {
+                    return Err(error!(ErrorCodes::InvalidEpochIndex));
+                }
+                prev = epochs_account.epoch_range_index;
+            }
+            epoch_list.append(&mut epochs_account.last_200_epochs);
+        }
+
+        //find is the any epoch that equal to current epoch id and last claim epoch id
+        let prev_epoch_in_list = epoch_list.iter().find(|x| x.epoch_number == current_epoch_id-1);
+        if prev_epoch_in_list.is_none() {
+            return Err(error!(ErrorCodes::EpochAccountDoesNotSubmitted));
+        }
+        let last_claim_epoch_in_list = epoch_list.iter().find(|x| x.epoch_number == last_claim_epoch_id.unwrap_or(0));
+        if last_claim_epoch_in_list.is_none() {
+            return Err(error!(ErrorCodes::EpochAccountDoesNotSubmitted));
+        }
+
         let mut total_reward_claim = 0;
         for i in staker_state.stake_list.iter() {
             let stake_epoch_id = to_epoch_index(i.timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
             let all_epoch_to_claim = match last_claim_epoch_id {
                 Some(last_claim_epoch_id) => {
                     //need to claim only that bigger then last claim epoch id
-                    common_state
-                    .last_200_epochs
+                    epoch_list
                     .iter()
                     .filter(|x| {
                         x.epoch_number > stake_epoch_id
@@ -730,8 +763,7 @@ pub mod restaking_v2 {
                     .collect::<Vec<_>>()
                 },
                 None => {
-                    common_state
-                    .last_200_epochs
+                    epoch_list
                     .iter()
                     .filter(|x| {
                         x.epoch_number > stake_epoch_id
@@ -1845,6 +1877,12 @@ pub struct EpochState {
     pub total_reward_amount: u64,
 }
 
+#[account]
+pub struct EpochsAccount {
+    pub epoch_range_index: u64,
+    pub last_200_epochs: Vec<EpochState>
+}
+
 impl EpochState {
     pub const LEN: usize = std::mem::size_of::<EpochState>();
 }
@@ -1933,4 +1971,7 @@ pub enum ErrorCodes {
 
     #[msg("Not enough stake to rebond")]
     NotEnoughUnstakeToRebond,
+
+    #[msg("Epoch account does not submitted")]
+    EpochAccountDoesNotSubmitted,
 }
