@@ -16,6 +16,7 @@ pub const RECEIPT_SEED: &[u8] = b"receipt";
 
 pub const RECEIPT_TOKEN_DECIMALS: u8 = 9;
 pub const SOL_DECIMALS: u8 = 9;
+pub const EPOCH_INDEX_CAPACITY: u8 = 200;
 
 pub const SOL_PRICE_FEED_ID: &str =
     "0xef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d";
@@ -719,7 +720,7 @@ pub mod restaking_v2 {
         let mut epoch_list = vec![];
         let mut prev = 0;
         for acc in ctx.remaining_accounts{
-            
+            //TODO? how to validate that this account is created by this program and not PDA account of other program
             let epochs_data =
             ctx.remaining_accounts[0].data.try_borrow().unwrap();
             let mut epochs_accounts: &[u8] = &epochs_data;
@@ -826,7 +827,11 @@ pub mod restaking_v2 {
     }
 
 
-    pub fn submit_epoch_rewards_by_admin_mode_1(ctx: Context<SubmitEpochRewards>, epoch_index: u64, epoch_rewards: u64) -> Result<()> {
+    pub fn submit_epoch_rewards_by_admin_mode_1(ctx: Context<SubmitEpochRewards>, epoch_index: u64, epoch_rewards: u64, epoch_range_index: u8) -> Result<()> {
+        let epoch_rande_index = epoch_index as u8 % (EPOCH_INDEX_CAPACITY - 1);
+        if epoch_rande_index != epoch_range_index {
+            return Err(error!(ErrorCodes::InvalidEpochIndex));
+        }
         //only able to submit rewards for era that already started
         let current_epoch_index = to_epoch_index(Clock::get()?.unix_timestamp, ctx.accounts.common_state.epoch_0_start_timestamp, ctx.accounts.common_state.epoch_duration);
         if epoch_index != current_epoch_index {
@@ -841,7 +846,8 @@ pub mod restaking_v2 {
         
         let new_total_staked_amount = common_state.total_staked_amount + joined_this_era - left_this_era;
 
-        let epoch_exist = common_state.last_200_epochs.iter().find(|x| x.epoch_number == epoch_index);
+        let epochs_account_state = &mut ctx.accounts.epochs_account_state;
+        let epoch_exist = epochs_account_state.last_200_epochs.iter().find(|x| x.epoch_number == epoch_index);
         if epoch_exist.is_some() {
             return Err(error!(ErrorCodes::EpochAlreadySubmitted));
         }
@@ -1696,12 +1702,20 @@ pub struct ClaimRewardMode1<'info> {
 }
 
 #[derive(Accounts)]
+#[instruction(epoch_range_index: u8)]
 pub struct SubmitEpochRewards<'info> {
     #[account(mut)]
     pub admin: Signer<'info>,
 
     #[account(mut, seeds = [COMMON_SEED], bump, has_one = admin)]
     pub common_state: Account<'info, CommonStateStakingMode1>,
+
+    #[account(init_if_needed, payer = admin, seeds = [COMMON_SEED, &[epoch_range_index]],
+        bump, space = 0)]
+    pub epochs_account_state: Account<'info, EpochsAccount>,
+
+    // token_program: Program<'info, Token>,
+    system_program: Program<'info, System>,
 }
 
 #[derive(Accounts)]
