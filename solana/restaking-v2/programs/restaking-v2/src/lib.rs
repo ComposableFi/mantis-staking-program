@@ -71,21 +71,21 @@ pub mod restaking_v2 {
     }
 
     pub fn initialize_staking(
-        ctx: Context<InitializeStaking>,
-        whitelisted_token: Pubkey,
+        ctx: Context<InitializeStakingMode2>,
+        // whitelisted_token: Pubkey,
         paused: bool,
-        unstaking_period: u64,
+        // unstaking_period: u64,
     ) -> Result<()> {
         msg!("Initializng Restaking program");
 
         let common_state = &mut ctx.accounts.common_state;
 
-        common_state.admin = ctx.accounts.admin.key();
+        // common_state.admin = ctx.accounts.admin.key();
         // common_state.bump = *ctx.bumps.get("common_state").unwrap(); ??
-        common_state.whitelisted_token = whitelisted_token;
-        common_state.mint = ctx.accounts.mint.key();
-        common_state.paused = paused;
-        common_state.unstaking_period = unstaking_period;
+        // common_state.whitelisted_token = whitelisted_token;
+        // common_state.mint = ctx.accounts.mint.key();
+        common_state.paused_mode_2 = paused;
+        // common_state.unstaking_period = unstaking_period;
 
         Ok(())
     }
@@ -104,7 +104,8 @@ pub mod restaking_v2 {
         // common_state.bump = *ctx.bumps.get("common_state").unwrap(); ??
         common_state.whitelisted_token = whitelisted_token;
         common_state.mint = ctx.accounts.mint.key();
-        common_state.paused = paused;
+        common_state.paused_mode_1 = paused;
+        common_state.paused_mode_1 = true;
         common_state.unstaking_period = unstaking_period;
 
         Ok(())
@@ -247,9 +248,8 @@ pub mod restaking_v2 {
     /// - token to be staked is not whitelisted
     /// - staker does not have enough tokens
     /// - accounts needed to call guest chain program are missing
-    pub fn deposit_staking(ctx: Context<DepositStaking>, amount: u64) -> Result<()> {
+    pub fn deposit_staking_mode_2(ctx: Context<DepositStakingMode2>, amount: u64) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
-        let stake_state = &mut ctx.accounts.stake_status;
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
@@ -257,7 +257,7 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::InvalidTokenMint));
         }
 
-        if common_state.paused {
+        if common_state.paused_mode_2 {
             return Err(error!(ErrorCodes::TokenDepositIsPaused));
         }
 
@@ -294,7 +294,9 @@ pub mod restaking_v2 {
 
         anchor_spl::token::mint_to(cpi_ctx, amount)?;
 
-        stake_state.staker = *ctx.accounts.staker.to_account_info().key;
+        let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
+        let extra_stake_in_next_era = common_state.add_amount_to_next_era_mode_2.entry(current_epoch_id + 1).or_insert(0);
+        *extra_stake_in_next_era += amount;
 
         Ok(())
     }
@@ -320,7 +322,7 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::StakeListFull));
         }
 
-        if common_state.paused {
+        if common_state.paused_mode_1 {
             return Err(error!(ErrorCodes::TokenDepositIsPaused));
         }
 
@@ -344,7 +346,7 @@ pub mod restaking_v2 {
         anchor_spl::token::transfer(cpi_ctx, amount)?;
 
         let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-        let extra_stake_in_next_era = common_state.add_amount_to_next_era.entry(current_epoch_id + 1).or_insert(0);
+        let extra_stake_in_next_era = common_state.add_amount_to_next_era_mode_1.entry(current_epoch_id + 1).or_insert(0);
         *extra_stake_in_next_era += amount;
 
         stake_state.staker = *ctx.accounts.staker.to_account_info().key;
@@ -577,7 +579,7 @@ pub mod restaking_v2 {
         });
 
         let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-        let remove_from_stake_in_next_era = common_state.sub_amount_from_next_era.entry(current_epoch_id + 1).or_insert(0);
+        let remove_from_stake_in_next_era = common_state.sub_amount_from_next_era_mode_1.entry(current_epoch_id + 1).or_insert(0);
         *remove_from_stake_in_next_era += amount;
 
         Ok(())
@@ -605,7 +607,7 @@ pub mod restaking_v2 {
                 break;
             }
             let unstake_epoch_index = to_epoch_index(i.timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-            let unstake_change = common_state.sub_amount_from_next_era.entry(unstake_epoch_index + 1).or_default();
+            let unstake_change = common_state.sub_amount_from_next_era_mode_1.entry(unstake_epoch_index + 1).or_default();
             if i.amount <= amount {
                 rebonded_amount += i.amount;
                 if *unstake_change >= i.amount {
@@ -628,7 +630,7 @@ pub mod restaking_v2 {
         });
 
         let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-        let extra_stake_in_next_era = common_state.add_amount_to_next_era.entry(current_epoch_id + 1).or_insert(0);
+        let extra_stake_in_next_era = common_state.add_amount_to_next_era_mode_1.entry(current_epoch_id + 1).or_insert(0);
         *extra_stake_in_next_era += amount;
 
 
@@ -841,8 +843,8 @@ pub mod restaking_v2 {
 
         let common_state = &mut ctx.accounts.common_state;
 
-        let joined_this_era = common_state.add_amount_to_next_era.remove(&current_epoch_index).unwrap_or(0);
-        let left_this_era = common_state.sub_amount_from_next_era.remove(&current_epoch_index).unwrap_or(0);
+        let joined_this_era = common_state.add_amount_to_next_era_mode_1.remove(&current_epoch_index).unwrap_or(0);
+        let left_this_era = common_state.sub_amount_from_next_era_mode_1.remove(&current_epoch_index).unwrap_or(0);
 
         
         let new_total_staked_amount = common_state.total_staked_amount + joined_this_era - left_this_era;
@@ -996,7 +998,7 @@ pub mod restaking_v2 {
         msg!("Updating token pause flag to {}", paused);
         let staking_params = &mut ctx.accounts.common_state;
        
-        staking_params.paused = paused;
+        staking_params.paused_mode_1 = paused;
 
         Ok(())
     }
@@ -1239,6 +1241,24 @@ pub struct InitializeStakingMode1<'info> {
     pub token_program: Program<'info, Token>,
 }
 
+
+#[derive(Accounts)]
+pub struct InitializeStakingMode2<'info> {
+    #[account(mut, seeds = [COMMON_SEED], bump, has_one = admin)]
+    pub common_state: Account<'info, CommonStateStakingMode1>,
+
+    #[account(mut)]
+    pub admin: Signer<'info>,
+
+    /// The [Associated Token] program.
+    pub associated_token_program: Program<'info, AssociatedToken>,
+
+    pub system_program: Program<'info, System>,
+
+    /// The [Token] program.
+    pub token_program: Program<'info, Token>,
+}
+
 #[derive(Accounts)]
 pub struct Deposit<'info> {
     pub staker: Signer<'info>,
@@ -1287,7 +1307,7 @@ pub struct Deposit<'info> {
 }
 
 #[derive(Accounts)]
-pub struct DepositStaking<'info> {
+pub struct DepositStakingMode2<'info> {
     #[account(mut)]
     pub staker: Signer<'info>,
 
@@ -1295,21 +1315,21 @@ pub struct DepositStaking<'info> {
     pub fee_payer: Signer<'info>,
 
     #[account(mut, seeds = [COMMON_SEED], bump)]
-    pub common_state: Account<'info, CommonStateStaking>,
+    pub common_state: Account<'info, CommonStateStakingMode1>,
 
-    /// Stake status PDA
-    #[account(
-        init_if_needed,
-        seeds = [
-            b"StakeStatus".as_ref(),
-            staker.key().to_bytes().as_ref(),
-            common_state.key().to_bytes().as_ref()
-        ],
-        bump,
-        space = StakeState::LEN,
-        payer = staker
-    )]
-    pub stake_status: Account<'info, StakeState>,
+    // /// Stake status PDA
+    // #[account(
+    //     init_if_needed,
+    //     seeds = [
+    //         b"StakeStatus".as_ref(),
+    //         staker.key().to_bytes().as_ref(),
+    //         common_state.key().to_bytes().as_ref()
+    //     ],
+    //     bump,
+    //     space = StakeState::LEN,
+    //     payer = staker
+    // )]
+    // pub stake_status: Account<'info, StakeState>,
 
     pub token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
@@ -1850,7 +1870,8 @@ pub struct CommonStateStaking {
     pub whitelisted_token: Pubkey,
     /// Bump seed.
     pub bump: u8,
-    pub paused: bool,
+    pub paused_mode_1: bool,
+    pub paused_mode_2: bool,
     pub new_admin_proposal: Option<Pubkey>,
 }
 
@@ -1872,15 +1893,24 @@ pub struct CommonStateStakingMode1 {
     pub total_staked_amount: u64,
 
     //we store how many extra tokens join the staking in specific era
-    pub add_amount_to_next_era: HashMap<u64, u64>, //will be reset in submit epoch rewards by admin
+    pub add_amount_to_next_era_mode_1: HashMap<u64, u64>, //will be reset in submit epoch rewards by admin
 
     //we store how many tokens leave the staking in specific era
-    pub sub_amount_from_next_era: HashMap<u64, u64>, //will be reset in submit epoch rewards by admin
+    pub sub_amount_from_next_era_mode_1: HashMap<u64, u64>, //will be reset in submit epoch rewards by admin
+
+    //we store how many extra tokens join the staking in specific era
+    pub add_amount_to_next_era_mode_2: HashMap<u64, u64>, //will be reset in submit epoch rewards by admin
+
+    //we store how many tokens leave the staking in specific era
+    pub sub_amount_from_next_era_mode_2: HashMap<u64, u64>, //will be reset in submit epoch rewards by admin
+
+    
 
     pub whitelisted_token: Pubkey,
     /// Bump seed.
     pub bump: u8,
-    pub paused: bool,
+    pub paused_mode_1: bool,
+    pub paused_mode_2: bool,
     pub new_admin_proposal: Option<Pubkey>,
 }
 
