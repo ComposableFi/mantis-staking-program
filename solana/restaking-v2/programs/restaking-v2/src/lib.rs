@@ -720,8 +720,7 @@ pub mod restaking_v2 {
 
         let mut epoch_list = vec![];
         let mut prev = 0;
-        for acc in ctx.remaining_accounts{
-            //TODO? how to validate that this account is created by this program and not PDA account of other program
+        for (index, acc) in ctx.remaining_accounts.iter().enumerate(){
             let epochs_data =
             ctx.remaining_accounts[0].data.try_borrow().unwrap();
             let mut epochs_accounts: &[u8] = &epochs_data;
@@ -736,6 +735,8 @@ pub mod restaking_v2 {
                 }
                 prev = epochs_account.epoch_range_index;
             }
+            let program_id = ctx.program_id;
+            let _ = validate_remaining_accounts(&ctx.remaining_accounts, &program_id, epochs_account.epoch_range_index, index)?;
             epoch_list.append(&mut epochs_account.last_200_epochs);
         }
 
@@ -848,6 +849,7 @@ pub mod restaking_v2 {
         let new_total_staked_amount = common_state.total_staked_amount + joined_this_era - left_this_era;
 
         let epochs_account_state = &mut ctx.accounts.epochs_account_state;
+        epochs_account_state.epoch_range_index = epoch_range_index;
         let epoch_exist = epochs_account_state.last_200_epochs.iter().find(|x| x.epoch_number == epoch_index);
         if epoch_exist.is_some() {
             return Err(error!(ErrorCodes::EpochAlreadySubmitted));
@@ -1894,7 +1896,7 @@ pub struct EpochState {
 
 #[account]
 pub struct EpochsAccount {
-    pub epoch_range_index: u64,
+    pub epoch_range_index: u8,
     pub last_200_epochs: Vec<EpochState>
 }
 
