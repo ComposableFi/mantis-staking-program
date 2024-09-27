@@ -106,7 +106,6 @@ pub mod restaking_v2 {
         common_state.mint = ctx.accounts.mint.key();
         common_state.paused = paused;
         common_state.unstaking_period = unstaking_period;
-        common_state.last_200_epochs = vec![];
 
         Ok(())
     }
@@ -855,7 +854,7 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::EpochAlreadySubmitted));
         }
 
-        common_state.last_200_epochs.push(EpochState {
+        epochs_account_state.last_200_epochs.push(EpochState {
             epoch_number: epoch_index,
             total_reward_amount: epoch_rewards,
             total_stake_amount: new_total_staked_amount,
@@ -1877,8 +1876,6 @@ pub struct CommonStateStakingMode1 {
 
     //we store how many tokens leave the staking in specific era
     pub sub_amount_from_next_era: HashMap<u64, u64>, //will be reset in submit epoch rewards by admin
-
-    pub last_200_epochs: Vec<EpochState>, //?
 
     pub whitelisted_token: Pubkey,
     /// Bump seed.
