@@ -10,6 +10,7 @@ use solana_ibc::program::SolanaIbc;
 declare_id!("H69iS4rPnrRAMciLJcpEY3tRtFro7Mo7a2YAU8Q1busv");
 
 pub const COMMON_SEED: &[u8] = b"common";
+pub const EPOCH_SEED: &[u8] = b"epoch";
 pub const ESCROW_SEED: &[u8] = b"escrow";
 pub const REWARD_SEED: &[u8] = b"reward";
 pub const RECEIPT_SEED: &[u8] = b"receipt";
@@ -1710,8 +1711,8 @@ pub struct SubmitEpochRewards<'info> {
     #[account(mut, seeds = [COMMON_SEED], bump, has_one = admin)]
     pub common_state: Account<'info, CommonStateStakingMode1>,
 
-    #[account(init_if_needed, payer = admin, seeds = [COMMON_SEED, &[epoch_range_index]],
-        bump, space = 0)]
+    #[account(init_if_needed, payer = admin, seeds = [EPOCH_SEED, &[epoch_range_index]],
+        bump, space = 8 + EpochState::LEN)]
     pub epochs_account_state: Account<'info, EpochsAccount>,
 
     // token_program: Program<'info, Token>,
@@ -1988,4 +1989,25 @@ pub enum ErrorCodes {
 
     #[msg("Epoch account does not submitted")]
     EpochAccountDoesNotSubmitted,
+
+    #[msg("Account validation failed for epoch account")]
+    AccountValidationFailedForEpochsAccount,
+}
+
+pub(crate) fn validate_remaining_accounts(
+    accounts: &[AccountInfo<'_>],
+    program_id: &Pubkey,
+    epoch_range_index: u8,
+    index: usize,
+) -> Result<()> {
+    // Chain account
+    let seeds = [EPOCH_SEED, &[epoch_range_index]];
+    let seeds = seeds.as_ref();
+
+    let (storage_account, _bump) =
+        Pubkey::find_program_address(seeds, program_id);
+    if &storage_account != accounts[index].key && accounts[index].is_writable {
+        return Err(error!(ErrorCodes::AccountValidationFailedForEpochsAccount));
+    }
+    Ok(())
 }
