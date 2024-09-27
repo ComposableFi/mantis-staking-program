@@ -486,7 +486,7 @@ pub mod restaking_v2 {
     /// Fails if
     /// - staker does not have enough receipt tokens to burn
     /// - accounts needed to call guest chain program are missing
-    pub fn withdraw_staking(ctx: Context<WithdrawStaking>, amount: u64) -> Result<()> {
+    pub fn unbond_staking_mode_2(ctx: Context<WithdrawStaking>, amount: u64) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let lst_stake_status = &mut ctx.accounts.stake_status;
 
