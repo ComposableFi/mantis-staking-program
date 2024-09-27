@@ -15,6 +15,9 @@ pub const ESCROW_SEED: &[u8] = b"escrow";
 pub const REWARD_SEED: &[u8] = b"reward";
 pub const RECEIPT_SEED: &[u8] = b"receipt";
 
+pub const LST_STAKE_SEED: &[u8] = b"lststake";
+
+
 pub const RECEIPT_TOKEN_DECIMALS: u8 = 9;
 pub const SOL_DECIMALS: u8 = 9;
 pub const EPOCH_INDEX_CAPACITY: u8 = 200;
@@ -250,6 +253,10 @@ pub mod restaking_v2 {
     /// - accounts needed to call guest chain program are missing
     pub fn deposit_staking_mode_2(ctx: Context<DepositStakingMode2>, amount: u64) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
+        let lst_stake_status = &mut ctx.accounts.stake_status;
+
+        lst_stake_status.staker = *ctx.accounts.staker.to_account_info().key;
+        lst_stake_status.unstake_list = vec![];
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
@@ -481,6 +488,7 @@ pub mod restaking_v2 {
     /// - accounts needed to call guest chain program are missing
     pub fn withdraw_staking(ctx: Context<WithdrawStaking>, amount: u64) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
+        let lst_stake_status = &mut ctx.accounts.stake_status;
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
@@ -500,19 +508,25 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::NotEnoughReceiptTokensToWithdraw));
         }
 
-        let transfer_ix = Transfer {
-            from: ctx.accounts.escrow_token_account.to_account_info(),
-            to: ctx.accounts.staker_token_account.to_account_info(),
-            authority: common_state.to_account_info(),
-        };
+        // let transfer_ix = Transfer {
+        //     from: ctx.accounts.escrow_token_account.to_account_info(),
+        //     to: ctx.accounts.staker_token_account.to_account_info(),
+        //     authority: common_state.to_account_info(),
+        // };
 
-        let cpi_ctx = CpiContext::new_with_signer(
-            ctx.accounts.token_program.to_account_info(),
-            transfer_ix,
-            seeds,
-        );
+        // let cpi_ctx = CpiContext::new_with_signer(
+        //     ctx.accounts.token_program.to_account_info(),
+        //     transfer_ix,
+        //     seeds,
+        // );
 
-        anchor_spl::token::transfer(cpi_ctx, amount)?;
+        // anchor_spl::token::transfer(cpi_ctx, amount)?;
+
+        let timestamp_now = Clock::get()?.unix_timestamp;
+        lst_stake_status.unstake_list.push(StakerState {
+            amount: amount,
+            timestamp: timestamp_now,
+        });
 
         let burn_ix = Burn {
             mint: ctx.accounts.receipt_token_mint.to_account_info(),
@@ -1317,19 +1331,19 @@ pub struct DepositStakingMode2<'info> {
     #[account(mut, seeds = [COMMON_SEED], bump)]
     pub common_state: Account<'info, CommonStateStakingMode1>,
 
-    // /// Stake status PDA
-    // #[account(
-    //     init_if_needed,
-    //     seeds = [
-    //         b"StakeStatus".as_ref(),
-    //         staker.key().to_bytes().as_ref(),
-    //         common_state.key().to_bytes().as_ref()
-    //     ],
-    //     bump,
-    //     space = StakeState::LEN,
-    //     payer = staker
-    // )]
-    // pub stake_status: Account<'info, StakeState>,
+    /// Stake status PDA
+    #[account(
+        init_if_needed,
+        seeds = [
+            LST_STAKE_SEED.as_ref(),
+            staker.key().to_bytes().as_ref(),
+            common_state.key().to_bytes().as_ref()
+        ],
+        bump,
+        space = StakeState::LEN,
+        payer = staker
+    )]
+    pub stake_status: Account<'info, LSTStakeState>,
 
     pub token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
@@ -1479,7 +1493,19 @@ pub struct WithdrawStaking<'info> {
     pub staker: Signer<'info>,
 
     #[account(mut, seeds = [COMMON_SEED], bump)]
-    pub common_state: Account<'info, CommonStateStaking>,
+    pub common_state: Account<'info, CommonStateStakingMode1>,
+
+    /// Stake status PDA
+    #[account(
+        mut,
+        seeds = [
+            LST_STAKE_SEED.as_ref(),
+            staker.key().to_bytes().as_ref(),
+            common_state.key().to_bytes().as_ref()
+        ],
+        bump,
+    )]
+    pub stake_status: Account<'info, LSTStakeState>,
 
     pub token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
@@ -1956,6 +1982,16 @@ pub struct StakeState {
 
     // claim instruction timestamp. once it claim all rewards then need to store only last claim timestamp
     pub claim_timestamp: Option<i64>,
+}
+
+#[account]
+#[derive(Default)]
+pub struct LSTStakeState {
+    /// Authority that staked the tokens.
+    pub staker: Pubkey,
+    /// list on unstake: when and how many token unstaked
+    /// this field need to keep track of unstake queue to let user unstake only after unstaking period
+    pub unstake_list: Vec<StakerState>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize)]
