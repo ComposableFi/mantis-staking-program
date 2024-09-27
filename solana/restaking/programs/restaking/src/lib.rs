@@ -1114,3 +1114,21 @@ pub enum ErrorCodes {
     )]
     InvalidWithdrawer,
 }
+
+
+pub(crate) fn validate_remaining_accounts(
+    accounts: &[AccountInfo<'_>],
+    program_id: &Pubkey,
+    index: usize,
+) -> Result<()> {
+    // Chain account
+    let seeds = [CHAIN_SEED];
+    let seeds = seeds.as_ref();
+
+    let (storage_account, _bump) =
+        Pubkey::find_program_address(seeds, program_id);
+    if &storage_account != accounts[index].key && accounts[index].is_writable {
+        return Err(error!(ErrorCodes::AccountValidationFailedForCPI));
+    }
+    Ok(())
+}
