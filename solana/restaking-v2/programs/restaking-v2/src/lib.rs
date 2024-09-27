@@ -737,7 +737,7 @@ pub mod restaking_v2 {
         let mut prev = 0;
         for (index, acc) in ctx.remaining_accounts.iter().enumerate(){
             let epochs_data =
-            ctx.remaining_accounts[0].data.try_borrow().unwrap();
+            acc.data.try_borrow().unwrap();
             let mut epochs_accounts: &[u8] = &epochs_data;
             let mut epochs_account =
                 EpochsAccount::try_deserialize(&mut epochs_accounts).unwrap();
