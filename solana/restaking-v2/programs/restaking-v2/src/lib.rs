@@ -302,8 +302,8 @@ pub mod restaking_v2 {
         anchor_spl::token::mint_to(cpi_ctx, amount)?;
 
         let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-        let extra_stake_in_next_era = common_state.add_amount_to_next_era_mode_2.entry(current_epoch_id + 1).or_insert(0);
-        *extra_stake_in_next_era += amount;
+        let extra_stake_in_next_era = common_state.add_amount_to_next_era_mode_2.entry(current_epoch_id.checked_add(1).ok_or(ErrorCodes::MathError)?).or_insert(0);
+        *extra_stake_in_next_era = extra_stake_in_next_era.checked_add(amount).ok_or(ErrorCodes::MathError)?;
 
         Ok(())
     }
@@ -353,8 +353,8 @@ pub mod restaking_v2 {
         anchor_spl::token::transfer(cpi_ctx, amount)?;
 
         let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-        let extra_stake_in_next_era = common_state.add_amount_to_next_era_mode_1.entry(current_epoch_id + 1).or_insert(0);
-        *extra_stake_in_next_era += amount;
+        let extra_stake_in_next_era = common_state.add_amount_to_next_era_mode_1.entry(current_epoch_id.checked_add(1).ok_or(ErrorCodes::MathError)?).or_insert(0);
+        *extra_stake_in_next_era = extra_stake_in_next_era.checked_add(amount).ok_or(ErrorCodes::MathError)?;
 
         stake_state.staker = *ctx.accounts.staker.to_account_info().key;
         let staker_state = StakerState {
@@ -594,8 +594,8 @@ pub mod restaking_v2 {
         });
 
         let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-        let remove_from_stake_in_next_era = common_state.sub_amount_from_next_era_mode_1.entry(current_epoch_id + 1).or_insert(0);
-        *remove_from_stake_in_next_era += amount;
+        let remove_from_stake_in_next_era = common_state.sub_amount_from_next_era_mode_1.entry(current_epoch_id.checked_add(1).ok_or(ErrorCodes::MathError)?).or_insert(0);
+        *remove_from_stake_in_next_era = remove_from_stake_in_next_era.checked_add(amount).ok_or(ErrorCodes::MathError)?;
 
         Ok(())
     }
@@ -622,19 +622,19 @@ pub mod restaking_v2 {
                 break;
             }
             let unstake_epoch_index = to_epoch_index(i.timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-            let unstake_change = common_state.sub_amount_from_next_era_mode_1.entry(unstake_epoch_index + 1).or_default();
+            let unstake_change = common_state.sub_amount_from_next_era_mode_1.entry(unstake_epoch_index.checked_add(1).ok_or(ErrorCodes::MathError)?).or_insert(0);
             if i.amount <= amount {
-                rebonded_amount += i.amount;
+                rebonded_amount = rebonded_amount.checked_add(i.amount).ok_or(ErrorCodes::MathError)?;
                 if *unstake_change >= i.amount {
-                    *unstake_change -= i.amount;
+                    *unstake_change = unstake_change.checked_sub(i.amount).ok_or(ErrorCodes::MathError)?;
                 }
                 i.amount = 0;
             } else {
-                rebonded_amount += amount;
+                rebonded_amount = rebonded_amount.checked_add(amount).ok_or(ErrorCodes::MathError)?;
                 if *unstake_change >= amount {
-                    *unstake_change -= amount;
+                    *unstake_change = unstake_change.checked_sub(amount).ok_or(ErrorCodes::MathError)?;
                 }
-                i.amount -= amount;
+                i.amount = i.amount.checked_sub(amount).ok_or(ErrorCodes::MathError)?;
             }
         }
         //only elements where amount > 0
@@ -645,8 +645,8 @@ pub mod restaking_v2 {
         });
 
         let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-        let extra_stake_in_next_era = common_state.add_amount_to_next_era_mode_1.entry(current_epoch_id + 1).or_insert(0);
-        *extra_stake_in_next_era += amount;
+        let extra_stake_in_next_era = common_state.add_amount_to_next_era_mode_1.entry(current_epoch_id.checked_add(1).ok_or(ErrorCodes::MathError)?).or_insert(0);
+        *extra_stake_in_next_era = extra_stake_in_next_era.checked_add(amount).ok_or(ErrorCodes::MathError)?;
 
 
         Ok(())
@@ -671,11 +671,11 @@ pub mod restaking_v2 {
         let unstaing_period = common_state.unstaking_period;
         let timestamp_now = Clock::get()?.unix_timestamp as u64;
 
-        let mut total_amount_to_withdraw = 0;
+        let mut total_amount_to_withdraw: u64 = 0;
         let mut new_unstake_list = vec![];
         for i in staker_state.unstake_list.iter() {
-            if timestamp_now - i.timestamp as u64 > unstaing_period {
-                total_amount_to_withdraw += i.amount;
+            if timestamp_now.checked_sub(i.timestamp as u64).ok_or(ErrorCodes::MathError)? > unstaing_period {
+                total_amount_to_withdraw = total_amount_to_withdraw.checked_add(i.amount).ok_or(ErrorCodes::MathError)?;
             } else {
                 new_unstake_list.push(i.clone());
             }
@@ -865,7 +865,7 @@ pub mod restaking_v2 {
         let left_this_era = common_state.sub_amount_from_next_era_mode_1.remove(&current_epoch_index).unwrap_or(0);
 
         
-        let new_total_staked_amount = common_state.total_staked_amount + joined_this_era - left_this_era;
+        let new_total_staked_amount = common_state.total_staked_amount.checked_add(joined_this_era).and_then(|x| x.checked_sub(left_this_era)).ok_or(ErrorCodes::MathError)?;
 
         let epochs_account_state = &mut ctx.accounts.epochs_account_state;
         epochs_account_state.epoch_range_index = epoch_range_index;
