@@ -707,7 +707,12 @@ pub mod restaking_v2 {
         let common_state = &mut ctx.accounts.common_state;
         let staker_state = &mut ctx.accounts.stake_status;
 
-       
+        let epoch_duration = common_state.epoch_duration;
+        let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
+        if current_epoch_id == 0{
+            //no reason to call claim when current epoch is the first era ever. no one compound rewards yet.
+            return Err(error!(ErrorCodes::ClaimNotAllowedForZeroEpochIndex));
+        }
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
@@ -730,8 +735,6 @@ pub mod restaking_v2 {
                 None
             }
         };
-        let epoch_duration = common_state.epoch_duration;
-        let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
 
         let mut epoch_list = vec![];
         let mut prev = 0;
@@ -745,7 +748,7 @@ pub mod restaking_v2 {
                 prev = epochs_account.epoch_range_index;
             }
             else{
-                if prev + 1 != epochs_account.epoch_range_index {
+                if prev.checked_add(1).ok_or(ErrorCodes::MathError)? != epochs_account.epoch_range_index {
                     return Err(error!(ErrorCodes::InvalidEpochIndex));
                 }
                 prev = epochs_account.epoch_range_index;
@@ -765,7 +768,7 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::EpochAccountDoesNotSubmitted));
         }
 
-        let mut total_reward_claim = 0;
+        let mut total_reward_claim :u64 = 0;
         for i in staker_state.stake_list.iter() {
             let stake_epoch_id = to_epoch_index(i.timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
             let all_epoch_to_claim = match last_claim_epoch_id {
@@ -799,20 +802,20 @@ pub mod restaking_v2 {
                     continue;
                 }
                 let total_reward_in_this_epoch = y.total_reward_amount;
-                let my_reward = (total_reward_in_this_epoch * my_stake_in_this_epoch) as f64
+                let my_reward = ((total_reward_in_this_epoch.checked_mul(my_stake_in_this_epoch).ok_or(ErrorCodes::MathError)?) as f64)
                     / total_stake_in_this_epoch as f64;
-                total_reward_claim += my_reward as u64;
+                total_reward_claim = total_reward_claim.checked_add(my_reward as u64).ok_or(ErrorCodes::MathError)?;
             }
         }
 
         staker_state.claim_timestamp = Some(Clock::get()?.unix_timestamp);
 
-        let mut sum_of_stake_older_then_2_epoch_ago = 0;
+        let mut sum_of_stake_older_then_2_epoch_ago:u64 = 0;
         let mut new_stake_list = vec![];
         for i in staker_state.stake_list.iter() {
             let stake_epoch_id = to_epoch_index(i.timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-            if stake_epoch_id < current_epoch_id - 1 {
-                sum_of_stake_older_then_2_epoch_ago += i.amount;
+            if stake_epoch_id < current_epoch_id.checked_sub(1).ok_or(ErrorCodes::MathError)? {
+                sum_of_stake_older_then_2_epoch_ago = sum_of_stake_older_then_2_epoch_ago.checked_add(i.amount).ok_or(ErrorCodes::MathError)?;
             } else {
                 new_stake_list.push(i.clone());
             }
@@ -2057,6 +2060,12 @@ pub enum ErrorCodes {
 
     #[msg("Account validation failed for epoch account")]
     AccountValidationFailedForEpochsAccount,
+
+    #[msg("Math error")]
+    MathError,
+
+    #[msg("Claim not allowed for zero epoch index")]
+    ClaimNotAllowedForZeroEpochIndex
 }
 
 pub(crate) fn validate_remaining_accounts(
