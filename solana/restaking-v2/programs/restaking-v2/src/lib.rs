@@ -108,7 +108,7 @@ pub mod restaking_v2 {
         common_state.whitelisted_token = whitelisted_token;
         common_state.mint = ctx.accounts.mint.key();
         common_state.paused_mode_1 = paused;
-        common_state.paused_mode_1 = true;
+        common_state.paused_mode_2 = true;
         common_state.unstaking_period = unstaking_period;
 
         Ok(())
@@ -580,6 +580,7 @@ pub mod restaking_v2 {
             }
             if i.amount <= total_unstake {
                 total_unstake -= i.amount;
+                i.amount = 0;
             } else {
                 i.amount -= total_unstake;
                 total_unstake = 0;
