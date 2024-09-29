@@ -541,6 +541,63 @@ pub mod restaking_v2 {
         Ok(())
     }
 
+    /// Withdraw tokens from the escrow and burn receipt tokens while updating the
+    /// stake for the validators on the guest chain.
+    ///
+    /// Fails if
+    /// - staker does not have enough receipt tokens to burn
+    /// - accounts needed to call guest chain program are missing
+    pub fn withdraw_staking_mode_2(ctx: Context<WithdrawUnbondedStaking>) -> Result<()> {
+        let common_state = &mut ctx.accounts.common_state;
+        let lst_stake_status = &mut ctx.accounts.stake_status;
+        let timestamp_now = Clock::get()?.unix_timestamp;
+
+        let stake_token_mint = &ctx.accounts.token_mint.key();
+
+        if common_state.whitelisted_token != *stake_token_mint {
+            return Err(error!(ErrorCodes::InvalidTokenMint));
+        }
+
+        let bump = ctx.bumps.common_state;
+        let seeds = [COMMON_SEED, core::slice::from_ref(&bump)];
+        let seeds = seeds.as_ref();
+        let seeds = core::slice::from_ref(&seeds);
+
+        // Check if balance is enough
+        let staker_receipt_token_account = &ctx.accounts.staker_receipt_token_account;
+
+        let mut amount_to_withdraw:u64 = 0;
+        for i in lst_stake_status.unstake_list.iter_mut() {
+            if timestamp_now - i.timestamp > common_state.unstaking_period as i64 {
+                amount_to_withdraw = amount_to_withdraw.checked_add(i.amount).ok_or(ErrorCodes::MathError)?;
+                i.amount = 0;
+            }
+        }
+
+        if amount_to_withdraw == 0 {
+            return Err(error!(ErrorCodes::NotEnoughReceiptTokensToWithdraw));
+        }
+
+        lst_stake_status.unstake_list.retain(|x| x.amount > 0);
+
+
+        let transfer_ix = Transfer {
+            from: ctx.accounts.escrow_token_account.to_account_info(),
+            to: ctx.accounts.staker_token_account.to_account_info(),
+            authority: common_state.to_account_info(),
+        };
+
+        let cpi_ctx = CpiContext::new_with_signer(
+            ctx.accounts.token_program.to_account_info(),
+            transfer_ix,
+            seeds,
+        );
+
+        anchor_spl::token::transfer(cpi_ctx, amount_to_withdraw)?;
+
+        Ok(())
+    }
+
     //unbond wait for unstaking period and then withdraw todo rename fn
     pub fn unbond_staking_mode_1(ctx: Context<WithdrawStakingMode1>, amount: u64) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
@@ -1495,6 +1552,61 @@ pub struct Withdraw<'info> {
 
 #[derive(Accounts)]
 pub struct WithdrawStaking<'info> {
+    #[account(mut)]
+    pub staker: Signer<'info>,
+
+    #[account(mut, seeds = [COMMON_SEED], bump)]
+    pub common_state: Account<'info, CommonStateStakingMode1>,
+
+    /// Stake status PDA
+    #[account(
+        mut,
+        seeds = [
+            LST_STAKE_SEED.as_ref(),
+            staker.key().to_bytes().as_ref(),
+            common_state.key().to_bytes().as_ref()
+        ],
+        bump,
+    )]
+    pub stake_status: Account<'info, LSTStakeState>,
+
+    pub token_mint: Account<'info, Mint>,
+    #[account(mut, token::authority = staker, token::mint = token_mint)]
+    pub staker_token_account: Account<'info, TokenAccount>,
+
+    // #[account(mut, seeds = [ESCROW_SEED, &token_mint.key().to_bytes()], bump, token::mint = token_mint, token::authority = common_state)]
+    // pub escrow_token_account: Account<'info, TokenAccount>,
+
+    #[account(mut, seeds = [RECEIPT_SEED, &token_mint.key().to_bytes()], bump, mint::authority = common_state, mint::decimals = RECEIPT_TOKEN_DECIMALS)]
+    pub receipt_token_mint: Account<'info, Mint>,
+    #[account(mut, token::authority = staker, token::mint = receipt_token_mint)]
+    pub staker_receipt_token_account: Account<'info, TokenAccount>,
+
+    pub token_program: Program<'info, Token>,
+
+    pub system_program: Program<'info, System>,
+
+    // #[account(mut, seeds = [solana_ibc::CHAIN_SEED], bump, seeds::program = guest_chain_program)]
+    // /// CHECK:
+    // pub chain: UncheckedAccount<'info>,
+
+    // #[account(mut, seeds = [solana_ibc::TRIE_SEED], bump, seeds::program = guest_chain_program)]
+    // /// CHECK:
+    // pub trie: UncheckedAccount<'info>,
+
+    // pub guest_chain_program: Program<'info, SolanaIbc>,
+    /// The Instructions sysvar.
+    ///
+    /// CHECK: The account is passed on during CPI and destination contract
+    /// performs the validation so this is safe even if we don’t check the
+    /// address.  Nonetheless, the account is checked at each use.
+    #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
+    pub instruction: UncheckedAccount<'info>,
+}
+
+
+#[derive(Accounts)]
+pub struct WithdrawUnbondedStaking<'info> {
     #[account(mut)]
     pub staker: Signer<'info>,
 
