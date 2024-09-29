@@ -794,9 +794,11 @@ pub mod restaking_v2 {
                     .collect::<Vec<_>>()
                 }
             };
+            let unbond_on_this_epoch = staker_state.unstake_list.iter().filter(|x| to_epoch_index(x.timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration) <= stake_epoch_id).fold(0, |acc, x| acc + x.amount);
+            let my_stake_in_this_epoch = i.amount - unbond_on_this_epoch;
             for y in all_epoch_to_claim {
                 //todo recalculate rewards. double check. is it acurate calculation
-                let my_stake_in_this_epoch = i.amount;
+                
                 let total_stake_in_this_epoch = y.total_stake_amount;
                 if total_stake_in_this_epoch == 0 {
                     //somethign wrong. skip this epoch
