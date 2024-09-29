@@ -907,7 +907,7 @@ pub mod restaking_v2 {
     }
 
 
-    pub fn submit_epoch_rewards_by_admin_mode_1(ctx: Context<SubmitEpochRewards>, epoch_index: u64, epoch_rewards: u64, epoch_range_index: u8) -> Result<()> {
+    pub fn submit_epoch_rewards_by_admin_both_mode(ctx: Context<SubmitEpochRewards>, epoch_index: u64, epoch_rewards: u64, epoch_range_index: u8) -> Result<()> {
         let epoch_rande_index = epoch_index as u8 % (EPOCH_INDEX_CAPACITY - 1);
         if epoch_rande_index != epoch_range_index {
             return Err(error!(ErrorCodes::InvalidEpochIndex));
@@ -920,11 +920,15 @@ pub mod restaking_v2 {
 
         let common_state = &mut ctx.accounts.common_state;
 
-        let joined_this_era = common_state.add_amount_to_next_era_mode_1.remove(&current_epoch_index).unwrap_or(0);
-        let left_this_era = common_state.sub_amount_from_next_era_mode_1.remove(&current_epoch_index).unwrap_or(0);
+        let joined_this_era_mode_1 = common_state.add_amount_to_next_era_mode_1.remove(&current_epoch_index).unwrap_or(0);
+        let left_this_era_mode_1 = common_state.sub_amount_from_next_era_mode_1.remove(&current_epoch_index).unwrap_or(0);
+
+        let joined_this_era_mode_2 = common_state.add_amount_to_next_era_mode_2.remove(&current_epoch_index).unwrap_or(0);
+        let left_this_era_mode_2 = common_state.sub_amount_from_next_era_mode_2.remove(&current_epoch_index).unwrap_or(0);
 
         
-        let new_total_staked_amount = common_state.total_staked_amount.checked_add(joined_this_era).and_then(|x| x.checked_sub(left_this_era)).ok_or(ErrorCodes::MathError)?;
+        let new_total_staked_amount_1 = common_state.total_staked_amount_mode_1.checked_add(joined_this_era_mode_1).and_then(|x| x.checked_sub(left_this_era_mode_1)).ok_or(ErrorCodes::MathError)?;
+        let new_total_staked_amount_2 = common_state.total_staked_amount_mode_2.checked_add(joined_this_era_mode_2).and_then(|x| x.checked_sub(left_this_era_mode_2)).ok_or(ErrorCodes::MathError)?;
 
         let epochs_account_state = &mut ctx.accounts.epochs_account_state;
         epochs_account_state.epoch_range_index = epoch_range_index;
@@ -933,12 +937,20 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::EpochAlreadySubmitted));
         }
 
+        let reward_portion = epoch_rewards.checked_div(new_total_staked_amount_1 + new_total_staked_amount_2).ok_or(ErrorCodes::MathError)?;
+        let reward_mode_1 = reward_portion.checked_mul(new_total_staked_amount_1).ok_or(ErrorCodes::MathError)?;
+        let reward_mode_2 = reward_portion.checked_mul(new_total_staked_amount_2).ok_or(ErrorCodes::MathError)?;
+
         epochs_account_state.last_200_epochs.push(EpochState {
             epoch_number: epoch_index,
-            total_reward_amount: epoch_rewards,
-            total_stake_amount: new_total_staked_amount,
+            total_reward_amount: reward_mode_1,
+            total_stake_amount: new_total_staked_amount_1,
+            total_stake_mode_2: new_total_staked_amount_1,
+            total_reward_amount_mode_2: reward_mode_2,
+
         });
-        common_state.total_staked_amount = new_total_staked_amount;
+        common_state.total_staked_amount_mode_1 = new_total_staked_amount_1;
+        common_state.total_staked_amount_mode_2 = new_total_staked_amount_2;
 
         Ok(())
     }
@@ -2034,7 +2046,9 @@ pub struct CommonStateStakingMode1 {
     pub unstaking_period: u64,
 
     //how many tokens staked in active era
-    pub total_staked_amount: u64,
+    pub total_staked_amount_mode_1: u64,
+
+    pub total_staked_amount_mode_2: u64,
 
     //we store how many extra tokens join the staking in specific era
     pub add_amount_to_next_era_mode_1: HashMap<u64, u64>, //will be reset in submit epoch rewards by admin
@@ -2063,6 +2077,9 @@ pub struct EpochState {
     pub epoch_number: u64,
     pub total_stake_amount: u64,
     pub total_reward_amount: u64,
+
+    pub total_stake_mode_2: u64,
+    pub total_reward_amount_mode_2: u64,
 }
 
 #[account]
