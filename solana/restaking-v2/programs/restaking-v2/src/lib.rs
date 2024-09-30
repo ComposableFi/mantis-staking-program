@@ -638,6 +638,14 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::InvalidEpochIndex));
         }
 
+        let stake_token_mint = &ctx.accounts.token_mint.key();
+        if ctx.accounts.common_state.whitelisted_token != *stake_token_mint {
+            return Err(error!(ErrorCodes::InvalidTokenMint));
+        }
+
+        let total_ls_supply = ctx.accounts.token_mint.supply;
+
+
         let common_state = &mut ctx.accounts.common_state;
 
         let joined_this_era_mode_1 = common_state.add_amount_to_next_era_mode_1.remove(&current_epoch_index).unwrap_or(0);
@@ -667,11 +675,23 @@ pub mod restaking_v2 {
             total_stake_amount: new_total_staked_amount_1,
             total_stake_mode_2: new_total_staked_amount_1,
             total_reward_amount_mode_2: reward_mode_2,
-
         });
         common_state.total_staked_amount_mode_1 = new_total_staked_amount_1;
         common_state.total_staked_amount_mode_2 = new_total_staked_amount_2;
+        common_state.total_rewards_for_mode_2 = common_state.total_rewards_for_mode_2.checked_add(reward_mode_2).ok_or(ErrorCodes::MathError)?;
 
+        let new_exchange_rate = (common_state.total_staked_amount_mode_2 + common_state.total_staked_amount_mode_1) / total_ls_supply;
+        if new_exchange_rate > common_state.exchange_rate_lsmantis_to_mantis {
+            common_state.exchange_rate_lsmantis_to_mantis = new_exchange_rate;
+        }
+        else{
+            msg!(
+                "Exchange rate mantis to lsmantis is not changed. Old: {}, New: {}, epoch: {}",
+                common_state.exchange_rate_lsmantis_to_mantis,
+                new_exchange_rate,
+                epoch_index
+            );
+        }
         Ok(())
     }
 
@@ -1382,6 +1402,11 @@ pub struct SubmitEpochRewards<'info> {
     #[account(init_if_needed, payer = admin, seeds = [EPOCH_SEED, &[epoch_range_index]],
         bump, space = 8 + EpochState::LEN)]
     pub epochs_account_state: Account<'info, EpochsAccount>,
+    
+    pub token_mint: Account<'info, Mint>,
+
+    #[account(mut, seeds = [RECEIPT_SEED, &token_mint.key().to_bytes()], bump, mint::authority = common_state)]
+    pub ls_token_mint: Account<'info, Mint>,
 
     // token_program: Program<'info, Token>,
     system_program: Program<'info, System>,
@@ -1540,6 +1565,12 @@ pub struct CommonStateStakingMode1 {
     pub total_staked_amount_mode_1: u64,
 
     pub total_staked_amount_mode_2: u64,
+
+
+    //need to know to find exchange rate lsMantis to Mantis as (total_staked_mantis + total_rewards_for_mode_2) / total_supply_lsmantis
+    pub total_rewards_for_mode_2: u64,
+
+    pub exchange_rate_lsmantis_to_mantis: u64,
 
     //we store how many extra tokens join the staking in specific era
     pub add_amount_to_next_era_mode_1: HashMap<u64, u64>, //will be reset in submit epoch rewards by admin
