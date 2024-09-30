@@ -1,4 +1,4 @@
-use std::collections::{HashMap};
+use std::collections::HashMap;
 
 use anchor_lang::prelude::*;
 use anchor_spl::associated_token::AssociatedToken;
@@ -16,7 +16,6 @@ pub const REWARD_SEED: &[u8] = b"reward";
 pub const RECEIPT_SEED: &[u8] = b"receipt";
 
 pub const LST_STAKE_SEED: &[u8] = b"lststake";
-
 
 pub const RECEIPT_TOKEN_DECIMALS: u8 = 9;
 pub const SOL_DECIMALS: u8 = 9;
@@ -66,8 +65,6 @@ pub mod restaking_v2 {
 
         Ok(())
     }
-
-    
 
     /// Deposit tokens in the escrow and mint receipt tokens to the staker according to the exchange rate.
     /// Upadte global state PDA hashmap that next era will have extra stake. will be applied in the admin instruction 'submit_epoch_rewards_by_admin_both_mode'
@@ -122,19 +119,30 @@ pub mod restaking_v2 {
             seeds,
         );
 
-        
-        let ls_mantis_amount = (amount as f64 / common_state.exchange_rate_lsmantis_to_mantis) as u64;
-
+        let ls_mantis_amount =
+            (amount as f64 / common_state.exchange_rate_lsmantis_to_mantis) as u64;
 
         anchor_spl::token::mint_to(cpi_ctx, ls_mantis_amount)?;
 
-        let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-        let extra_stake_in_next_era = common_state.add_amount_to_next_era_mode_2.entry(current_epoch_id.checked_add(1).ok_or(ErrorCodes::MathError)?).or_insert(0);
-        *extra_stake_in_next_era = extra_stake_in_next_era.checked_add(amount).ok_or(ErrorCodes::MathError)?;
+        let current_epoch_id = to_epoch_index(
+            Clock::get()?.unix_timestamp,
+            common_state.epoch_0_start_timestamp,
+            common_state.epoch_duration,
+        );
+        let extra_stake_in_next_era = common_state
+            .add_amount_to_next_era_mode_2
+            .entry(
+                current_epoch_id
+                    .checked_add(1)
+                    .ok_or(ErrorCodes::MathError)?,
+            )
+            .or_insert(0);
+        *extra_stake_in_next_era = extra_stake_in_next_era
+            .checked_add(amount)
+            .ok_or(ErrorCodes::MathError)?;
 
         Ok(())
     }
-
 
     /// Deposit tokens in the escrow and update the staker PDA with the new entry (amount, timestamp).
     /// Also updates hashmap of common state PDA that next epoch will have extra stake. will be applied in the admin instruction 'submit_epoch_rewards_by_admin_both_mode'
@@ -178,9 +186,22 @@ pub mod restaking_v2 {
 
         anchor_spl::token::transfer(cpi_ctx, amount)?;
 
-        let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-        let extra_stake_in_next_era = common_state.add_amount_to_next_era_mode_1.entry(current_epoch_id.checked_add(1).ok_or(ErrorCodes::MathError)?).or_insert(0);
-        *extra_stake_in_next_era = extra_stake_in_next_era.checked_add(amount).ok_or(ErrorCodes::MathError)?;
+        let current_epoch_id = to_epoch_index(
+            Clock::get()?.unix_timestamp,
+            common_state.epoch_0_start_timestamp,
+            common_state.epoch_duration,
+        );
+        let extra_stake_in_next_era = common_state
+            .add_amount_to_next_era_mode_1
+            .entry(
+                current_epoch_id
+                    .checked_add(1)
+                    .ok_or(ErrorCodes::MathError)?,
+            )
+            .or_insert(0);
+        *extra_stake_in_next_era = extra_stake_in_next_era
+            .checked_add(amount)
+            .ok_or(ErrorCodes::MathError)?;
 
         stake_state.staker = *ctx.accounts.staker.to_account_info().key;
         let staker_state = StakerState {
@@ -192,7 +213,7 @@ pub mod restaking_v2 {
         Ok(())
     }
 
-    /// Leave tokens in the escrow and burn receipt tokens while updating the the staker PDA with the new unbond entry (amount, timestamp). 
+    /// Leave tokens in the escrow and burn receipt tokens while updating the the staker PDA with the new unbond entry (amount, timestamp).
     /// User need to wait for unstaking period to withdraw tokens
     /// Fails if
     /// - staker does not have enough receipt tokens to burn
@@ -218,7 +239,8 @@ pub mod restaking_v2 {
         }
 
         let timestamp_now = Clock::get()?.unix_timestamp;
-        let mantis_ls_amount = (amount as f64 * common_state.exchange_rate_lsmantis_to_mantis) as u64;
+        let mantis_ls_amount =
+            (amount as f64 * common_state.exchange_rate_lsmantis_to_mantis) as u64;
         lst_stake_status.unstake_list.push(StakerState {
             amount: mantis_ls_amount,
             timestamp: timestamp_now,
@@ -258,10 +280,12 @@ pub mod restaking_v2 {
 
         let staker_receipt_token_account = &ctx.accounts.staker_receipt_token_account;
 
-        let mut amount_to_withdraw:u64 = 0;
+        let mut amount_to_withdraw: u64 = 0;
         for i in lst_stake_status.unstake_list.iter_mut() {
             if timestamp_now - i.timestamp > common_state.unstaking_period as i64 {
-                amount_to_withdraw = amount_to_withdraw.checked_add(i.amount).ok_or(ErrorCodes::MathError)?;
+                amount_to_withdraw = amount_to_withdraw
+                    .checked_add(i.amount)
+                    .ok_or(ErrorCodes::MathError)?;
                 i.amount = 0;
             }
         }
@@ -271,7 +295,6 @@ pub mod restaking_v2 {
         }
 
         lst_stake_status.unstake_list.retain(|x| x.amount > 0);
-
 
         let transfer_ix = Transfer {
             from: ctx.accounts.escrow_token_account.to_account_info(),
@@ -310,17 +333,29 @@ pub mod restaking_v2 {
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
 
-        //rewrite above code with loop and checked add 
+        //rewrite above code with loop and checked add
         let mut total_stake = 0u64;
         for i in staker_state.stake_list.iter() {
-            total_stake = total_stake.checked_add(i.amount).ok_or(ErrorCodes::MathError)?;
+            total_stake = total_stake
+                .checked_add(i.amount)
+                .ok_or(ErrorCodes::MathError)?;
         }
         if total_stake < amount {
             return Err(error!(ErrorCodes::NotEnoughStakeToWithdraw));
         }
 
-        let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-        if staker_state.claim_timestamp.is_none() || to_epoch_index(staker_state.claim_timestamp.unwrap_or_default(), common_state.epoch_0_start_timestamp, common_state.epoch_duration) != current_epoch_id {
+        let current_epoch_id = to_epoch_index(
+            Clock::get()?.unix_timestamp,
+            common_state.epoch_0_start_timestamp,
+            common_state.epoch_duration,
+        );
+        if staker_state.claim_timestamp.is_none()
+            || to_epoch_index(
+                staker_state.claim_timestamp.unwrap_or_default(),
+                common_state.epoch_0_start_timestamp,
+                common_state.epoch_duration,
+            ) != current_epoch_id
+        {
             return Err(error!(ErrorCodes::ClaimRewardsBeforeUnstake));
         }
 
@@ -344,9 +379,22 @@ pub mod restaking_v2 {
             timestamp: Clock::get()?.unix_timestamp,
         });
 
-        let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-        let remove_from_stake_in_next_era = common_state.sub_amount_from_next_era_mode_1.entry(current_epoch_id.checked_add(1).ok_or(ErrorCodes::MathError)?).or_insert(0);
-        *remove_from_stake_in_next_era = remove_from_stake_in_next_era.checked_add(amount).ok_or(ErrorCodes::MathError)?;
+        let current_epoch_id = to_epoch_index(
+            Clock::get()?.unix_timestamp,
+            common_state.epoch_0_start_timestamp,
+            common_state.epoch_duration,
+        );
+        let remove_from_stake_in_next_era = common_state
+            .sub_amount_from_next_era_mode_1
+            .entry(
+                current_epoch_id
+                    .checked_add(1)
+                    .ok_or(ErrorCodes::MathError)?,
+            )
+            .or_insert(0);
+        *remove_from_stake_in_next_era = remove_from_stake_in_next_era
+            .checked_add(amount)
+            .ok_or(ErrorCodes::MathError)?;
 
         Ok(())
     }
@@ -362,7 +410,9 @@ pub mod restaking_v2 {
 
         let mut total_unstake = 0u64;
         for i in staker_state.stake_list.iter() {
-            total_unstake = total_unstake.checked_add(i.amount).ok_or(ErrorCodes::MathError)?;
+            total_unstake = total_unstake
+                .checked_add(i.amount)
+                .ok_or(ErrorCodes::MathError)?;
         }
 
         if total_unstake < amount {
@@ -370,25 +420,46 @@ pub mod restaking_v2 {
         }
 
         //order by timestamp desc
-        staker_state.unstake_list.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+        staker_state
+            .unstake_list
+            .sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
 
         let mut rebonded_amount = 0;
-        for i in staker_state.unstake_list.iter_mut(){
+        for i in staker_state.unstake_list.iter_mut() {
             if rebonded_amount == amount {
                 break;
             }
-            let unstake_epoch_index = to_epoch_index(i.timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-            let unstake_change = common_state.sub_amount_from_next_era_mode_1.entry(unstake_epoch_index.checked_add(1).ok_or(ErrorCodes::MathError)?).or_insert(0);
+            let unstake_epoch_index = to_epoch_index(
+                i.timestamp,
+                common_state.epoch_0_start_timestamp,
+                common_state.epoch_duration,
+            );
+            let unstake_change = common_state
+                .sub_amount_from_next_era_mode_1
+                .entry(
+                    unstake_epoch_index
+                        .checked_add(1)
+                        .ok_or(ErrorCodes::MathError)?,
+                )
+                .or_insert(0);
             if i.amount <= amount {
-                rebonded_amount = rebonded_amount.checked_add(i.amount).ok_or(ErrorCodes::MathError)?;
+                rebonded_amount = rebonded_amount
+                    .checked_add(i.amount)
+                    .ok_or(ErrorCodes::MathError)?;
                 if *unstake_change >= i.amount {
-                    *unstake_change = unstake_change.checked_sub(i.amount).ok_or(ErrorCodes::MathError)?;
+                    *unstake_change = unstake_change
+                        .checked_sub(i.amount)
+                        .ok_or(ErrorCodes::MathError)?;
                 }
                 i.amount = 0;
             } else {
-                rebonded_amount = rebonded_amount.checked_add(amount).ok_or(ErrorCodes::MathError)?;
+                rebonded_amount = rebonded_amount
+                    .checked_add(amount)
+                    .ok_or(ErrorCodes::MathError)?;
                 if *unstake_change >= amount {
-                    *unstake_change = unstake_change.checked_sub(amount).ok_or(ErrorCodes::MathError)?;
+                    *unstake_change = unstake_change
+                        .checked_sub(amount)
+                        .ok_or(ErrorCodes::MathError)?;
                 }
                 i.amount = i.amount.checked_sub(amount).ok_or(ErrorCodes::MathError)?;
             }
@@ -400,10 +471,22 @@ pub mod restaking_v2 {
             timestamp: Clock::get()?.unix_timestamp,
         });
 
-        let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-        let extra_stake_in_next_era = common_state.add_amount_to_next_era_mode_1.entry(current_epoch_id.checked_add(1).ok_or(ErrorCodes::MathError)?).or_insert(0);
-        *extra_stake_in_next_era = extra_stake_in_next_era.checked_add(amount).ok_or(ErrorCodes::MathError)?;
-
+        let current_epoch_id = to_epoch_index(
+            Clock::get()?.unix_timestamp,
+            common_state.epoch_0_start_timestamp,
+            common_state.epoch_duration,
+        );
+        let extra_stake_in_next_era = common_state
+            .add_amount_to_next_era_mode_1
+            .entry(
+                current_epoch_id
+                    .checked_add(1)
+                    .ok_or(ErrorCodes::MathError)?,
+            )
+            .or_insert(0);
+        *extra_stake_in_next_era = extra_stake_in_next_era
+            .checked_add(amount)
+            .ok_or(ErrorCodes::MathError)?;
 
         Ok(())
     }
@@ -426,21 +509,25 @@ pub mod restaking_v2 {
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
 
-
         let unstaing_period = common_state.unstaking_period;
         let timestamp_now = Clock::get()?.unix_timestamp as u64;
 
         let mut total_amount_to_withdraw: u64 = 0;
         let mut new_unstake_list = vec![];
         for i in staker_state.unstake_list.iter() {
-            if timestamp_now.checked_sub(i.timestamp as u64).ok_or(ErrorCodes::MathError)? > unstaing_period {
-                total_amount_to_withdraw = total_amount_to_withdraw.checked_add(i.amount).ok_or(ErrorCodes::MathError)?;
+            if timestamp_now
+                .checked_sub(i.timestamp as u64)
+                .ok_or(ErrorCodes::MathError)?
+                > unstaing_period
+            {
+                total_amount_to_withdraw = total_amount_to_withdraw
+                    .checked_add(i.amount)
+                    .ok_or(ErrorCodes::MathError)?;
             } else {
                 new_unstake_list.push(i.clone());
             }
         }
         staker_state.unstake_list = new_unstake_list;
-
 
         if total_amount_to_withdraw == 0 {
             return Err(error!(ErrorCodes::NotEnoughReceiptTokensToWithdraw));
@@ -472,8 +559,12 @@ pub mod restaking_v2 {
         let staker_state = &mut ctx.accounts.stake_status;
 
         let epoch_duration = common_state.epoch_duration;
-        let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-        if current_epoch_id == 0{
+        let current_epoch_id = to_epoch_index(
+            Clock::get()?.unix_timestamp,
+            common_state.epoch_0_start_timestamp,
+            common_state.epoch_duration,
+        );
+        if current_epoch_id == 0 {
             //no reason to call claim when current epoch is the first era ever. no one compound rewards yet.
             return Err(error!(ErrorCodes::ClaimNotAllowedForZeroEpochIndex));
         }
@@ -489,91 +580,113 @@ pub mod restaking_v2 {
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
 
-
-        let last_claim_epoch_id = match staker_state.claim_timestamp{
+        let last_claim_epoch_id = match staker_state.claim_timestamp {
             Some(last_claim_timestamp) => {
-                let last_claim_epoch_id = to_epoch_index(last_claim_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
+                let last_claim_epoch_id = to_epoch_index(
+                    last_claim_timestamp,
+                    common_state.epoch_0_start_timestamp,
+                    common_state.epoch_duration,
+                );
                 Some(last_claim_epoch_id)
-            },
-            None => {
-                None
             }
+            None => None,
         };
 
         let mut epoch_list = vec![];
         let mut prev = 0;
-        for (index, acc) in ctx.remaining_accounts.iter().enumerate(){
-            let epochs_data =
-            acc.data.try_borrow().unwrap();
+        for (index, acc) in ctx.remaining_accounts.iter().enumerate() {
+            let epochs_data = acc.data.try_borrow().unwrap();
             let mut epochs_accounts: &[u8] = &epochs_data;
-            let mut epochs_account =
-                EpochsAccount::try_deserialize(&mut epochs_accounts).unwrap();
+            let mut epochs_account = EpochsAccount::try_deserialize(&mut epochs_accounts).unwrap();
             if prev == 0 {
                 prev = epochs_account.epoch_range_index;
-            }
-            else{
-                if prev.checked_add(1).ok_or(ErrorCodes::MathError)? != epochs_account.epoch_range_index {
+            } else {
+                if prev.checked_add(1).ok_or(ErrorCodes::MathError)?
+                    != epochs_account.epoch_range_index
+                {
                     return Err(error!(ErrorCodes::InvalidEpochIndex));
                 }
                 prev = epochs_account.epoch_range_index;
             }
             let program_id = ctx.program_id;
-            let _ = validate_remaining_accounts(&ctx.remaining_accounts, &program_id, epochs_account.epoch_range_index, index)?;
+            let _ = validate_remaining_accounts(
+                &ctx.remaining_accounts,
+                &program_id,
+                epochs_account.epoch_range_index,
+                index,
+            )?;
             epoch_list.append(&mut epochs_account.last_200_epochs);
         }
 
         //find is the any epoch that equal to current epoch id and last claim epoch id
-        let prev_epoch_in_list = epoch_list.iter().find(|x| x.epoch_number == current_epoch_id-1);
+        let prev_epoch_in_list = epoch_list
+            .iter()
+            .find(|x| x.epoch_number == current_epoch_id - 1);
         if prev_epoch_in_list.is_none() {
             return Err(error!(ErrorCodes::EpochAccountDoesNotSubmitted));
         }
-        let last_claim_epoch_in_list = epoch_list.iter().find(|x| x.epoch_number == last_claim_epoch_id.unwrap_or(0));
+        let last_claim_epoch_in_list = epoch_list
+            .iter()
+            .find(|x| x.epoch_number == last_claim_epoch_id.unwrap_or(0));
         if last_claim_epoch_in_list.is_none() {
             return Err(error!(ErrorCodes::EpochAccountDoesNotSubmitted));
         }
 
-        let mut total_reward_claim :u64 = 0;
+        let mut total_reward_claim: u64 = 0;
         for i in staker_state.stake_list.iter() {
-            let stake_epoch_id = to_epoch_index(i.timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
+            let stake_epoch_id = to_epoch_index(
+                i.timestamp,
+                common_state.epoch_0_start_timestamp,
+                common_state.epoch_duration,
+            );
             let all_epoch_to_claim = match last_claim_epoch_id {
                 Some(last_claim_epoch_id) => {
                     //need to claim only that bigger then last claim epoch id
                     epoch_list
-                    .iter()
-                    .filter(|x| {
-                        x.epoch_number > stake_epoch_id
-                            && x.epoch_number > last_claim_epoch_id
-                            && x.epoch_number < current_epoch_id
-                    })
-                    .collect::<Vec<_>>()
-                },
-                None => {
-                    epoch_list
-                    .iter()
-                    .filter(|x| {
-                        x.epoch_number > stake_epoch_id
-                            && x.epoch_number < current_epoch_id
-                    })
-                    .collect::<Vec<_>>()
+                        .iter()
+                        .filter(|x| {
+                            x.epoch_number > stake_epoch_id
+                                && x.epoch_number > last_claim_epoch_id
+                                && x.epoch_number < current_epoch_id
+                        })
+                        .collect::<Vec<_>>()
                 }
+                None => epoch_list
+                    .iter()
+                    .filter(|x| {
+                        x.epoch_number > stake_epoch_id && x.epoch_number < current_epoch_id
+                    })
+                    .collect::<Vec<_>>(),
             };
             let mut unbond_on_this_epoch = 0u64;
-            for i in staker_state.unstake_list.iter().filter(|x| to_epoch_index(x.timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration) <= stake_epoch_id){
-                unbond_on_this_epoch = unbond_on_this_epoch.checked_add(i.amount).ok_or(ErrorCodes::MathError)?;
+            for i in staker_state.unstake_list.iter().filter(|x| {
+                to_epoch_index(
+                    x.timestamp,
+                    common_state.epoch_0_start_timestamp,
+                    common_state.epoch_duration,
+                ) <= stake_epoch_id
+            }) {
+                unbond_on_this_epoch = unbond_on_this_epoch
+                    .checked_add(i.amount)
+                    .ok_or(ErrorCodes::MathError)?;
             }
             let my_stake_in_this_epoch = i.amount.checked_sub(unbond_on_this_epoch).unwrap_or(0);
             for y in all_epoch_to_claim {
                 //todo recalculate rewards. double check. is it acurate calculation
-                
+
                 let total_stake_in_this_epoch = y.total_stake_amount;
                 if total_stake_in_this_epoch == 0 {
                     //somethign wrong. skip this epoch
                     continue;
                 }
                 let total_reward_in_this_epoch = y.total_reward_amount;
-                let my_reward = ((total_reward_in_this_epoch.checked_mul(my_stake_in_this_epoch).ok_or(ErrorCodes::MathError)?) as f64)
+                let my_reward = ((total_reward_in_this_epoch
+                    .checked_mul(my_stake_in_this_epoch)
+                    .ok_or(ErrorCodes::MathError)?) as f64)
                     / total_stake_in_this_epoch as f64;
-                total_reward_claim = total_reward_claim.checked_add(my_reward as u64).ok_or(ErrorCodes::MathError)?;
+                total_reward_claim = total_reward_claim
+                    .checked_add(my_reward as u64)
+                    .ok_or(ErrorCodes::MathError)?;
             }
         }
 
@@ -583,12 +696,22 @@ pub mod restaking_v2 {
 
         staker_state.claim_timestamp = Some(Clock::get()?.unix_timestamp);
 
-        let mut sum_of_stake_older_then_2_epoch_ago:u64 = 0;
+        let mut sum_of_stake_older_then_2_epoch_ago: u64 = 0;
         let mut new_stake_list = vec![];
         for i in staker_state.stake_list.iter() {
-            let stake_epoch_id = to_epoch_index(i.timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
-            if stake_epoch_id < current_epoch_id.checked_sub(1).ok_or(ErrorCodes::MathError)? {
-                sum_of_stake_older_then_2_epoch_ago = sum_of_stake_older_then_2_epoch_ago.checked_add(i.amount).ok_or(ErrorCodes::MathError)?;
+            let stake_epoch_id = to_epoch_index(
+                i.timestamp,
+                common_state.epoch_0_start_timestamp,
+                common_state.epoch_duration,
+            );
+            if stake_epoch_id
+                < current_epoch_id
+                    .checked_sub(1)
+                    .ok_or(ErrorCodes::MathError)?
+            {
+                sum_of_stake_older_then_2_epoch_ago = sum_of_stake_older_then_2_epoch_ago
+                    .checked_add(i.amount)
+                    .ok_or(ErrorCodes::MathError)?;
             } else {
                 new_stake_list.push(i.clone());
             }
@@ -620,21 +743,30 @@ pub mod restaking_v2 {
     }
 
     /// This instruction is only for admin. Admin should submit rewards for current epoch after epoch started.
-    /// Update rewards both version of staking: with/without liquid staking. 
+    /// Update rewards both version of staking: with/without liquid staking.
     /// Find the amount of tokens that joined or left from receiving rewards in the current epoch.
     /// Applied previous epoch exchange rate and calculate new exchange rate for liquid staking version.
     /// Create and EpochsAccount if needed and store in EpochsAccount PDA the rewards for the epoch.
-    /// EpochsAccount is a list of 200 epochs. Each epoch has total reward amount and total stake amount in both version of staking. 
+    /// EpochsAccount is a list of 200 epochs. Each epoch has total reward amount and total stake amount in both version of staking.
     /// Fails if
     /// - if epoch range range index is not correct. for example (Epochs 0-200: index 0, Epochs 201-400: index 1, etc)
     /// - already submitted rewards for the epoch
-    pub fn submit_epoch_rewards_by_admin_both_mode(ctx: Context<SubmitEpochRewards>, epoch_index: u64, epoch_rewards: u64, epoch_range_index: u8) -> Result<()> {
+    pub fn submit_epoch_rewards_by_admin_both_mode(
+        ctx: Context<SubmitEpochRewards>,
+        epoch_index: u64,
+        epoch_rewards: u64,
+        epoch_range_index: u8,
+    ) -> Result<()> {
         let epoch_rande_index = epoch_index as u8 % (EPOCH_INDEX_CAPACITY - 1);
         if epoch_rande_index != epoch_range_index {
             return Err(error!(ErrorCodes::InvalidEpochIndex));
         }
         //only able to submit rewards for era that already started
-        let current_epoch_index = to_epoch_index(Clock::get()?.unix_timestamp, ctx.accounts.common_state.epoch_0_start_timestamp, ctx.accounts.common_state.epoch_duration);
+        let current_epoch_index = to_epoch_index(
+            Clock::get()?.unix_timestamp,
+            ctx.accounts.common_state.epoch_0_start_timestamp,
+            ctx.accounts.common_state.epoch_duration,
+        );
         if epoch_index != current_epoch_index {
             return Err(error!(ErrorCodes::InvalidEpochIndex));
         }
@@ -646,29 +778,56 @@ pub mod restaking_v2 {
 
         let total_ls_supply = ctx.accounts.token_mint.supply;
 
-
         let common_state = &mut ctx.accounts.common_state;
 
-        let joined_this_era_mode_1 = common_state.add_amount_to_next_era_mode_1.remove(&current_epoch_index).unwrap_or(0);
-        let left_this_era_mode_1 = common_state.sub_amount_from_next_era_mode_1.remove(&current_epoch_index).unwrap_or(0);
+        let joined_this_era_mode_1 = common_state
+            .add_amount_to_next_era_mode_1
+            .remove(&current_epoch_index)
+            .unwrap_or(0);
+        let left_this_era_mode_1 = common_state
+            .sub_amount_from_next_era_mode_1
+            .remove(&current_epoch_index)
+            .unwrap_or(0);
 
-        let joined_this_era_mode_2 = common_state.add_amount_to_next_era_mode_2.remove(&current_epoch_index).unwrap_or(0);
-        let left_this_era_mode_2 = common_state.sub_amount_from_next_era_mode_2.remove(&current_epoch_index).unwrap_or(0);
+        let joined_this_era_mode_2 = common_state
+            .add_amount_to_next_era_mode_2
+            .remove(&current_epoch_index)
+            .unwrap_or(0);
+        let left_this_era_mode_2 = common_state
+            .sub_amount_from_next_era_mode_2
+            .remove(&current_epoch_index)
+            .unwrap_or(0);
 
-        
-        let new_total_staked_amount_1 = common_state.total_staked_amount_mode_1.checked_add(joined_this_era_mode_1).and_then(|x| x.checked_sub(left_this_era_mode_1)).ok_or(ErrorCodes::MathError)?;
-        let new_total_staked_amount_2 = common_state.total_staked_amount_mode_2.checked_add(joined_this_era_mode_2).and_then(|x| x.checked_sub(left_this_era_mode_2)).ok_or(ErrorCodes::MathError)?;
+        let new_total_staked_amount_1 = common_state
+            .total_staked_amount_mode_1
+            .checked_add(joined_this_era_mode_1)
+            .and_then(|x| x.checked_sub(left_this_era_mode_1))
+            .ok_or(ErrorCodes::MathError)?;
+        let new_total_staked_amount_2 = common_state
+            .total_staked_amount_mode_2
+            .checked_add(joined_this_era_mode_2)
+            .and_then(|x| x.checked_sub(left_this_era_mode_2))
+            .ok_or(ErrorCodes::MathError)?;
 
         let epochs_account_state = &mut ctx.accounts.epochs_account_state;
         epochs_account_state.epoch_range_index = epoch_range_index;
-        let epoch_exist = epochs_account_state.last_200_epochs.iter().find(|x| x.epoch_number == epoch_index);
+        let epoch_exist = epochs_account_state
+            .last_200_epochs
+            .iter()
+            .find(|x| x.epoch_number == epoch_index);
         if epoch_exist.is_some() {
             return Err(error!(ErrorCodes::EpochAlreadySubmitted));
         }
 
-        let reward_portion = epoch_rewards.checked_div(new_total_staked_amount_1.checked_add(new_total_staked_amount_2)).ok_or(ErrorCodes::MathError)?;
-        let reward_mode_1 = reward_portion.checked_mul(new_total_staked_amount_1).ok_or(ErrorCodes::MathError)?;
-        let reward_mode_2 = reward_portion.checked_mul(new_total_staked_amount_2).ok_or(ErrorCodes::MathError)?;
+        let reward_portion = epoch_rewards
+            .checked_div(new_total_staked_amount_1.checked_add(new_total_staked_amount_2))
+            .ok_or(ErrorCodes::MathError)?;
+        let reward_mode_1 = reward_portion
+            .checked_mul(new_total_staked_amount_1)
+            .ok_or(ErrorCodes::MathError)?;
+        let reward_mode_2 = reward_portion
+            .checked_mul(new_total_staked_amount_2)
+            .ok_or(ErrorCodes::MathError)?;
 
         epochs_account_state.last_200_epochs.push(EpochState {
             epoch_number: epoch_index,
@@ -679,23 +838,27 @@ pub mod restaking_v2 {
         });
         common_state.total_staked_amount_mode_1 = new_total_staked_amount_1;
         common_state.total_staked_amount_mode_2 = new_total_staked_amount_2;
-        common_state.total_rewards_for_mode_2 = common_state.total_rewards_for_mode_2.checked_add(reward_mode_2).ok_or(ErrorCodes::MathError)?;
+        common_state.total_rewards_for_mode_2 = common_state
+            .total_rewards_for_mode_2
+            .checked_add(reward_mode_2)
+            .ok_or(ErrorCodes::MathError)?;
 
         if total_ls_supply == 0 {
             msg!("Total LS supply is 0. Cannot calculate exchange rate. Reset exchange rate to 1");
             common_state.exchange_rate_lsmantis_to_mantis = 1f64;
             return Ok(());
         }
-        
-        
+
         //apply exchange rate from prev epoch to current epoch to increase exchange rate
-        common_state.exchange_rate_lsmantis_to_mantis = common_state.next_epoch_rate_lsmantis_to_mantis;
+        common_state.exchange_rate_lsmantis_to_mantis =
+            common_state.next_epoch_rate_lsmantis_to_mantis;
         //calculate new exchange rate but store it for later to apply durig next execution of this instruction on next epoch
-        let new_exchange_rate = (common_state.total_staked_amount_mode_2 + common_state.total_staked_amount_mode_1) as f64 / total_ls_supply as f64;
+        let new_exchange_rate = (common_state.total_staked_amount_mode_2
+            + common_state.total_staked_amount_mode_1) as f64
+            / total_ls_supply as f64;
         if new_exchange_rate > common_state.next_epoch_rate_lsmantis_to_mantis {
             common_state.next_epoch_rate_lsmantis_to_mantis = new_exchange_rate;
-        }
-        else{
+        } else {
             msg!(
                 "Exchange rate mantis to lsmantis is not changed. Old current: {}, Old Next {}, New: {}, epoch: {}",
                 common_state.exchange_rate_lsmantis_to_mantis,
@@ -706,8 +869,6 @@ pub mod restaking_v2 {
         }
         Ok(())
     }
-
-    
 
     /// Updating admin proposal created by the existing admin. Admin would only be changed
     /// if the new admin accepts it in `accept_admin_change` instruction.
@@ -777,16 +938,19 @@ pub mod restaking_v2 {
         paused_mode_1: bool,
         paused_mode_2: bool,
     ) -> Result<()> {
-        msg!("Updating token pause flag to {}, {}", paused_mode_1, paused_mode_2);
+        msg!(
+            "Updating token pause flag to {}, {}",
+            paused_mode_1,
+            paused_mode_2
+        );
         let staking_params = &mut ctx.accounts.common_state;
-       
+
         staking_params.paused_mode_1 = paused_mode_1;
         staking_params.paused_mode_2 = paused_mode_2;
 
         Ok(())
     }
 }
-
 
 #[derive(Accounts)]
 pub struct InitializeStaking<'info> {
@@ -828,7 +992,6 @@ pub struct InitializeStakingMode1<'info> {
     pub token_program: Program<'info, Token>,
 }
 
-
 #[derive(Accounts)]
 pub struct InitializeStakingMode2<'info> {
     #[account(mut, seeds = [COMMON_SEED], bump, has_one = admin)]
@@ -845,7 +1008,6 @@ pub struct InitializeStakingMode2<'info> {
     /// The [Token] program.
     pub token_program: Program<'info, Token>,
 }
-
 
 #[derive(Accounts)]
 pub struct DepositStakingMode2<'info> {
@@ -968,7 +1130,6 @@ pub struct WithdrawStaking<'info> {
 
     pub system_program: Program<'info, System>,
 }
-
 
 #[derive(Accounts)]
 pub struct WithdrawUnbondedStaking<'info> {
@@ -1119,7 +1280,7 @@ pub struct ClaimRewardMode1<'info> {
 
     #[account(mut, seeds = [REWARD_SEED, &token_mint.key().to_bytes()], bump, token::mint = token_mint, token::authority = common_state)]
     pub reward_token_account: Account<'info, TokenAccount>,
-   
+
     pub token_program: Program<'info, Token>,
 
     pub system_program: Program<'info, System>,
@@ -1137,7 +1298,7 @@ pub struct SubmitEpochRewards<'info> {
     #[account(init_if_needed, payer = admin, seeds = [EPOCH_SEED, &[epoch_range_index]],
         bump, space = 8 + EpochState::LEN)]
     pub epochs_account_state: Account<'info, EpochsAccount>,
-    
+
     pub token_mint: Account<'info, Mint>,
 
     #[account(mut, seeds = [RECEIPT_SEED, &token_mint.key().to_bytes()], bump, mint::authority = common_state)]
@@ -1146,7 +1307,6 @@ pub struct SubmitEpochRewards<'info> {
     // token_program: Program<'info, Token>,
     system_program: Program<'info, System>,
 }
-
 
 #[derive(Accounts)]
 pub struct UpdateStakingParams<'info> {
@@ -1174,7 +1334,6 @@ pub struct UpdateAdmin<'info> {
     #[account(mut, seeds = [COMMON_SEED], bump)]
     pub common_state: Account<'info, CommonStateStakingMode1>,
 }
-
 
 #[account]
 #[derive(Debug)]
@@ -1211,7 +1370,6 @@ pub struct CommonStateStakingMode1 {
     pub total_staked_amount_mode_1: u64,
 
     pub total_staked_amount_mode_2: u64,
-
 
     //need to know to find exchange rate lsMantis to Mantis as (total_staked_mantis + total_rewards_for_mode_2) / total_supply_lsmantis
     pub total_rewards_for_mode_2: u64,
@@ -1253,7 +1411,7 @@ pub struct EpochState {
 #[account]
 pub struct EpochsAccount {
     pub epoch_range_index: u8,
-    pub last_200_epochs: Vec<EpochState>
+    pub last_200_epochs: Vec<EpochState>,
 }
 
 impl EpochState {
@@ -1368,7 +1526,7 @@ pub enum ErrorCodes {
     ClaimNotAllowedForZeroEpochIndex,
 
     #[msg("No rewards to claim")]
-    NoRewardsToClaim
+    NoRewardsToClaim,
 }
 
 pub(crate) fn validate_remaining_accounts(
@@ -1381,8 +1539,7 @@ pub(crate) fn validate_remaining_accounts(
     let seeds = [EPOCH_SEED, &[epoch_range_index]];
     let seeds = seeds.as_ref();
 
-    let (storage_account, _bump) =
-        Pubkey::find_program_address(seeds, program_id);
+    let (storage_account, _bump) = Pubkey::find_program_address(seeds, program_id);
     if &storage_account != accounts[index].key && accounts[index].is_writable {
         return Err(error!(ErrorCodes::AccountValidationFailedForEpochsAccount));
     }
