@@ -192,12 +192,10 @@ pub mod restaking_v2 {
         Ok(())
     }
 
-    /// Withdraw tokens from the escrow and burn receipt tokens while updating the
-    /// stake for the validators on the guest chain.
-    ///
+    /// Leave tokens in the escrow and burn receipt tokens while updating the the staker PDA with the new unbond entry (amount, timestamp). 
+    /// User need to wait for unstaking period to withdraw tokens
     /// Fails if
     /// - staker does not have enough receipt tokens to burn
-    /// - accounts needed to call guest chain program are missing
     pub fn unbond_staking_mode_2(ctx: Context<WithdrawStaking>, amount: u64) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let lst_stake_status = &mut ctx.accounts.stake_status;
@@ -213,7 +211,6 @@ pub mod restaking_v2 {
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
 
-        // Check if balance is enough
         let staker_receipt_token_account = &ctx.accounts.staker_receipt_token_account;
 
         if staker_receipt_token_account.amount < amount {
@@ -240,12 +237,9 @@ pub mod restaking_v2 {
         Ok(())
     }
 
-    /// Withdraw tokens from the escrow and burn receipt tokens while updating the
-    /// stake for the validators on the guest chain.
-    ///
+    /// Withdraw tokens from the escrow
     /// Fails if
-    /// - staker does not have enough receipt tokens to burn
-    /// - accounts needed to call guest chain program are missing
+    /// - staker does not have any unbonded tokens
     pub fn withdraw_staking_mode_2(ctx: Context<WithdrawUnbondedStaking>) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let lst_stake_status = &mut ctx.accounts.stake_status;
@@ -262,7 +256,6 @@ pub mod restaking_v2 {
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
 
-        // Check if balance is enough
         let staker_receipt_token_account = &ctx.accounts.staker_receipt_token_account;
 
         let mut amount_to_withdraw:u64 = 0;
@@ -297,7 +290,11 @@ pub mod restaking_v2 {
         Ok(())
     }
 
-    //unbond wait for unstaking period and then withdraw todo rename fn
+    /// Update user stake list with new unbond entry (amount, timestamp).
+    /// User need to wait for unstaking period to withdraw tokens
+    /// Fails if
+    /// - staker does not have enough stake to unbond
+    /// - staker did not claim rewards before unbonding in current epoch
     pub fn unbond_staking_mode_1(ctx: Context<WithdrawStakingMode1>, amount: u64) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let staker_state = &mut ctx.accounts.stake_status;
@@ -322,8 +319,6 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::NotEnoughStakeToWithdraw));
         }
 
-        //todo execute auto claim or not allow to withdraw if user not call claim in this epoch
-        //this needed to not lose rewards
         let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
         if staker_state.claim_timestamp.is_none() || to_epoch_index(staker_state.claim_timestamp.unwrap_or_default(), common_state.epoch_0_start_timestamp, common_state.epoch_duration) != current_epoch_id {
             return Err(error!(ErrorCodes::ClaimRewardsBeforeUnstake));
@@ -356,6 +351,11 @@ pub mod restaking_v2 {
         Ok(())
     }
 
+    /// Update user stake list with new rebond entry (amount, timestamp).
+    /// This instruction is useeful to rebond stake that was in unbonding state during unstaking period.
+    /// Fails if
+    /// - staker does not have enough stake to unbond
+    /// - staker did not claim rewards before unbonding in current epoch
     pub fn rebond_staking_mode_1(ctx: Context<RebondStakingMode1>, amount: u64) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let staker_state = &mut ctx.accounts.stake_status;
@@ -408,6 +408,9 @@ pub mod restaking_v2 {
         Ok(())
     }
 
+    /// Withdraw already unbonded tokens from the escrow after unstaking period
+    /// Fails if
+    /// - staker does not have any unbonded tokens that are ready to withdraw
     pub fn withdraw_unbonded_stake_mode_1(ctx: Context<WithdrawUnbondStakingMode1>) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let staker_state = &mut ctx.accounts.stake_status;
@@ -460,6 +463,10 @@ pub mod restaking_v2 {
         Ok(())
     }
 
+    /// Claim rewards in non liquid staking version
+    /// Fails if
+    /// - stakers tried to claim rewards during epoch 0
+    /// - no rewards to claim
     pub fn claim_rewards_mode_1(ctx: Context<ClaimRewardMode1>) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let staker_state = &mut ctx.accounts.stake_status;
@@ -567,6 +574,10 @@ pub mod restaking_v2 {
             }
         }
 
+        if total_reward_claim == 0 {
+            return Err(error!(ErrorCodes::NoRewardsToClaim));
+        }
+
         staker_state.claim_timestamp = Some(Clock::get()?.unix_timestamp);
 
         let mut sum_of_stake_older_then_2_epoch_ago:u64 = 0;
@@ -605,7 +616,15 @@ pub mod restaking_v2 {
         Ok(())
     }
 
-
+    /// This instruction is only for admin. Admin should submit rewards for current epoch after epoch started.
+    /// Update rewards both version of staking: with/without liquid staking. 
+    /// Find the amount of tokens that joined or left from receiving rewards in the current epoch.
+    /// Applied previous epoch exchange rate and calculate new exchange rate for liquid staking version.
+    /// Create and EpochsAccount if needed and store in EpochsAccount PDA the rewards for the epoch.
+    /// EpochsAccount is a list of 200 epochs. Each epoch has total reward amount and total stake amount in both version of staking. 
+    /// Fails if
+    /// - if epoch range range index is not correct. for example (Epochs 0-200: index 0, Epochs 201-400: index 1, etc)
+    /// - already submitted rewards for the epoch
     pub fn submit_epoch_rewards_by_admin_both_mode(ctx: Context<SubmitEpochRewards>, epoch_index: u64, epoch_rewards: u64, epoch_range_index: u8) -> Result<()> {
         let epoch_rande_index = epoch_index as u8 % (EPOCH_INDEX_CAPACITY - 1);
         if epoch_rande_index != epoch_range_index {
@@ -746,6 +765,10 @@ pub mod restaking_v2 {
         Ok(())
     }
 
+    /// Update token pause flag for both versions of staking
+    ///
+    /// This method for enable second mode of staking with liquid staking or disable/enable any of the modes any time.
+    /// Only for admin
     pub fn update_token_pause_flag_staking(
         ctx: Context<UpdateStakingParamsStaking>,
         paused_mode_1: bool,
@@ -1339,7 +1362,10 @@ pub enum ErrorCodes {
     MathError,
 
     #[msg("Claim not allowed for zero epoch index")]
-    ClaimNotAllowedForZeroEpochIndex
+    ClaimNotAllowedForZeroEpochIndex,
+
+    #[msg("No rewards to claim")]
+    NoRewardsToClaim
 }
 
 pub(crate) fn validate_remaining_accounts(
