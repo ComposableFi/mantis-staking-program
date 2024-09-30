@@ -37,7 +37,10 @@ pub mod restaking_v2 {
 
     use super::*;
 
-    pub fn initialize_staking_mode_1(
+    /// Initializes the staking program.
+    /// Non liquid staking version enabled from the beginning
+    /// Possible to enable liquid staking in update pause flag instruction
+    pub fn initialize_staking(
         ctx: Context<InitializeStakingMode1>,
         whitelisted_token: Pubkey,
         paused: bool,
@@ -56,6 +59,7 @@ pub mod restaking_v2 {
         common_state.paused_mode_1 = paused;
         common_state.paused_mode_2 = true;
         common_state.exchange_rate_lsmantis_to_mantis = 1f64;
+        common_state.next_epoch_rate_lsmantis_to_mantis = 1f64;
         common_state.unstaking_period = unstaking_period;
         common_state.epoch_0_start_timestamp = epoch_0_start_timestamp;
         common_state.epoch_duration = epoch_duration;
@@ -63,13 +67,13 @@ pub mod restaking_v2 {
         Ok(())
     }
 
-    /// Deposit tokens in the escrow and mint receipt tokens to the staker while updating the
-    /// stake for the validators on the guest chain.
-    ///
+    
+
+    /// Deposit tokens in the escrow and mint receipt tokens to the staker according to the exchange rate.
+    /// Upadte global state PDA hashmap that next era will have extra stake. will be applied in the admin instruction 'submit_epoch_rewards_by_admin_both_mode'
     /// Fails if
     /// - token to be staked is not whitelisted
     /// - staker does not have enough tokens
-    /// - accounts needed to call guest chain program are missing
     pub fn deposit_staking_mode_2(ctx: Context<DepositStakingMode2>, amount: u64) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let lst_stake_status = &mut ctx.accounts.stake_status;
@@ -131,13 +135,12 @@ pub mod restaking_v2 {
         Ok(())
     }
 
-    /// Deposit tokens in the escrow and mint receipt tokens to the staker while updating the
-    /// stake for the validators on the guest chain.
-    ///
+
+    /// Deposit tokens in the escrow and update the staker PDA with the new entry (amount, timestamp).
+    /// Also updates hashmap of common state PDA that next epoch will have extra stake. will be applied in the admin instruction 'submit_epoch_rewards_by_admin_both_mode'
     /// Fails if
     /// - token to be staked is not whitelisted
     /// - staker does not have enough tokens
-    /// - accounts needed to call guest chain program are missing
     pub fn deposit_and_stake_mode_1(ctx: Context<DepositStakingMode1>, amount: u64) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let stake_state = &mut ctx.accounts.stake_status;
@@ -661,14 +664,20 @@ pub mod restaking_v2 {
             common_state.exchange_rate_lsmantis_to_mantis = 1f64;
             return Ok(());
         }
+        
+        
+        //apply exchange rate from prev epoch to current epoch to increase exchange rate
+        common_state.exchange_rate_lsmantis_to_mantis = common_state.next_epoch_rate_lsmantis_to_mantis;
+        //calculate new exchange rate but store it for later to apply durig next execution of this instruction on next epoch
         let new_exchange_rate = (common_state.total_staked_amount_mode_2 + common_state.total_staked_amount_mode_1) as f64 / total_ls_supply as f64;
-        if new_exchange_rate > common_state.exchange_rate_lsmantis_to_mantis {
-            common_state.exchange_rate_lsmantis_to_mantis = new_exchange_rate;
+        if new_exchange_rate > common_state.next_epoch_rate_lsmantis_to_mantis {
+            common_state.next_epoch_rate_lsmantis_to_mantis = new_exchange_rate;
         }
         else{
             msg!(
-                "Exchange rate mantis to lsmantis is not changed. Old: {}, New: {}, epoch: {}",
+                "Exchange rate mantis to lsmantis is not changed. Old current: {}, Old Next {}, New: {}, epoch: {}",
                 common_state.exchange_rate_lsmantis_to_mantis,
+                common_state.next_epoch_rate_lsmantis_to_mantis,
                 new_exchange_rate,
                 epoch_index
             );
@@ -742,11 +751,11 @@ pub mod restaking_v2 {
         paused_mode_1: bool,
         paused_mode_2: bool,
     ) -> Result<()> {
-        msg!("Updating token pause flag to {}", paused);
+        msg!("Updating token pause flag to {}, {}", paused_mode_1, paused_mode_2);
         let staking_params = &mut ctx.accounts.common_state;
        
-        staking_params.paused_mode_1 = paused;
-        staking_params.paused_mode_2 = paused;
+        staking_params.paused_mode_1 = paused_mode_1;
+        staking_params.paused_mode_2 = paused_mode_2;
 
         Ok(())
     }
@@ -1182,6 +1191,8 @@ pub struct CommonStateStakingMode1 {
     pub total_rewards_for_mode_2: u64,
 
     pub exchange_rate_lsmantis_to_mantis: f64,
+
+    pub next_epoch_rate_lsmantis_to_mantis: f64,
 
     //we store how many extra tokens join the staking in specific era
     pub add_amount_to_next_era_mode_1: HashMap<u64, u64>, //will be reset in submit epoch rewards by admin
