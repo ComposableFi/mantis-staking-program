@@ -680,6 +680,11 @@ pub mod restaking_v2 {
         common_state.total_staked_amount_mode_2 = new_total_staked_amount_2;
         common_state.total_rewards_for_mode_2 = common_state.total_rewards_for_mode_2.checked_add(reward_mode_2).ok_or(ErrorCodes::MathError)?;
 
+        if total_ls_supply == 0 {
+            msg!("Total LS supply is 0. Cannot calculate exchange rate. Reset exchange rate to 1");
+            common_state.exchange_rate_lsmantis_to_mantis = new_exchange_rate;
+            return Ok(());
+        }
         let new_exchange_rate = (common_state.total_staked_amount_mode_2 + common_state.total_staked_amount_mode_1) / total_ls_supply;
         if new_exchange_rate > common_state.exchange_rate_lsmantis_to_mantis {
             common_state.exchange_rate_lsmantis_to_mantis = new_exchange_rate;
