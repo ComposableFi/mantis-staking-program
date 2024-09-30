@@ -73,6 +73,7 @@ pub mod restaking_v2 {
         common_state.mint = ctx.accounts.mint.key();
         common_state.paused_mode_1 = paused;
         common_state.paused_mode_2 = true;
+        common_state.exchange_rate_lsmantis_to_mantis = 1f64;
         common_state.unstaking_period = unstaking_period;
 
         Ok(())
@@ -133,7 +134,11 @@ pub mod restaking_v2 {
             seeds,
         );
 
-        anchor_spl::token::mint_to(cpi_ctx, amount)?;
+        
+        let ls_mantis_amount = (amount as f64 / common_state.exchange_rate_lsmantis_to_mantis) as u64;
+
+
+        anchor_spl::token::mint_to(cpi_ctx, ls_mantis_amount)?;
 
         let current_epoch_id = to_epoch_index(Clock::get()?.unix_timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration);
         let extra_stake_in_next_era = common_state.add_amount_to_next_era_mode_2.entry(current_epoch_id.checked_add(1).ok_or(ErrorCodes::MathError)?).or_insert(0);
@@ -243,8 +248,9 @@ pub mod restaking_v2 {
         // anchor_spl::token::transfer(cpi_ctx, amount)?;
 
         let timestamp_now = Clock::get()?.unix_timestamp;
+        let mantis_ls_amount = (amount as f64 * common_state.exchange_rate_lsmantis_to_mantis) as u64;
         lst_stake_status.unstake_list.push(StakerState {
-            amount: amount,
+            amount: mantis_ls_amount,
             timestamp: timestamp_now,
         });
 
