@@ -310,11 +310,11 @@ pub mod restaking_v2 {
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
 
-
-        let total_stake = staker_state
-            .stake_list
-            .iter()
-            .fold(0, |acc, x| acc + x.amount);
+        //rewrite above code with loop and checked add 
+        let mut total_stake = 0u64;
+        for i in staker_state.stake_list.iter() {
+            total_stake = total_stake.checked_add(i.amount).ok_or(ErrorCodes::MathError)?;
+        }
         if total_stake < amount {
             return Err(error!(ErrorCodes::NotEnoughStakeToWithdraw));
         }
@@ -360,10 +360,10 @@ pub mod restaking_v2 {
         let common_state = &mut ctx.accounts.common_state;
         let staker_state = &mut ctx.accounts.stake_status;
 
-        let total_unstake = staker_state
-            .unstake_list
-            .iter()
-            .fold(0, |acc, x| acc + x.amount);
+        let mut total_unstake = 0u64;
+        for i in staker_state.stake_list.iter() {
+            total_unstake = total_unstake.checked_add(i.amount).ok_or(ErrorCodes::MathError)?;
+        }
 
         if total_unstake < amount {
             return Err(error!(ErrorCodes::NotEnoughUnstakeToRebond));
@@ -557,8 +557,11 @@ pub mod restaking_v2 {
                     .collect::<Vec<_>>()
                 }
             };
-            let unbond_on_this_epoch = staker_state.unstake_list.iter().filter(|x| to_epoch_index(x.timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration) <= stake_epoch_id).fold(0, |acc, x| acc + x.amount);
-            let my_stake_in_this_epoch = i.amount - unbond_on_this_epoch;
+            let mut unbond_on_this_epoch = 0u64;
+            for i in staker_state.unstake_list.iter().filter(|x| to_epoch_index(x.timestamp, common_state.epoch_0_start_timestamp, common_state.epoch_duration) <= stake_epoch_id){
+                unbond_on_this_epoch = unbond_on_this_epoch.checked_add(i.amount).ok_or(ErrorCodes::MathError)?;
+            }
+            let my_stake_in_this_epoch = i.amount.checked_sub(unbond_on_this_epoch).unwrap_or(0);
             for y in all_epoch_to_claim {
                 //todo recalculate rewards. double check. is it acurate calculation
                 
@@ -663,7 +666,7 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::EpochAlreadySubmitted));
         }
 
-        let reward_portion = epoch_rewards.checked_div(new_total_staked_amount_1 + new_total_staked_amount_2).ok_or(ErrorCodes::MathError)?;
+        let reward_portion = epoch_rewards.checked_div(new_total_staked_amount_1.checked_add(new_total_staked_amount_2)).ok_or(ErrorCodes::MathError)?;
         let reward_mode_1 = reward_portion.checked_mul(new_total_staked_amount_1).ok_or(ErrorCodes::MathError)?;
         let reward_mode_2 = reward_portion.checked_mul(new_total_staked_amount_2).ok_or(ErrorCodes::MathError)?;
 
