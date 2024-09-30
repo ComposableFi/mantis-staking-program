@@ -233,20 +233,6 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::NotEnoughReceiptTokensToWithdraw));
         }
 
-        // let transfer_ix = Transfer {
-        //     from: ctx.accounts.escrow_token_account.to_account_info(),
-        //     to: ctx.accounts.staker_token_account.to_account_info(),
-        //     authority: common_state.to_account_info(),
-        // };
-
-        // let cpi_ctx = CpiContext::new_with_signer(
-        //     ctx.accounts.token_program.to_account_info(),
-        //     transfer_ix,
-        //     seeds,
-        // );
-
-        // anchor_spl::token::transfer(cpi_ctx, amount)?;
-
         let timestamp_now = Clock::get()?.unix_timestamp;
         let mantis_ls_amount = (amount as f64 * common_state.exchange_rate_lsmantis_to_mantis) as u64;
         lst_stake_status.unstake_list.push(StakerState {
@@ -767,27 +753,6 @@ pub mod restaking_v2 {
         Ok(())
     }
 
-    /// Updates the token pause flag for specified token.
-    ///
-    /// Requires the admin to call this method.
-    pub fn update_token_pause_flag(
-        ctx: Context<UpdateStakingParams>,
-        mint: Pubkey,
-        paused: bool,
-    ) -> Result<()> {
-        msg!("Updating token pause flag for {} to {}", mint, paused);
-        let staking_params = &mut ctx.accounts.common_state;
-        let whitelisted_token = staking_params
-            .whitelisted_tokens
-            .iter_mut()
-            .find(|x| x.address == mint)
-            .ok_or_else(|| error!(ErrorCodes::InvalidTokenMint))?;
-
-        whitelisted_token.paused = paused;
-
-        Ok(())
-    }
-
     pub fn update_token_pause_flag_staking(
         ctx: Context<UpdateStakingParamsStaking>,
         paused: bool,
@@ -801,16 +766,6 @@ pub mod restaking_v2 {
     }
 }
 
-#[derive(Accounts)]
-pub struct Initialize<'info> {
-    #[account(mut)]
-    pub admin: Signer<'info>,
-
-    #[account(init, payer = admin, seeds = [COMMON_SEED], bump, space = 1024)]
-    pub common_state: Account<'info, CommonState>,
-
-    pub system_program: Program<'info, System>,
-}
 
 #[derive(Accounts)]
 pub struct InitializeStaking<'info> {
@@ -870,52 +825,6 @@ pub struct InitializeStakingMode2<'info> {
     pub token_program: Program<'info, Token>,
 }
 
-#[derive(Accounts)]
-pub struct Deposit<'info> {
-    pub staker: Signer<'info>,
-
-    #[account(mut)]
-    pub fee_payer: Signer<'info>,
-
-    #[account(mut, seeds = [COMMON_SEED], bump)]
-    pub common_state: Account<'info, CommonState>,
-
-    pub token_mint: Account<'info, Mint>,
-    #[account(mut, token::authority = staker, token::mint = token_mint)]
-    pub staker_token_account: Account<'info, TokenAccount>,
-
-    #[account(init_if_needed, payer = fee_payer, seeds = [ESCROW_SEED, &token_mint.key().to_bytes()], bump, token::mint = token_mint, token::authority = common_state)]
-    pub escrow_token_account: Account<'info, TokenAccount>,
-
-    #[account(init_if_needed, payer = fee_payer, seeds = [RECEIPT_SEED, &token_mint.key().to_bytes()], bump, mint::authority = common_state, mint::decimals = RECEIPT_TOKEN_DECIMALS)]
-    pub receipt_token_mint: Account<'info, Mint>,
-    #[account(init_if_needed, payer = fee_payer, associated_token::authority = staker, associated_token::mint = receipt_token_mint)]
-    pub staker_receipt_token_account: Account<'info, TokenAccount>,
-
-    pub token_program: Program<'info, Token>,
-    pub associated_token_program: Program<'info, AssociatedToken>,
-
-    pub system_program: Program<'info, System>,
-
-    #[account(mut, seeds = [solana_ibc::CHAIN_SEED], bump, seeds::program = guest_chain_program)]
-    /// CHECK:
-    pub chain: UncheckedAccount<'info>,
-
-    #[account(mut, seeds = [solana_ibc::TRIE_SEED], bump, seeds::program = guest_chain_program)]
-    /// CHECK:
-    pub trie: UncheckedAccount<'info>,
-
-    pub guest_chain_program: Program<'info, SolanaIbc>,
-
-    /// The Instructions sysvar.
-    ///
-    /// CHECK: The account is passed on during CPI and destination contract
-    /// performs the validation so this is safe even if we don’t check the
-    /// address.  Nonetheless, the account is checked at each use.
-    #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
-    /// CHECK:
-    pub instruction: UncheckedAccount<'info>,
-}
 
 #[derive(Accounts)]
 pub struct DepositStakingMode2<'info> {
@@ -958,24 +867,6 @@ pub struct DepositStakingMode2<'info> {
     pub associated_token_program: Program<'info, AssociatedToken>,
 
     pub system_program: Program<'info, System>,
-    // #[account(mut, seeds = [solana_ibc::CHAIN_SEED], bump, seeds::program = guest_chain_program)]
-    // /// CHECK:
-    // pub chain: UncheckedAccount<'info>,
-
-    // #[account(mut, seeds = [solana_ibc::TRIE_SEED], bump, seeds::program = guest_chain_program)]
-    // /// CHECK:
-    // pub trie: UncheckedAccount<'info>,
-
-    // pub guest_chain_program: Program<'info, SolanaIbc>,
-
-    // /// The Instructions sysvar.
-    // ///
-    // /// CHECK: The account is passed on during CPI and destination contract
-    // /// performs the validation so this is safe even if we don’t check the
-    // /// address.  Nonetheless, the account is checked at each use.
-    // #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
-    // /// CHECK:
-    // pub instruction: UncheckedAccount<'info>,
 }
 
 #[derive(Accounts)]
@@ -1021,67 +912,6 @@ pub struct DepositStakingMode1<'info> {
     pub associated_token_program: Program<'info, AssociatedToken>,
 
     pub system_program: Program<'info, System>,
-    // #[account(mut, seeds = [solana_ibc::CHAIN_SEED], bump, seeds::program = guest_chain_program)]
-    // /// CHECK:
-    // pub chain: UncheckedAccount<'info>,
-
-    // #[account(mut, seeds = [solana_ibc::TRIE_SEED], bump, seeds::program = guest_chain_program)]
-    // /// CHECK:
-    // pub trie: UncheckedAccount<'info>,
-
-    // pub guest_chain_program: Program<'info, SolanaIbc>,
-
-    // /// The Instructions sysvar.
-    // ///
-    // /// CHECK: The account is passed on during CPI and destination contract
-    // /// performs the validation so this is safe even if we don’t check the
-    // /// address.  Nonetheless, the account is checked at each use.
-    // #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
-    // /// CHECK:
-    // pub instruction: UncheckedAccount<'info>,
-}
-
-#[derive(Accounts)]
-pub struct Withdraw<'info> {
-    #[account(mut)]
-    pub staker: Signer<'info>,
-
-    #[account(mut, seeds = [COMMON_SEED], bump)]
-    pub common_state: Account<'info, CommonState>,
-
-    pub token_mint: Account<'info, Mint>,
-    #[account(mut, token::authority = staker, token::mint = token_mint)]
-    pub staker_token_account: Account<'info, TokenAccount>,
-
-    #[account(mut, seeds = [ESCROW_SEED, &token_mint.key().to_bytes()], bump, token::mint = token_mint, token::authority = common_state)]
-    pub escrow_token_account: Account<'info, TokenAccount>,
-
-    #[account(mut, seeds = [RECEIPT_SEED, &token_mint.key().to_bytes()], bump, mint::authority = common_state, mint::decimals = RECEIPT_TOKEN_DECIMALS)]
-    pub receipt_token_mint: Account<'info, Mint>,
-    #[account(mut, token::authority = staker, token::mint = receipt_token_mint)]
-    pub staker_receipt_token_account: Account<'info, TokenAccount>,
-
-    pub token_program: Program<'info, Token>,
-
-    pub system_program: Program<'info, System>,
-
-    #[account(mut, seeds = [solana_ibc::CHAIN_SEED], bump, seeds::program = guest_chain_program)]
-    /// CHECK:
-    pub chain: UncheckedAccount<'info>,
-
-    #[account(mut, seeds = [solana_ibc::TRIE_SEED], bump, seeds::program = guest_chain_program)]
-    /// CHECK:
-    pub trie: UncheckedAccount<'info>,
-
-    pub guest_chain_program: Program<'info, SolanaIbc>,
-
-    /// The Instructions sysvar.
-    ///
-    /// CHECK: The account is passed on during CPI and destination contract
-    /// performs the validation so this is safe even if we don’t check the
-    /// address.  Nonetheless, the account is checked at each use.
-    #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
-    pub instruction: UncheckedAccount<'info>,
 }
 
 #[derive(Accounts)]
@@ -1108,9 +938,6 @@ pub struct WithdrawStaking<'info> {
     #[account(mut, token::authority = staker, token::mint = token_mint)]
     pub staker_token_account: Account<'info, TokenAccount>,
 
-    // #[account(mut, seeds = [ESCROW_SEED, &token_mint.key().to_bytes()], bump, token::mint = token_mint, token::authority = common_state)]
-    // pub escrow_token_account: Account<'info, TokenAccount>,
-
     #[account(mut, seeds = [RECEIPT_SEED, &token_mint.key().to_bytes()], bump, mint::authority = common_state, mint::decimals = RECEIPT_TOKEN_DECIMALS)]
     pub receipt_token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = receipt_token_mint)]
@@ -1119,23 +946,6 @@ pub struct WithdrawStaking<'info> {
     pub token_program: Program<'info, Token>,
 
     pub system_program: Program<'info, System>,
-
-    // #[account(mut, seeds = [solana_ibc::CHAIN_SEED], bump, seeds::program = guest_chain_program)]
-    // /// CHECK:
-    // pub chain: UncheckedAccount<'info>,
-
-    // #[account(mut, seeds = [solana_ibc::TRIE_SEED], bump, seeds::program = guest_chain_program)]
-    // /// CHECK:
-    // pub trie: UncheckedAccount<'info>,
-
-    // pub guest_chain_program: Program<'info, SolanaIbc>,
-    /// The Instructions sysvar.
-    ///
-    /// CHECK: The account is passed on during CPI and destination contract
-    /// performs the validation so this is safe even if we don’t check the
-    /// address.  Nonetheless, the account is checked at each use.
-    #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
-    pub instruction: UncheckedAccount<'info>,
 }
 
 
@@ -1174,23 +984,6 @@ pub struct WithdrawUnbondedStaking<'info> {
     pub token_program: Program<'info, Token>,
 
     pub system_program: Program<'info, System>,
-
-    // #[account(mut, seeds = [solana_ibc::CHAIN_SEED], bump, seeds::program = guest_chain_program)]
-    // /// CHECK:
-    // pub chain: UncheckedAccount<'info>,
-
-    // #[account(mut, seeds = [solana_ibc::TRIE_SEED], bump, seeds::program = guest_chain_program)]
-    // /// CHECK:
-    // pub trie: UncheckedAccount<'info>,
-
-    // pub guest_chain_program: Program<'info, SolanaIbc>,
-    /// The Instructions sysvar.
-    ///
-    /// CHECK: The account is passed on during CPI and destination contract
-    /// performs the validation so this is safe even if we don’t check the
-    /// address.  Nonetheless, the account is checked at each use.
-    #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
-    pub instruction: UncheckedAccount<'info>,
 }
 
 #[derive(Accounts)]
@@ -1217,33 +1010,9 @@ pub struct WithdrawStakingMode1<'info> {
     #[account(mut, token::authority = staker, token::mint = token_mint)]
     pub staker_token_account: Account<'info, TokenAccount>,
 
-    // #[account(mut, seeds = [ESCROW_SEED, &token_mint.key().to_bytes()], bump, token::mint = token_mint, token::authority = common_state)]
-    // pub escrow_token_account: Account<'info, TokenAccount>,
-
-    // #[account(mut, seeds = [RECEIPT_SEED, &token_mint.key().to_bytes()], bump, mint::authority = common_state, mint::decimals = RECEIPT_TOKEN_DECIMALS)]
-    // pub receipt_token_mint: Account<'info, Mint>,
-    // #[account(mut, token::authority = staker, token::mint = receipt_token_mint)]
-    // pub staker_receipt_token_account: Account<'info, TokenAccount>,
     pub token_program: Program<'info, Token>,
 
     pub system_program: Program<'info, System>,
-
-    // #[account(mut, seeds = [solana_ibc::CHAIN_SEED], bump, seeds::program = guest_chain_program)]
-    // /// CHECK:
-    // pub chain: UncheckedAccount<'info>,
-
-    // #[account(mut, seeds = [solana_ibc::TRIE_SEED], bump, seeds::program = guest_chain_program)]
-    // /// CHECK:
-    // pub trie: UncheckedAccount<'info>,
-
-    // pub guest_chain_program: Program<'info, SolanaIbc>,
-    /// The Instructions sysvar.
-    ///
-    /// CHECK: The account is passed on during CPI and destination contract
-    /// performs the validation so this is safe even if we don’t check the
-    /// address.  Nonetheless, the account is checked at each use.
-    #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
-    pub instruction: UncheckedAccount<'info>,
 }
 
 #[derive(Accounts)]
@@ -1266,33 +1035,9 @@ pub struct RebondStakingMode1<'info> {
     )]
     pub stake_status: Account<'info, StakeState>,
 
-    // #[account(mut, seeds = [ESCROW_SEED, &token_mint.key().to_bytes()], bump, token::mint = token_mint, token::authority = common_state)]
-    // pub escrow_token_account: Account<'info, TokenAccount>,
-
-    // #[account(mut, seeds = [RECEIPT_SEED, &token_mint.key().to_bytes()], bump, mint::authority = common_state, mint::decimals = RECEIPT_TOKEN_DECIMALS)]
-    // pub receipt_token_mint: Account<'info, Mint>,
-    // #[account(mut, token::authority = staker, token::mint = receipt_token_mint)]
-    // pub staker_receipt_token_account: Account<'info, TokenAccount>,
     pub token_program: Program<'info, Token>,
 
     pub system_program: Program<'info, System>,
-
-    // #[account(mut, seeds = [solana_ibc::CHAIN_SEED], bump, seeds::program = guest_chain_program)]
-    // /// CHECK:
-    // pub chain: UncheckedAccount<'info>,
-
-    // #[account(mut, seeds = [solana_ibc::TRIE_SEED], bump, seeds::program = guest_chain_program)]
-    // /// CHECK:
-    // pub trie: UncheckedAccount<'info>,
-
-    // pub guest_chain_program: Program<'info, SolanaIbc>,
-    /// The Instructions sysvar.
-    ///
-    /// CHECK: The account is passed on during CPI and destination contract
-    /// performs the validation so this is safe even if we don’t check the
-    /// address.  Nonetheless, the account is checked at each use.
-    #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
-    pub instruction: UncheckedAccount<'info>,
 }
 
 #[derive(Accounts)]
@@ -1322,30 +1067,9 @@ pub struct WithdrawUnbondStakingMode1<'info> {
     #[account(mut, seeds = [ESCROW_SEED, &token_mint.key().to_bytes()], bump, token::mint = token_mint, token::authority = common_state)]
     pub escrow_token_account: Account<'info, TokenAccount>,
 
-    // #[account(mut, seeds = [RECEIPT_SEED, &token_mint.key().to_bytes()], bump, mint::authority = common_state, mint::decimals = RECEIPT_TOKEN_DECIMALS)]
-    // pub receipt_token_mint: Account<'info, Mint>,
-    // #[account(mut, token::authority = staker, token::mint = receipt_token_mint)]
-    // pub staker_receipt_token_account: Account<'info, TokenAccount>,
     pub token_program: Program<'info, Token>,
 
     pub system_program: Program<'info, System>,
-
-    // #[account(mut, seeds = [solana_ibc::CHAIN_SEED], bump, seeds::program = guest_chain_program)]
-    // /// CHECK:
-    // pub chain: UncheckedAccount<'info>,
-
-    // #[account(mut, seeds = [solana_ibc::TRIE_SEED], bump, seeds::program = guest_chain_program)]
-    // /// CHECK:
-    // pub trie: UncheckedAccount<'info>,
-
-    // pub guest_chain_program: Program<'info, SolanaIbc>,
-    /// The Instructions sysvar.
-    ///
-    /// CHECK: The account is passed on during CPI and destination contract
-    /// performs the validation so this is safe even if we don’t check the
-    /// address.  Nonetheless, the account is checked at each use.
-    #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
-    pub instruction: UncheckedAccount<'info>,
 }
 
 #[derive(Accounts)]
@@ -1374,31 +1098,10 @@ pub struct ClaimRewardMode1<'info> {
 
     #[account(mut, seeds = [REWARD_SEED, &token_mint.key().to_bytes()], bump, token::mint = token_mint, token::authority = common_state)]
     pub reward_token_account: Account<'info, TokenAccount>,
-
-    // #[account(mut, seeds = [RECEIPT_SEED, &token_mint.key().to_bytes()], bump, mint::authority = common_state, mint::decimals = RECEIPT_TOKEN_DECIMALS)]
-    // pub receipt_token_mint: Account<'info, Mint>,
-    // #[account(mut, token::authority = staker, token::mint = receipt_token_mint)]
-    // pub staker_receipt_token_account: Account<'info, TokenAccount>,
+   
     pub token_program: Program<'info, Token>,
 
     pub system_program: Program<'info, System>,
-
-    // #[account(mut, seeds = [solana_ibc::CHAIN_SEED], bump, seeds::program = guest_chain_program)]
-    // /// CHECK:
-    // pub chain: UncheckedAccount<'info>,
-
-    // #[account(mut, seeds = [solana_ibc::TRIE_SEED], bump, seeds::program = guest_chain_program)]
-    // /// CHECK:
-    // pub trie: UncheckedAccount<'info>,
-
-    // pub guest_chain_program: Program<'info, SolanaIbc>,
-    /// The Instructions sysvar.
-    ///
-    /// CHECK: The account is passed on during CPI and destination contract
-    /// performs the validation so this is safe even if we don’t check the
-    /// address.  Nonetheless, the account is checked at each use.
-    #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
-    pub instruction: UncheckedAccount<'info>,
 }
 
 #[derive(Accounts)]
@@ -1423,39 +1126,6 @@ pub struct SubmitEpochRewards<'info> {
     system_program: Program<'info, System>,
 }
 
-#[derive(Accounts)]
-pub struct UpdateTokenPrice<'info> {
-    #[account(mut)]
-    pub signer: Signer<'info>,
-
-    #[account(mut, seeds = [COMMON_SEED], bump)]
-    pub common_state: Account<'info, CommonState>,
-
-    pub token_mint: Account<'info, Mint>,
-
-    pub token_price_feed: Account<'info, PriceUpdateV2>,
-    pub sol_price_feed: Account<'info, PriceUpdateV2>,
-
-    pub system_program: Program<'info, System>,
-
-    #[account(mut, seeds = [solana_ibc::CHAIN_SEED], bump, seeds::program = guest_chain_program)]
-    /// CHECK:
-    pub chain: UncheckedAccount<'info>,
-
-    #[account(mut, seeds = [solana_ibc::TRIE_SEED], bump, seeds::program = guest_chain_program)]
-    /// CHECK:
-    pub trie: UncheckedAccount<'info>,
-
-    pub guest_chain_program: Program<'info, SolanaIbc>,
-
-    /// The Instructions sysvar.
-    ///
-    /// CHECK: The account is passed on during CPI and destination contract
-    /// performs the validation so this is safe even if we don’t check the
-    /// address.  Nonetheless, the account is checked at each use.
-    #[account(address = anchor_lang::solana_program::sysvar::instructions::ID)]
-    pub instruction: UncheckedAccount<'info>,
-}
 
 #[derive(Accounts)]
 pub struct UpdateStakingParams<'info> {
@@ -1463,7 +1133,7 @@ pub struct UpdateStakingParams<'info> {
     pub admin: Signer<'info>,
 
     #[account(mut, seeds = [COMMON_SEED], bump, has_one = admin)]
-    pub common_state: Account<'info, CommonState>,
+    pub common_state: Account<'info, CommonStateStakingMode1>,
 }
 
 #[derive(Accounts)]
@@ -1481,65 +1151,9 @@ pub struct UpdateAdmin<'info> {
     pub new_admin: Signer<'info>,
 
     #[account(mut, seeds = [COMMON_SEED], bump)]
-    pub common_state: Account<'info, CommonState>,
+    pub common_state: Account<'info, CommonStateStakingMode1>,
 }
 
-#[derive(AnchorSerialize, AnchorDeserialize, Debug, Clone)]
-pub struct NewTokenPayload {
-    pub address: Pubkey,
-    pub oracle_address: Option<String>,
-    pub max_update_time_in_sec: u64,
-}
-
-/// Struct which stores the token address and price information. The price
-/// is updated based on the frequency. It also stores the amount which has been
-/// delegated to the validators which is then recalculated with the new price and
-/// updated.
-///
-/// If the price of the token increased by 10%, then the delegations
-/// would be increased by 10% and then `update_stake` method would be called.
-#[derive(AnchorDeserialize, AnchorSerialize, Debug, Clone)]
-pub struct StakeToken {
-    pub address: Pubkey, // 32
-    pub oracle_address: Option<String>,
-    /// Latest price of token wrt to lamports fetched from the oracle.
-    ///
-    /// The value is always `latest_price * 10^9` so whenever we need the original price,
-    /// we need to divide by 10^9
-    pub latest_price: u64, // 8
-    /// Time at which the price was updated. Used to check if the price is stale.
-    pub last_updated_in_sec: u64, // 8
-    /// If the price is not updated after the `max_update_time` below,
-    /// the above price should be considered invalid.
-    pub max_update_time_in_sec: u64, // 8
-    /// mapping of the validator index with their stake in the above token
-    pub delegations: Vec<u128>, // n * 16
-    /// If the token is paused, it cannot be deposited
-    pub paused: bool,
-}
-
-impl From<NewTokenPayload> for StakeToken {
-    fn from(payload: NewTokenPayload) -> Self {
-        StakeToken {
-            address: payload.address,
-            oracle_address: payload.oracle_address.clone(),
-            latest_price: 0,
-            last_updated_in_sec: 0,
-            max_update_time_in_sec: payload.max_update_time_in_sec,
-            delegations: vec![],
-            paused: false,
-        }
-    }
-}
-
-#[account]
-#[derive(Debug)]
-pub struct CommonState {
-    pub admin: Pubkey,
-    pub whitelisted_tokens: Vec<StakeToken>,
-    pub validators: Vec<Pubkey>,
-    pub new_admin_proposal: Option<Pubkey>,
-}
 
 #[account]
 #[derive(Debug)]
@@ -1594,8 +1208,6 @@ pub struct CommonStateStakingMode1 {
 
     //we store how many tokens leave the staking in specific era
     pub sub_amount_from_next_era_mode_2: HashMap<u64, u64>, //will be reset in submit epoch rewards by admin
-
-    
 
     pub whitelisted_token: Pubkey,
     /// Bump seed.
