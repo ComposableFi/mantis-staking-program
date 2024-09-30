@@ -37,31 +37,13 @@ pub mod restaking_v2 {
 
     use super::*;
 
-    pub fn initialize_staking(
-        ctx: Context<InitializeStakingMode2>,
-        // whitelisted_token: Pubkey,
-        paused: bool,
-        // unstaking_period: u64,
-    ) -> Result<()> {
-        msg!("Initializng Restaking program");
-
-        let common_state = &mut ctx.accounts.common_state;
-
-        // common_state.admin = ctx.accounts.admin.key();
-        // common_state.bump = *ctx.bumps.get("common_state").unwrap(); ??
-        // common_state.whitelisted_token = whitelisted_token;
-        // common_state.mint = ctx.accounts.mint.key();
-        common_state.paused_mode_2 = paused;
-        // common_state.unstaking_period = unstaking_period;
-
-        Ok(())
-    }
-
     pub fn initialize_staking_mode_1(
         ctx: Context<InitializeStakingMode1>,
         whitelisted_token: Pubkey,
         paused: bool,
         unstaking_period: u64,
+        epoch_0_start_timestamp: i64,
+        epoch_duration: u64,
     ) -> Result<()> {
         msg!("Initializng Restaking program");
 
@@ -75,6 +57,8 @@ pub mod restaking_v2 {
         common_state.paused_mode_2 = true;
         common_state.exchange_rate_lsmantis_to_mantis = 1f64;
         common_state.unstaking_period = unstaking_period;
+        common_state.epoch_0_start_timestamp = epoch_0_start_timestamp;
+        common_state.epoch_duration = epoch_duration;
 
         Ok(())
     }
@@ -755,12 +739,14 @@ pub mod restaking_v2 {
 
     pub fn update_token_pause_flag_staking(
         ctx: Context<UpdateStakingParamsStaking>,
-        paused: bool,
+        paused_mode_1: bool,
+        paused_mode_2: bool,
     ) -> Result<()> {
         msg!("Updating token pause flag to {}", paused);
         let staking_params = &mut ctx.accounts.common_state;
        
         staking_params.paused_mode_1 = paused;
+        staking_params.paused_mode_2 = paused;
 
         Ok(())
     }
