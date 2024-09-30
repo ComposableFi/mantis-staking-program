@@ -682,10 +682,10 @@ pub mod restaking_v2 {
 
         if total_ls_supply == 0 {
             msg!("Total LS supply is 0. Cannot calculate exchange rate. Reset exchange rate to 1");
-            common_state.exchange_rate_lsmantis_to_mantis = new_exchange_rate;
+            common_state.exchange_rate_lsmantis_to_mantis = 1f64;
             return Ok(());
         }
-        let new_exchange_rate = (common_state.total_staked_amount_mode_2 + common_state.total_staked_amount_mode_1) / total_ls_supply;
+        let new_exchange_rate = (common_state.total_staked_amount_mode_2 + common_state.total_staked_amount_mode_1) as f64 / total_ls_supply as f64;
         if new_exchange_rate > common_state.exchange_rate_lsmantis_to_mantis {
             common_state.exchange_rate_lsmantis_to_mantis = new_exchange_rate;
         }
@@ -1575,7 +1575,7 @@ pub struct CommonStateStakingMode1 {
     //need to know to find exchange rate lsMantis to Mantis as (total_staked_mantis + total_rewards_for_mode_2) / total_supply_lsmantis
     pub total_rewards_for_mode_2: u64,
 
-    pub exchange_rate_lsmantis_to_mantis: u64,
+    pub exchange_rate_lsmantis_to_mantis: f64,
 
     //we store how many extra tokens join the staking in specific era
     pub add_amount_to_next_era_mode_1: HashMap<u64, u64>, //will be reset in submit epoch rewards by admin
