@@ -820,7 +820,11 @@ pub mod restaking_v2 {
         }
 
         let reward_portion = epoch_rewards
-            .checked_div(new_total_staked_amount_1.checked_add(new_total_staked_amount_2))
+            .checked_div(
+                new_total_staked_amount_1
+                    .checked_add(new_total_staked_amount_2)
+                    .ok_or(ErrorCodes::MathError)?,
+            )
             .ok_or(ErrorCodes::MathError)?;
         let reward_mode_1 = reward_portion
             .checked_mul(new_total_staked_amount_1)
