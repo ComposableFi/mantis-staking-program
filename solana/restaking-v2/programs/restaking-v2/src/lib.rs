@@ -626,13 +626,13 @@ pub mod restaking_v2 {
             .iter()
             .any(|x| x.epoch_number == current_epoch_id - 1);
         if !has_prev_epoch_in_list {
-            return Err(error!(ErrorCodes::EpochAccountDoesNotSubmitted));
+            return Err(error!(ErrorCodes::EpochAccountDoesSubmitted));
         }
         let last_claim_epoch_in_list = epoch_list
             .iter()
             .find(|x| x.epoch_number == last_claim_epoch_id.unwrap_or(0));
         if last_claim_epoch_in_list.is_none() {
-            return Err(error!(ErrorCodes::EpochAccountDoesNotSubmitted));
+            return Err(error!(ErrorCodes::EpochAccountDoesSubmitted));
         }
 
         let mut total_reward_claim: u64 = 0;
@@ -1520,8 +1520,8 @@ pub enum ErrorCodes {
     #[msg("Not enough stake to rebond")]
     NotEnoughUnstakeToRebond,
 
-    #[msg("Epoch account does not submitted")]
-    EpochAccountDoesNotSubmitted,
+    #[msg("Epoch account not submitted")]
+    EpochAccountDoesSubmitted,
 
     #[msg("Account validation failed for epoch account")]
     AccountValidationFailedForEpochsAccount,
