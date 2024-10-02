@@ -17,6 +17,9 @@ pub const RECEIPT_SEED: &[u8] = b"receipt";
 
 pub const LST_STAKE_SEED: &[u8] = b"lststake";
 
+pub const STAKE_STATUS: &[u8] = b"stakestatus";
+
+
 pub const RECEIPT_TOKEN_DECIMALS: u8 = 9;
 pub const SOL_DECIMALS: u8 = 9;
 pub const EPOCH_INDEX_CAPACITY: u8 = 200;
@@ -619,10 +622,10 @@ pub mod restaking_v2 {
         }
 
         //find is the any epoch that equal to current epoch id and last claim epoch id
-        let prev_epoch_in_list = epoch_list
+        let has_prev_epoch_in_list = epoch_list
             .iter()
-            .find(|x| x.epoch_number == current_epoch_id - 1);
-        if prev_epoch_in_list.is_none() {
+            .any(|x| x.epoch_number == current_epoch_id - 1);
+        if !has_prev_epoch_in_list {
             return Err(error!(ErrorCodes::EpochAccountDoesNotSubmitted));
         }
         let last_claim_epoch_in_list = epoch_list
@@ -1071,7 +1074,7 @@ pub struct DepositStakingMode1<'info> {
     #[account(
         init_if_needed,
         seeds = [
-            b"StakeStatus".as_ref(),
+            STAKE_STATUS.as_ref(),
             staker.key().to_bytes().as_ref(),
             common_state.key().to_bytes().as_ref()
         ],
@@ -1184,7 +1187,7 @@ pub struct WithdrawStakingMode1<'info> {
     #[account(
         mut,
         seeds = [
-            b"StakeStatus".as_ref(),
+            STAKE_STATUS.as_ref(),
             staker.key().to_bytes().as_ref(),
             common_state.key().to_bytes().as_ref()
         ],
@@ -1213,7 +1216,7 @@ pub struct RebondStakingMode1<'info> {
     #[account(
         mut,
         seeds = [
-            b"StakeStatus".as_ref(),
+            STAKE_STATUS.as_ref(),
             staker.key().to_bytes().as_ref(),
             common_state.key().to_bytes().as_ref()
         ],
@@ -1238,7 +1241,7 @@ pub struct WithdrawUnbondStakingMode1<'info> {
     #[account(
         mut,
         seeds = [
-            b"StakeStatus".as_ref(),
+            STAKE_STATUS.as_ref(),
             staker.key().to_bytes().as_ref(),
             common_state.key().to_bytes().as_ref()
         ],
@@ -1270,7 +1273,7 @@ pub struct ClaimRewardMode1<'info> {
     #[account(
         mut,
         seeds = [
-            b"StakeStatus".as_ref(),
+            STAKE_STATUS.as_ref(),
             staker.key().to_bytes().as_ref(),
             common_state.key().to_bytes().as_ref()
         ],
