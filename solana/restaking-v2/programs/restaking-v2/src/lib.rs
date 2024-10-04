@@ -47,7 +47,7 @@ pub mod restaking_v2 {
         whitelisted_token: Pubkey,
         paused: bool,
         unstaking_period: u64,
-        epoch_0_start_timestamp: i64,
+        epoch_0_start_timestamp_sec: i64,
         epoch_duration: u64,
     ) -> Result<()> {
         msg!("Initializng Restaking program");
@@ -63,7 +63,7 @@ pub mod restaking_v2 {
         common_state.exchange_rate_lsmantis_to_mantis = 1f64;
         common_state.next_epoch_rate_lsmantis_to_mantis = 1f64;
         common_state.unstaking_period = unstaking_period;
-        common_state.epoch_0_start_timestamp = epoch_0_start_timestamp;
+        common_state.epoch_0_start_timestamp = epoch_0_start_timestamp_sec;
         common_state.epoch_duration = epoch_duration;
 
         Ok(())
@@ -1472,8 +1472,8 @@ impl StakeState {
     pub const LEN: usize = 8 + std::mem::size_of::<StakeState>();
 }
 
-pub fn to_epoch_index(timestamp: i64, epoch_0_start_timestamp: i64, epoch_duration: u64) -> u64 {
-    ((timestamp - epoch_0_start_timestamp) / epoch_duration as i64) as u64
+pub fn to_epoch_index(timestamp_sec: i64, epoch_0_start_timestamp_sec: i64, epoch_duration_sec: u64) -> u64 {
+    ((timestamp_sec - epoch_0_start_timestamp_sec) / epoch_duration_sec as i64) as u64
 }
 
 #[error_code]
