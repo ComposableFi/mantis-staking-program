@@ -126,7 +126,6 @@ pub mod merkle_distributor {
 
     pub fn update_stake(
         ctx: Context<SetStake>,
-        _staker: Pubkey,
         amount: u64,
         // is_unstaked: bool,
     ) -> Result<()> {
@@ -147,26 +146,24 @@ pub mod merkle_distributor {
 }
 
 #[derive(Accounts)]
-#[instruction(staker: Pubkey)]
 pub struct SetStake<'info> {
-    //program
+    #[account(mut)]
     sender: Signer<'info>,
 
-    /// The [MerkleDistributor].
     #[account(mut)]
-    pub distributor: Account<'info, MerkleDistributor>,
+    distributor: Account<'info, MerkleDistributor>,
 
     /// Claim Status PDA
     #[account(
         mut,
         seeds = [
             b"ClaimStatus".as_ref(),
-            staker.key().to_bytes().as_ref(),
+            sender.key().to_bytes().as_ref(),
             distributor.key().to_bytes().as_ref()
         ],
         bump,
     )]
-    pub claim_status: Account<'info, ClaimStatus>,
+    claim_status: Account<'info, ClaimStatus>,
 
     system_program: Program<'info, System>,
 

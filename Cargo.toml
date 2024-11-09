@@ -101,6 +101,7 @@ restaking = { path = "solana/restaking/programs/restaking" }
 sealable-trie = { path = "common/sealable-trie" }
 solana-allocator = { path = "solana/allocator" }
 solana-ibc = { path = "solana/solana-ibc/programs/solana-ibc" }
+merkle-distributor = { path = "solana/merkle-distributor" }
 solana-signature-verifier = { path = "solana/signature-verifier" }
 solana-trie = { path = "solana/trie" }
 solana-write-account = { path = "solana/write-account" }

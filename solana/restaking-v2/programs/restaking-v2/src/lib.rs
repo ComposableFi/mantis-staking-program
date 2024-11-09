@@ -3,9 +3,9 @@ use std::collections::HashMap;
 use anchor_lang::prelude::*;
 use anchor_spl::associated_token::AssociatedToken;
 use anchor_spl::token::{Mint, Token, TokenAccount};
-use anchor_spl::token_2022::spl_token_2022::solana_zk_token_sdk::encryption::pedersen::H;
-use pyth_solana_receiver_sdk::price_update::PriceUpdateV2;
-use solana_ibc::program::SolanaIbc;
+use merkle_distributor::cpi::accounts::SetStake;
+use merkle_distributor::program::MerkleDistributor;
+
 
 declare_id!("H69iS4rPnrRAMciLJcpEY3tRtFro7Mo7a2YAU8Q1busv");
 
@@ -214,6 +214,89 @@ pub mod restaking_v2 {
         stake_state.stake_list.push(staker_state);
 
         Ok(())
+    }
+
+    /// Deposit tokens in the escrow and update the staker PDA with the new entry (amount, timestamp).
+    /// Also updates hashmap of common state PDA that next epoch will have extra stake. will be applied in the admin instruction 'submit_epoch_rewards_by_admin_both_mode'
+    /// Fails if
+    /// - token to be staked is not whitelisted
+    /// - staker does not have enough tokens
+    pub fn deposit_and_stake_and_vest_mode_1<'a, 'info>(ctx: Context<'a, 'a, 'a, 'info, DepositStakingMode1WithVest<'info>>, amount: u64) -> Result<()> {
+        let common_state = &mut ctx.accounts.common_state;
+        let stake_state = &mut ctx.accounts.stake_status;
+
+        
+        // let staker = ctx.accounts.staker.to_account_info();
+        let stake_token_mint = &ctx.accounts.token_mint.key();
+
+        
+
+        if common_state.whitelisted_token != *stake_token_mint {
+            return Err(error!(ErrorCodes::InvalidTokenMint));
+        }
+
+        if stake_state.stake_list.len() > 9 {
+            return Err(error!(ErrorCodes::StakeListFull));
+        }
+
+        if common_state.paused_mode_1 {
+            return Err(error!(ErrorCodes::TokenDepositIsPaused));
+        }
+
+        if ctx.accounts.staker_token_account.amount < amount {
+            return Err(error!(ErrorCodes::NotEnoughTokensToStake));
+        }
+
+        let bump = ctx.bumps.common_state;
+        let seeds = [COMMON_SEED, core::slice::from_ref(&bump)];
+        let seeds = seeds.as_ref();
+        let seeds = core::slice::from_ref(&seeds);
+
+        let transfer_ix = Transfer {
+            from: ctx.accounts.staker_token_account.to_account_info(),
+            to: ctx.accounts.escrow_token_account.to_account_info(),
+            authority: ctx.accounts.staker.to_account_info(),
+        };
+
+        let cpi_ctx = CpiContext::new(ctx.accounts.token_program.to_account_info(), transfer_ix);
+
+        anchor_spl::token::transfer(cpi_ctx, amount)?;
+
+        let current_epoch_id = to_epoch_index(
+            Clock::get()?.unix_timestamp,
+            common_state.epoch_0_start_timestamp,
+            common_state.epoch_duration,
+        );
+        let extra_stake_in_next_era = common_state
+            .add_amount_to_next_era_mode_1
+            .entry(
+                current_epoch_id
+                    .checked_add(1)
+                    .ok_or(ErrorCodes::MathError)?,
+            )
+            .or_insert(0);
+        *extra_stake_in_next_era = extra_stake_in_next_era
+            .checked_add(amount)
+            .ok_or(ErrorCodes::MathError)?;
+        
+        
+        stake_state.staker = ctx.accounts.staker.key.clone();
+        let staker_state = StakerState {
+            timestamp: Clock::get()?.unix_timestamp,
+            amount: amount,
+        };
+        stake_state.stake_list.push(staker_state);
+        
+        let cpi_accounts = SetStake {
+            sender: ctx.accounts.staker.to_account_info(),
+            distributor: ctx.remaining_accounts[0].clone(),
+            claim_status: ctx.remaining_accounts[1].clone(),
+            system_program: ctx.accounts.system_program.to_account_info(),
+            instruction: ctx.accounts.instruction.to_account_info(),
+        };
+        let cpi_program = ctx.remaining_accounts[2].clone();
+        let cpi_ctx = CpiContext::new(cpi_program, cpi_accounts);
+        merkle_distributor::cpi::update_stake(cpi_ctx, amount)
     }
 
     /// Leave tokens in the escrow and burn receipt tokens while updating the the staker PDA with the new unbond entry (amount, timestamp).
@@ -1100,6 +1183,61 @@ pub struct DepositStakingMode1<'info> {
     */
     pub token_program: Program<'info, Token>,
     pub associated_token_program: Program<'info, AssociatedToken>,
+
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
+pub struct DepositStakingMode1WithVest<'info> {
+    #[account(mut)]
+    pub staker: Signer<'info>,
+
+    #[account(mut)]
+    pub fee_payer: Signer<'info>,
+
+    #[account(mut, seeds = [COMMON_SEED], bump)]
+    pub common_state: Account<'info, CommonStateStakingMode1>,
+
+    /// Stake status PDA
+    #[account(
+        init_if_needed,
+        seeds = [
+            STAKE_STATUS.as_ref(),
+            staker.key().to_bytes().as_ref(),
+            common_state.key().to_bytes().as_ref()
+        ],
+        bump,
+        space = StakeState::LEN,
+        payer = staker
+    )]
+    pub stake_status: Account<'info, StakeState>,
+
+    pub token_mint: Account<'info, Mint>,
+    #[account(mut, token::authority = staker, token::mint = token_mint)]
+    pub staker_token_account: Account<'info, TokenAccount>,
+
+    #[account(init_if_needed, payer = fee_payer, seeds = [ESCROW_SEED, &token_mint.key().to_bytes()], bump, token::mint = token_mint, token::authority = common_state)]
+    pub escrow_token_account: Account<'info, TokenAccount>,
+
+    /*
+    no need this for mode 1 when there is no lsMantis token back when user stake
+    #[account(init_if_needed, payer = fee_payer, seeds = [RECEIPT_SEED, &token_mint.key().to_bytes()], bump, mint::authority = common_state, mint::decimals = RECEIPT_TOKEN_DECIMALS)]
+    pub receipt_token_mint: Account<'info, Mint>,
+    #[account(init_if_needed, payer = fee_payer, associated_token::authority = staker, associated_token::mint = receipt_token_mint)]
+    pub staker_receipt_token_account: Account<'info, TokenAccount>,
+    */
+    pub token_program: Program<'info, Token>,
+    pub associated_token_program: Program<'info, AssociatedToken>,
+
+    
+
+    /// The Instructions sysvar.
+    ///
+    /// CHECK: The account is passed on during CPI and destination contract
+    /// performs the validation so this is safe even if we don’t check the
+    /// address.  Nonetheless, the account is checked at each use.
+    #[account(address = solana_program::sysvar::instructions::ID)]
+    pub instruction: UncheckedAccount<'info>,
 
     pub system_program: Program<'info, System>,
 }
