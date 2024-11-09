@@ -3029,6 +3029,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b1a46d1a171d865aa5f83f92695765caa047a9b4cbae2cbf37dbd613a793fd4c"
 
 [[package]]
+name = "jito-merkle-verify"
+version = "0.0.3"
+dependencies = [
+ "solana-program",
+]
+
+[[package]]
 name = "jobserver"
 version = "0.1.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3239,6 +3246,18 @@ version = "0.0.0"
 dependencies = [
  "derive_more",
  "stdx",
+]
+
+[[package]]
+name = "merkle-distributor"
+version = "0.0.3"
+dependencies = [
+ "anchor-lang",
+ "anchor-spl",
+ "bytemuck",
+ "jito-merkle-verify",
+ "solana-program",
+ "solana-security-txt",
 ]
 
 [[package]]
