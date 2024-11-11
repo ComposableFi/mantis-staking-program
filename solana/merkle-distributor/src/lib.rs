@@ -127,7 +127,7 @@ pub mod merkle_distributor {
     pub fn update_stake(
         ctx: Context<SetStake>,
         amount: u64,
-        // is_unstaked: bool,
+        is_staked: bool, //true if staked, false if unstaked
     ) -> Result<()> {
         let program_id = get_staking_caller(&ctx.accounts.instruction)?;
         let staking_contract = ctx.accounts.distributor.staking_contract_address;

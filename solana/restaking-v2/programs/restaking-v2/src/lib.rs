@@ -55,7 +55,7 @@ pub mod restaking_v2 {
         let common_state = &mut ctx.accounts.common_state;
 
         common_state.admin = ctx.accounts.admin.key();
-        // common_state.bump = *ctx.bumps.get("common_state").unwrap(); ??
+        common_state.bump = ctx.bumps.common_state;
         common_state.whitelisted_token = whitelisted_token;
         common_state.mint = ctx.accounts.mint.key();
         common_state.paused_mode_1 = paused;
@@ -156,6 +156,8 @@ pub mod restaking_v2 {
         let common_state = &mut ctx.accounts.common_state;
         let stake_state = &mut ctx.accounts.stake_status;
 
+        stake_state.effect_vesting = false; //allow to unbond in function that vesting contract about staking actions on staking(this) contract side
+
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
         if common_state.whitelisted_token != *stake_token_mint {
@@ -225,8 +227,8 @@ pub mod restaking_v2 {
         let common_state = &mut ctx.accounts.common_state;
         let stake_state = &mut ctx.accounts.stake_status;
 
+        stake_state.effect_vesting = true; //need to set this flag to allow unbond only via function that will notify vesting about stop staking actions
         
-        // let staker = ctx.accounts.staker.to_account_info();
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
         
@@ -296,7 +298,7 @@ pub mod restaking_v2 {
         };
         let cpi_program = ctx.remaining_accounts[2].clone();
         let cpi_ctx = CpiContext::new(cpi_program, cpi_accounts);
-        merkle_distributor::cpi::update_stake(cpi_ctx, amount)
+        merkle_distributor::cpi::update_stake(cpi_ctx, amount, true)
     }
 
     /// Leave tokens in the escrow and burn receipt tokens while updating the the staker PDA with the new unbond entry (amount, timestamp).
@@ -408,6 +410,10 @@ pub mod restaking_v2 {
         let common_state = &mut ctx.accounts.common_state;
         let staker_state = &mut ctx.accounts.stake_status;
 
+        if staker_state.effect_vesting {
+            return Err(error!(ErrorCodes::NeedToUnbondViaInstructionThatNotifyVestingContract));
+        }
+
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
         if common_state.whitelisted_token != *stake_token_mint {
@@ -483,6 +489,105 @@ pub mod restaking_v2 {
             .ok_or(ErrorCodes::MathError)?;
 
         Ok(())
+    }
+
+    /// Update user stake list with new unbond entry (amount, timestamp).
+    /// User need to wait for unstaking period to withdraw tokens
+    /// Fails if
+    /// - staker does not have enough stake to unbond
+    /// - staker did not claim rewards before unbonding in current epoch
+    pub fn unbond_staking_stop_vesting_mode_1<'a, 'info>(ctx: Context<'a, 'a, 'a, 'info, WithdrawStakingAndStopVestingMode1<'info>>, amount: u64) -> Result<()> {
+        let common_state = &mut ctx.accounts.common_state;
+        let staker_state = &mut ctx.accounts.stake_status;
+
+        if !staker_state.effect_vesting {
+            return Err(error!(ErrorCodes::NeedToUnbondViaInstructionThatNotNotifyVestingContract));
+        }
+
+        let stake_token_mint = &ctx.accounts.token_mint.key();
+
+        if common_state.whitelisted_token != *stake_token_mint {
+            return Err(error!(ErrorCodes::InvalidTokenMint));
+        }
+
+        let bump = ctx.bumps.common_state;
+        let seeds = [COMMON_SEED, core::slice::from_ref(&bump)];
+        let seeds = seeds.as_ref();
+        let seeds = core::slice::from_ref(&seeds);
+
+        //rewrite above code with loop and checked add
+        let mut total_stake = 0u64;
+        for i in staker_state.stake_list.iter() {
+            total_stake = total_stake
+                .checked_add(i.amount)
+                .ok_or(ErrorCodes::MathError)?;
+        }
+        if total_stake < amount {
+            return Err(error!(ErrorCodes::NotEnoughStakeToWithdraw));
+        }
+
+        let current_epoch_id = to_epoch_index(
+            Clock::get()?.unix_timestamp,
+            common_state.epoch_0_start_timestamp,
+            common_state.epoch_duration,
+        );
+        if staker_state.claim_timestamp.is_none()
+            || to_epoch_index(
+                staker_state.claim_timestamp.unwrap_or_default(),
+                common_state.epoch_0_start_timestamp,
+                common_state.epoch_duration,
+            ) != current_epoch_id
+        {
+            return Err(error!(ErrorCodes::ClaimRewardsBeforeUnstake));
+        }
+
+        let mut total_unstake = amount;
+        for i in staker_state.stake_list.iter_mut() {
+            if total_unstake == 0 {
+                break;
+            }
+            if i.amount <= total_unstake {
+                total_unstake -= i.amount;
+                i.amount = 0;
+            } else {
+                i.amount -= total_unstake;
+                total_unstake = 0;
+            }
+        }
+        staker_state.stake_list.retain(|x| x.amount > 0);
+
+        staker_state.unstake_list.push(StakerState {
+            amount: amount,
+            timestamp: Clock::get()?.unix_timestamp,
+        });
+
+        let current_epoch_id = to_epoch_index(
+            Clock::get()?.unix_timestamp,
+            common_state.epoch_0_start_timestamp,
+            common_state.epoch_duration,
+        );
+        let remove_from_stake_in_next_era = common_state
+            .sub_amount_from_next_era_mode_1
+            .entry(
+                current_epoch_id
+                    .checked_add(1)
+                    .ok_or(ErrorCodes::MathError)?,
+            )
+            .or_insert(0);
+        *remove_from_stake_in_next_era = remove_from_stake_in_next_era
+            .checked_add(amount)
+            .ok_or(ErrorCodes::MathError)?;
+
+        let cpi_accounts = SetStake {
+            sender: ctx.accounts.staker.to_account_info(),
+            distributor: ctx.remaining_accounts[0].clone(),
+            claim_status: ctx.remaining_accounts[1].clone(),
+            system_program: ctx.accounts.system_program.to_account_info(),
+            instruction: ctx.accounts.instruction.to_account_info(),
+        };
+        let cpi_program = ctx.remaining_accounts[2].clone();
+        let cpi_ctx = CpiContext::new(cpi_program, cpi_accounts);
+        merkle_distributor::cpi::update_stake(cpi_ctx, amount, false)
     }
 
     /// Update user stake list with new rebond entry (amount, timestamp).
@@ -1343,6 +1448,43 @@ pub struct WithdrawStakingMode1<'info> {
 }
 
 #[derive(Accounts)]
+pub struct WithdrawStakingAndStopVestingMode1<'info> {
+    #[account(mut)]
+    pub staker: Signer<'info>,
+
+    #[account(mut, seeds = [COMMON_SEED], bump)]
+    pub common_state: Account<'info, CommonStateStakingMode1>,
+
+    /// Stake status PDA
+    #[account(
+        mut,
+        seeds = [
+            STAKE_STATUS.as_ref(),
+            staker.key().to_bytes().as_ref(),
+            common_state.key().to_bytes().as_ref()
+        ],
+        bump,
+    )]
+    pub stake_status: Account<'info, StakeState>,
+
+    pub token_mint: Account<'info, Mint>,
+    #[account(mut, token::authority = staker, token::mint = token_mint)]
+    pub staker_token_account: Account<'info, TokenAccount>,
+
+    pub token_program: Program<'info, Token>,
+
+    /// The Instructions sysvar.
+    ///
+    /// CHECK: The account is passed on during CPI and destination contract
+    /// performs the validation so this is safe even if we don’t check the
+    /// address.  Nonetheless, the account is checked at each use.
+    #[account(address = solana_program::sysvar::instructions::ID)]
+    pub instruction: UncheckedAccount<'info>,
+
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
 pub struct RebondStakingMode1<'info> {
     #[account(mut)]
     pub staker: Signer<'info>,
@@ -1588,6 +1730,8 @@ pub struct StakeState {
 
     // claim instruction timestamp. once it claim all rewards then need to store only last claim timestamp
     pub claim_timestamp: Option<i64>,
+
+    pub effect_vesting: bool,
 }
 
 #[account]
@@ -1672,6 +1816,12 @@ pub enum ErrorCodes {
 
     #[msg("No rewards to claim")]
     NoRewardsToClaim,
+
+    #[msg("Need to unbond via instruction that notify vesting contract")]
+    NeedToUnbondViaInstructionThatNotifyVestingContract,
+
+    #[msg("Need to unbond via instruction that notify vesting contract")]
+    NeedToUnbondViaInstructionThatNotNotifyVestingContract,
 }
 
 pub(crate) fn validate_remaining_accounts(
