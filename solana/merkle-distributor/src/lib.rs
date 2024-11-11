@@ -136,11 +136,19 @@ pub mod merkle_distributor {
         }
         let current_ts = Clock::get()?.unix_timestamp;
         let claimer_status = &mut ctx.accounts.claim_status;
-        claimer_status.staked_list.push(StakedItem {
-            stake_amount: amount,
-            stake_timestamp_start: Some(current_ts),
-            already_staked_duration_time: 0,
-        });
+        if is_staked {
+            claimer_status.staked_list.push(StakedItem {
+                stake_amount: amount,
+                stake_timestamp_start: Some(current_ts),
+                already_staked_duration_time: 0,
+            });
+        } else {
+            claimer_status.unstaked_list.push(StakedItem {
+                stake_amount: amount,
+                stake_timestamp_start: Some(current_ts),
+                already_staked_duration_time: 0,
+            });
+        }
         Ok(())
     }
 }

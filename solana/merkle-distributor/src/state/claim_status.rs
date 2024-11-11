@@ -16,6 +16,7 @@ pub struct ClaimStatus {
     pub unlocked_amount: u64,
 
     pub staked_list: Vec<StakedItem>,
+    pub unstaked_list: Vec<StakedItem>,
 }
 
 #[account]
