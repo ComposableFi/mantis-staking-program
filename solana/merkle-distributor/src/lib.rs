@@ -101,11 +101,13 @@ pub mod merkle_distributor {
 
     #[allow(clippy::result_large_err)]
     pub fn stake_to_vest(ctx: Context<StakeToVest>, amount: u64) -> Result<()> {
+        todo!("remove fn, not needed");
         handle_stake_to_vest(ctx, amount)
     }
 
     #[allow(clippy::result_large_err)]
     pub fn unstake_stop_vesting(ctx: Context<UnstakeStopVesting>, amount: u64) -> Result<()> {
+        todo!("remove fn, not needed");
         handle_unstake_stop_vesting(ctx, amount)
     }
 
@@ -143,11 +145,17 @@ pub mod merkle_distributor {
                 already_staked_duration_time: 0,
             });
         } else {
-            claimer_status.unstaked_list.push(StakedItem {
-                stake_amount: amount,
-                stake_timestamp_start: Some(current_ts),
-                already_staked_duration_time: 0,
-            });
+            let curr_ts = Clock::get()?.unix_timestamp;
+            let mut _unstake_amount = 0;
+            for i in claimer_status.staked_list.iter_mut(){
+                let Some(stake_timestamp_start) = i.stake_timestamp_start else{
+                    continue;
+                };
+                i.stake_timestamp_start = None;
+                let diff = curr_ts.checked_sub(stake_timestamp_start).ok_or(crate::error::ErrorCode::ArithmeticError)?;
+                i.already_staked_duration_time = i.already_staked_duration_time.checked_add(diff).ok_or(crate::error::ErrorCode::ArithmeticError)?;
+                _unstake_amount += i.stake_amount;
+            }
         }
         Ok(())
     }

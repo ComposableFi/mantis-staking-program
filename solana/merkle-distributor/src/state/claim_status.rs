@@ -16,7 +16,6 @@ pub struct ClaimStatus {
     pub unlocked_amount: u64,
 
     pub staked_list: Vec<StakedItem>,
-    pub unstaked_list: Vec<StakedItem>,
 }
 
 #[account]
@@ -41,21 +40,12 @@ impl ClaimStatus {
         duration: i64,
     ) -> Result<u64> {
 
-        // let total_time_staked = self
-        //     .stake_timestamp_start
-        //     .map(|stake_ts| curr_ts.checked_sub(stake_ts).unwrap_or(0))
-        //     .unwrap_or(0)
-        //     .checked_add(self.already_staked_duration_time)
-        //     .unwrap_or(0);
-
-
-        //rewrited the above^^^ code to make code more readable and less error prone
         let mut total_amount_that_staked_enough_for_now = 0;
 
         for i in self.staked_list.iter_mut(){
             let mut total_time_staked = 0;
             if let Some(time_when_last_staked) = i.stake_timestamp_start{
-                total_time_staked = curr_ts.checked_sub(time_when_last_staked).expect("Underflow error");
+                total_time_staked = curr_ts.checked_sub(time_when_last_staked).ok_or(ArithmeticError)?;
             }
             total_time_staked += i.already_staked_duration_time;
 
@@ -68,6 +58,11 @@ impl ClaimStatus {
         }
 
         if total_amount_that_staked_enough_for_now == 0 {
+            return Ok(0);
+        }
+
+        // Ensure unlocked_amount and locked_amount are non-zero to avoid division by zero
+        if self.unlocked_amount == 0 || self.locked_amount == 0 {
             return Ok(0);
         }
 
