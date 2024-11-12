@@ -36,8 +36,7 @@ declare_id!("mERKcfxMC5SqJn4Ld4BUris3WKZZ1ojjWJ3A3J5CKxv");
 #[program]
 pub mod merkle_distributor {
 
-    use stake_to_vest::handle_stake_to_vest;
-    use state::claim_status::StakedItem;
+    use state::{claim_status::StakedItem, claimed_event::StakedEvent};
 
     use super::*;
 
@@ -100,18 +99,6 @@ pub mod merkle_distributor {
     }
 
     #[allow(clippy::result_large_err)]
-    pub fn stake_to_vest(ctx: Context<StakeToVest>, amount: u64) -> Result<()> {
-        todo!("remove fn, not needed");
-        handle_stake_to_vest(ctx, amount)
-    }
-
-    #[allow(clippy::result_large_err)]
-    pub fn unstake_stop_vesting(ctx: Context<UnstakeStopVesting>, amount: u64) -> Result<()> {
-        todo!("remove fn, not needed");
-        handle_unstake_stop_vesting(ctx, amount)
-    }
-
-    #[allow(clippy::result_large_err)]
     pub fn clawback(ctx: Context<Clawback>) -> Result<()> {
         handle_clawback(ctx)
     }
@@ -135,7 +122,7 @@ pub mod merkle_distributor {
         let program_id = get_staking_caller(&ctx.accounts.instruction)?;
         let staking_contract = ctx.accounts.distributor.staking_contract_address;
         if program_id != staking_contract {
-            panic!("Invalid program ID");
+            return Err(crate::error::ErrorCode::IncorrectProgramId.into());
         }
 
         // Get the current timestamp
@@ -196,8 +183,13 @@ pub mod merkle_distributor {
             if let Some(new_item) = new_staked_item.clone() {
                 claimer_status.staked_list.push(new_item);
             }
-
         }
+
+        emit!(StakedEvent {
+            claimant: ctx.accounts.sender.key(),
+            amount: amount,
+            is_staked: is_staked,
+        });
 
         Ok(())
     }

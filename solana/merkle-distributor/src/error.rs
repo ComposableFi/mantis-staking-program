@@ -3,6 +3,8 @@ use anchor_lang::error_code;
 /// Error codes.
 #[error_code]
 pub enum ErrorCode {
+    #[msg("Incorrect ProgramId")]
+    IncorrectProgramId,
     #[msg("Insufficient unlocked tokens")]
     InsufficientUnlockedTokens,
     #[msg("Deposit Start too far in future")]

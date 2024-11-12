@@ -25,4 +25,6 @@ pub struct StakedEvent {
     pub claimant: Pubkey,
     /// Amount of tokens to distribute.
     pub amount: u64,
+    /// Is staked.
+    pub is_staked: bool,
 }
