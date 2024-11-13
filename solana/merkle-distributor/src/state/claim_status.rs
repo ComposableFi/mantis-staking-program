@@ -35,8 +35,6 @@ impl ClaimStatus {
     pub fn amount_withdrawable(
         &mut self,
         curr_ts: i64,
-        start_ts: i64,
-        end_ts: i64,
         duration: i64,
     ) -> Result<u64> {
 
@@ -267,7 +265,7 @@ mod tests {
             };
 
             assert_eq!(
-                claim_status.amount_withdrawable(curr_ts, 0, 100, 0),
+                claim_status.amount_withdrawable(curr_ts, 0),
                 Ok(expected)
             );
         }

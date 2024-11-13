@@ -71,11 +71,14 @@ pub fn handle_claim_locked(ctx: Context<ClaimLocked>) -> Result<()> {
 
     require!(!distributor.clawed_back, ErrorCode::ClaimExpired);
 
+    require!(
+        curr_ts < distributor.start_ts,
+        ErrorCode::ClaimNotStarted,
+    );
+
     //allow to withdraw only when the lockup period is over
     let amount = claim_status.amount_withdrawable(
         curr_ts,
-        distributor.start_ts,
-        distributor.end_ts,
         distributor.duration,
     )?;
 

@@ -4,7 +4,6 @@ use anchor_lang::prelude::*;
 use anchor_spl::associated_token::AssociatedToken;
 use anchor_spl::token::{Mint, Token, TokenAccount};
 use merkle_distributor::cpi::accounts::SetStake;
-use merkle_distributor::program::MerkleDistributor;
 
 
 declare_id!("H69iS4rPnrRAMciLJcpEY3tRtFro7Mo7a2YAU8Q1busv");
@@ -32,10 +31,8 @@ mod tests;
 
 #[program]
 pub mod restaking_v2 {
-    use std::collections::BTreeSet;
 
     use anchor_spl::token::{Burn, MintTo, Transfer};
-    use pyth_solana_receiver_sdk::price_update::get_feed_id_from_hex;
 
     use super::*;
 
@@ -179,7 +176,7 @@ pub mod restaking_v2 {
         let bump = ctx.bumps.common_state;
         let seeds = [COMMON_SEED, core::slice::from_ref(&bump)];
         let seeds = seeds.as_ref();
-        let seeds = core::slice::from_ref(&seeds);
+        let _seeds = core::slice::from_ref(&seeds);
 
         let transfer_ix = Transfer {
             from: ctx.accounts.staker_token_account.to_account_info(),
@@ -249,11 +246,6 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::NotEnoughTokensToStake));
         }
 
-        let bump = ctx.bumps.common_state;
-        let seeds = [COMMON_SEED, core::slice::from_ref(&bump)];
-        let seeds = seeds.as_ref();
-        let seeds = core::slice::from_ref(&seeds);
-
         let transfer_ix = Transfer {
             from: ctx.accounts.staker_token_account.to_account_info(),
             to: ctx.accounts.escrow_token_account.to_account_info(),
@@ -315,11 +307,6 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::InvalidTokenMint));
         }
 
-        let bump = ctx.bumps.common_state;
-        let seeds = [COMMON_SEED, core::slice::from_ref(&bump)];
-        let seeds = seeds.as_ref();
-        let seeds = core::slice::from_ref(&seeds);
-
         let staker_receipt_token_account = &ctx.accounts.staker_receipt_token_account;
 
         if staker_receipt_token_account.amount < amount {
@@ -365,8 +352,6 @@ pub mod restaking_v2 {
         let seeds = [COMMON_SEED, core::slice::from_ref(&bump)];
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
-
-        let staker_receipt_token_account = &ctx.accounts.staker_receipt_token_account;
 
         let mut amount_to_withdraw: u64 = 0;
         for i in lst_stake_status.unstake_list.iter_mut() {
@@ -419,11 +404,6 @@ pub mod restaking_v2 {
         if common_state.whitelisted_token != *stake_token_mint {
             return Err(error!(ErrorCodes::InvalidTokenMint));
         }
-
-        let bump = ctx.bumps.common_state;
-        let seeds = [COMMON_SEED, core::slice::from_ref(&bump)];
-        let seeds = seeds.as_ref();
-        let seeds = core::slice::from_ref(&seeds);
 
         //rewrite above code with loop and checked add
         let mut total_stake = 0u64;
@@ -509,11 +489,6 @@ pub mod restaking_v2 {
         if common_state.whitelisted_token != *stake_token_mint {
             return Err(error!(ErrorCodes::InvalidTokenMint));
         }
-
-        let bump = ctx.bumps.common_state;
-        let seeds = [COMMON_SEED, core::slice::from_ref(&bump)];
-        let seeds = seeds.as_ref();
-        let seeds = core::slice::from_ref(&seeds);
 
         //rewrite above code with loop and checked add
         let mut total_stake = 0u64;

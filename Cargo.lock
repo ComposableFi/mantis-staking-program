@@ -4328,23 +4328,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "restaking_v2"
-version = "0.1.0"
-dependencies = [
- "anchor-client",
- "anchor-lang",
- "anchor-spl",
- "anyhow",
- "merkle-distributor",
- "pyth-solana-receiver-sdk",
- "solana-ibc",
- "solana-program",
- "solana-signature-verifier",
- "spl-associated-token-account",
- "spl-token",
-]
-
-[[package]]
 name = "ring"
 version = "0.16.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6044,6 +6027,23 @@ dependencies = [
  "spl-discriminator",
  "spl-pod",
  "spl-program-error",
+]
+
+[[package]]
+name = "staking"
+version = "0.1.0"
+dependencies = [
+ "anchor-client",
+ "anchor-lang",
+ "anchor-spl",
+ "anyhow",
+ "merkle-distributor",
+ "pyth-solana-receiver-sdk",
+ "solana-ibc",
+ "solana-program",
+ "solana-signature-verifier",
+ "spl-associated-token-account",
+ "spl-token",
 ]
 
 [[package]]

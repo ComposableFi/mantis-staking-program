@@ -33,6 +33,8 @@ pub enum ErrorCode {
     SameAdmin,
     #[msg("Claim window expired")]
     ClaimExpired,
+    #[msg("Claim not started yet")]
+    ClaimNotStarted,
     #[msg("Arithmetic Error (overflow/underflow)")]
     ArithmeticError,
     #[msg("Start Timestamp cannot be after end Timestamp")]

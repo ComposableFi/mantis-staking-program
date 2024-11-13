@@ -113,6 +113,7 @@ pub mod merkle_distributor {
         handle_set_admin(ctx)
     }
 
+    #[allow(clippy::result_large_err)]
     pub fn update_stake(
         ctx: Context<SetStake>,
         amount: u64,

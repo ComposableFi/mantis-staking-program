@@ -1,12 +1,12 @@
 [package]
-name = "restaking_v2"
+name = "staking"
 version = "0.1.0"
 description = "Created with Anchor"
 edition = "2021"
 
 [lib]
 crate-type = ["cdylib", "lib"]
-name = "restaking_v2"
+name = "staking"
 
 [features]
 # added so that we can compile this along with `solana-ibc` with mocks features. Currently unused.
