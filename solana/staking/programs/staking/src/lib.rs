@@ -1085,9 +1085,14 @@ pub mod restaking_v2 {
     /// are already whitelisted. If they are the method fails to update the
     /// whitelisted token list.
     pub fn update_token_whitelist_staking(
-        ctx: Context<UpdateStakingParamsStaking>,
+        ctx: Context<UpdateStakingParams>,
         new_token_mint: Pubkey,
     ) -> Result<()> {
+        let current_timestamp = Clock::get()?.unix_timestamp;
+        if current_timestamp > ctx.accounts.common_state.epoch_0_start_timestamp {
+            return Err(error!(ErrorCodes::StakingAlreadyStarted));
+        }
+
         let staking_params = &mut ctx.accounts.common_state;
 
         if staking_params.whitelisted_token == new_token_mint {
@@ -1104,7 +1109,7 @@ pub mod restaking_v2 {
     /// This method for enable second mode of staking with liquid staking or disable/enable any of the modes any time.
     /// Only for admin
     pub fn update_token_pause_flag_staking(
-        ctx: Context<UpdateStakingParamsStaking>,
+        ctx: Context<UpdateStakingParams>,
         paused_mode_1: bool,
         paused_mode_2: bool,
     ) -> Result<()> {
@@ -1123,25 +1128,8 @@ pub mod restaking_v2 {
 }
 
 #[derive(Accounts)]
-pub struct InitializeStaking<'info> {
-    #[account(init, payer = admin, seeds = [COMMON_SEED], bump, space = CommonStateStaking::LEN)]
-    pub common_state: Account<'info, CommonStateStaking>,
-
-    /// The mint to distribute.
-    pub mint: Account<'info, Mint>,
-
-    #[account(mut)]
-    pub admin: Signer<'info>,
-
-    /// The [Associated Token] program.
-    pub associated_token_program: Program<'info, AssociatedToken>,
-
-    pub system_program: Program<'info, System>,
-}
-
-#[derive(Accounts)]
 pub struct InitializeStakingMode1<'info> {
-    #[account(init, payer = admin, seeds = [COMMON_SEED], bump, space = CommonStateStaking::LEN)]
+    #[account(init, payer = admin, seeds = [COMMON_SEED], bump, space = CommonStateStakingMode1::LEN)]
     pub common_state: Account<'info, CommonStateStakingMode1>,
 
     /// The mint to distribute.
@@ -1580,15 +1568,6 @@ pub struct UpdateStakingParams<'info> {
 }
 
 #[derive(Accounts)]
-pub struct UpdateStakingParamsStaking<'info> {
-    #[account(mut)]
-    pub admin: Signer<'info>,
-
-    #[account(mut, seeds = [COMMON_SEED], bump, has_one = admin)]
-    pub common_state: Account<'info, CommonStateStaking>,
-}
-
-#[derive(Accounts)]
 pub struct UpdateAdmin<'info> {
     #[account(mut)]
     pub new_admin: Signer<'info>,
@@ -1596,24 +1575,6 @@ pub struct UpdateAdmin<'info> {
     #[account(mut, seeds = [COMMON_SEED], bump)]
     pub common_state: Account<'info, CommonStateStakingMode1>,
 }
-
-#[account]
-#[derive(Debug)]
-pub struct CommonStateStaking {
-    pub admin: Pubkey,
-    /// [Mint] of the token to be distributed.
-    pub mint: Pubkey,
-
-    pub unstaking_period: u64,
-
-    pub whitelisted_token: Pubkey,
-    /// Bump seed.
-    pub bump: u8,
-    pub paused_mode_1: bool,
-    pub paused_mode_2: bool,
-    pub new_admin_proposal: Option<Pubkey>,
-}
-
 #[account]
 #[derive(Debug)]
 pub struct CommonStateStakingMode1 {
@@ -1690,10 +1651,6 @@ impl CommonStateStakingMode1 {
         8 + std::mem::size_of::<CommonStateStakingMode1>();
 }
 
-impl CommonStateStaking {
-    pub const LEN: usize = 8 + std::mem::size_of::<CommonStateStaking>();
-}
-
 /// Holds whether or not a claimant has claimed tokens.
 #[account]
 #[derive(Default)]
@@ -1759,6 +1716,8 @@ pub enum ErrorCodes {
     NotEnoughTokensToStake,
     #[msg("Token is already whitelisted")]
     TokenAlreadyWhitelisted,
+    #[msg("Update whitelist token mint only before staking is started")]
+    StakingAlreadyStarted,
     #[msg("Validator is already added")]
     ValidatorAlreadyAdded,
     #[msg("Oracle address not found. Maybe its price doesnt need to be updated?")]
