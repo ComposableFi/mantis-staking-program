@@ -1012,7 +1012,7 @@ pub mod restaking_v2 {
             epoch_number: epoch_index,
             total_reward_amount: reward_mode_1,
             total_stake_amount: new_total_staked_amount_1,
-            total_stake_mode_2: new_total_staked_amount_1,
+            total_stake_mode_2: new_total_staked_amount_2,
             total_reward_amount_mode_2: reward_mode_2,
         });
         common_state.total_staked_amount_mode_1 = new_total_staked_amount_1;
