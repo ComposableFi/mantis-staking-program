@@ -153,6 +153,10 @@ pub mod restaking_v2 {
         let common_state = &mut ctx.accounts.common_state;
         let stake_state = &mut ctx.accounts.stake_status;
 
+        if stake_state.effect_vesting {
+            return Err(error!(ErrorCodes::NeedToDepositViaInstructionThatNotifyVestingContract));
+        }
+
         stake_state.effect_vesting = false; //allow to unbond in function that vesting contract about staking actions on staking(this) contract side
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
@@ -223,6 +227,11 @@ pub mod restaking_v2 {
     pub fn deposit_and_stake_and_vest_mode_1<'a, 'info>(ctx: Context<'a, 'a, 'a, 'info, DepositStakingMode1WithVest<'info>>, amount: u64) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let stake_state = &mut ctx.accounts.stake_status;
+
+        if !stake_state.effect_vesting && stake_state.stake_list.len() > 0 {
+            // need to continue with the deposit ix that doesn't notify vesting contract.
+            return Err(error!(ErrorCodes::NeedToDepositViaInstructionThatNotNotifyVestingContract));
+        }
 
         stake_state.effect_vesting = true; //need to set this flag to allow unbond only via function that will notify vesting about stop staking actions
         
@@ -942,7 +951,7 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::InvalidTokenMint));
         }
 
-        let total_ls_supply = ctx.accounts.token_mint.supply;
+        let total_ls_supply = ctx.accounts.ls_token_mint.supply;
 
         let common_state = &mut ctx.accounts.common_state;
 
@@ -1792,10 +1801,16 @@ pub enum ErrorCodes {
     #[msg("No rewards to claim")]
     NoRewardsToClaim,
 
+    #[msg("Need to deposit via instruction that notify vesting contract")]
+    NeedToDepositViaInstructionThatNotifyVestingContract,
+
+    #[msg("Need to deposit via instruction that doesn't notify vesting contract")]
+    NeedToDepositViaInstructionThatNotNotifyVestingContract,
+
     #[msg("Need to unbond via instruction that notify vesting contract")]
     NeedToUnbondViaInstructionThatNotifyVestingContract,
 
-    #[msg("Need to unbond via instruction that notify vesting contract")]
+    #[msg("Need to unbond via instruction that doesn't notify vesting contract")]
     NeedToUnbondViaInstructionThatNotNotifyVestingContract,
 }
 
@@ -1810,7 +1825,7 @@ pub(crate) fn validate_remaining_accounts(
     let seeds = seeds.as_ref();
 
     let (storage_account, _bump) = Pubkey::find_program_address(seeds, program_id);
-    if &storage_account != accounts[index].key && accounts[index].is_writable {
+    if &storage_account != accounts[index].key || accounts[index].is_writable {
         return Err(error!(ErrorCodes::AccountValidationFailedForEpochsAccount));
     }
     Ok(())
