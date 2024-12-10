@@ -1199,7 +1199,7 @@ pub struct DepositStakingMode2<'info> {
             common_state.key().to_bytes().as_ref()
         ],
         bump,
-        space = StakeState::LEN,
+        space = LSTStakeState::LEN,
         payer = staker
     )]
     pub stake_status: Account<'info, LSTStakeState>,
@@ -1558,7 +1558,7 @@ pub struct SubmitEpochRewards<'info> {
     pub common_state: Account<'info, CommonStateStakingMode1>,
 
     #[account(init_if_needed, payer = admin, seeds = [EPOCH_SEED, &[epoch_range_index]],
-        bump, space = 8 + EpochState::LEN)]
+        bump, space = EpochsAccount::LEN)]
     pub epochs_account_state: Account<'info, EpochsAccount>,
 
     pub token_mint: Account<'info, Mint>,
@@ -1676,6 +1676,10 @@ pub struct EpochsAccount {
     pub last_200_epochs: Vec<EpochState>,
 }
 
+impl EpochsAccount {
+    pub const LEN: usize = 8 + std::mem::size_of::<EpochsAccount>() + EpochState::LEN * 200;
+}
+
 impl EpochState {
     pub const LEN: usize = std::mem::size_of::<EpochState>();
 }
@@ -1683,7 +1687,7 @@ impl EpochState {
 impl CommonStateStakingMode1 {
     //todo double check
     pub const LEN: usize =
-        8 + std::mem::size_of::<CommonStateStakingMode1>() + EpochState::LEN * 200;
+        8 + std::mem::size_of::<CommonStateStakingMode1>();
 }
 
 impl CommonStateStaking {
@@ -1719,6 +1723,12 @@ pub struct LSTStakeState {
     pub unstake_list: Vec<StakerState>,
 }
 
+impl LSTStakeState {
+    pub const LEN: usize = 8 + std::mem::size_of::<LSTStakeState>() 
+        + 20 * std::mem::size_of::<StakerState>(); // for unstake_list: Vec<StakerState>
+}
+
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize)]
 pub struct StakerState {
     pub timestamp: i64,
@@ -1726,7 +1736,9 @@ pub struct StakerState {
 }
 
 impl StakeState {
-    pub const LEN: usize = 8 + std::mem::size_of::<StakeState>();
+    pub const LEN: usize = 8 + std::mem::size_of::<StakeState>() 
+        + 9 * std::mem::size_of::<StakerState>() // for stake_list: Vec<StakerState>
+        + 20 * std::mem::size_of::<StakerState>();    // for unstake_list: Vec<StakerState>
 }
 
 pub fn to_epoch_index(timestamp_sec: i64, epoch_0_start_timestamp_sec: i64, epoch_duration_sec: u64) -> u64 {
