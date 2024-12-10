@@ -49,8 +49,17 @@ pub mod restaking_v2 {
     ) -> Result<()> {
         msg!("Initializng Restaking program");
 
-        let common_state = &mut ctx.accounts.common_state;
+        // validate parameters
+        let max_unstaking_period = 3600 * 24 * 30; // 30 days
+        require!(unstaking_period > 0 && unstaking_period <= max_unstaking_period, ErrorCodes::InvalidUnstakingPeriod);
+        
+        require!(epoch_0_start_timestamp_sec > Clock::get()?.unix_timestamp, ErrorCodes::InvalidEpoch0StartTime);
 
+        let max_epoch_duration = 3600 * 24 * 30 * 3; // 90 days
+        require!(epoch_duration > 0 && epoch_duration <= max_epoch_duration, ErrorCodes::InvalidEpochDuration);
+
+        // assigning parameters
+        let common_state = &mut ctx.accounts.common_state;
         common_state.admin = ctx.accounts.admin.key();
         common_state.bump = ctx.bumps.common_state;
         common_state.whitelisted_token = whitelisted_token;
@@ -1735,6 +1744,12 @@ pub fn to_epoch_index(timestamp_sec: i64, epoch_0_start_timestamp_sec: i64, epoc
 
 #[error_code]
 pub enum ErrorCodes {
+    #[msg("UnstakingPeriod should be greater than zero and less than max period")]
+    InvalidUnstakingPeriod,
+    #[msg("Epoch0 startTimestamp should be greater than current timestamp")]
+    InvalidEpoch0StartTime,
+    #[msg("EpochDuration should be greater than zero and less than max duration")]
+    InvalidEpochDuration,
     #[msg("No proposed admin")]
     NoProposedAdmin,
     #[msg("Signer is not the proposed admin")]
