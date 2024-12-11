@@ -768,20 +768,32 @@ pub mod restaking_v2 {
         };
 
         let mut epoch_list = vec![];
-        let mut prev = 0;
+        let mut prev = None;
+        if ctx.remaining_accounts.len() > 100{
+            return Err(error!(ErrorCodes::TooManyEpochAccounts));
+        }
         for (index, acc) in ctx.remaining_accounts.iter().enumerate() {
             let epochs_data = acc.data.try_borrow().unwrap();
             let mut epochs_accounts: &[u8] = &epochs_data;
             let mut epochs_account = EpochsAccount::try_deserialize(&mut epochs_accounts).unwrap();
-            if prev == 0 {
-                prev = epochs_account.epoch_range_index;
+            if index == 0{
+                //need to check that passed the next epoch after last claim epoch without skipping any epoch to not let user to lose any epoch's rewards
+                if last_claim_epoch_id.is_none() && epochs_account.epoch_range_index != 1{
+                    return Err(error!(ErrorCodes::InvalidEpochIndex));
+                }
+                else if last_claim_epoch_id.is_some() && last_claim_epoch_id.unwrap() != (epochs_account.epoch_range_index as u64 - 1){
+                    return Err(error!(ErrorCodes::InvalidEpochIndex));
+                }
+            }
+            if prev.is_none() {
+                prev = Some(epochs_account.epoch_range_index);
             } else {
-                if prev.checked_add(1).ok_or(ErrorCodes::MathError)?
+                if prev.unwrap().checked_add(1).ok_or(ErrorCodes::MathError)?
                     != epochs_account.epoch_range_index
                 {
                     return Err(error!(ErrorCodes::InvalidEpochIndex));
                 }
-                prev = epochs_account.epoch_range_index;
+                prev = Some(epochs_account.epoch_range_index);
             }
             let program_id = ctx.program_id;
             validate_remaining_accounts(
@@ -1805,6 +1817,9 @@ pub enum ErrorCodes {
 
     #[msg("Need to unbond via instruction that notify vesting contract")]
     NeedToUnbondViaInstructionThatNotNotifyVestingContract,
+
+    #[msg("Too Many Epoch Accounts")]
+    TooManyEpochAccounts,
 }
 
 pub(crate) fn validate_remaining_accounts(
