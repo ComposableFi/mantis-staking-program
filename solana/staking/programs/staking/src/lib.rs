@@ -951,6 +951,17 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::InvalidTokenMint));
         }
 
+        //transfer rewards to reward token account from admin token account
+        let transfer_ix = Transfer {
+            from: ctx.accounts.admin_token_account.to_account_info(),
+            to: ctx.accounts.reward_token_account.to_account_info(),
+            authority: ctx.accounts.admin.to_account_info(),
+        };
+
+        let cpi_ctx = CpiContext::new(ctx.accounts.token_program.to_account_info(), transfer_ix);
+
+        anchor_spl::token::transfer(cpi_ctx, epoch_rewards)?;
+
         let total_ls_supply = ctx.accounts.token_mint.supply;
 
         let common_state = &mut ctx.accounts.common_state;
@@ -1046,6 +1057,9 @@ pub mod restaking_v2 {
                 epoch_index
             );
         }
+
+        
+
         Ok(())
     }
 
@@ -1560,10 +1574,18 @@ pub struct SubmitEpochRewards<'info> {
 
     pub token_mint: Account<'info, Mint>,
 
+    #[account(mut, token::authority = admin, token::mint = token_mint)]
+    pub admin_token_account: Account<'info, TokenAccount>,
+
+    #[account(mut, seeds = [REWARD_SEED, &token_mint.key().to_bytes()], bump, token::mint = token_mint, token::authority = common_state)]
+    pub reward_token_account: Account<'info, TokenAccount>,
+
     #[account(mut, seeds = [RECEIPT_SEED, &token_mint.key().to_bytes()], bump, mint::authority = common_state)]
     pub ls_token_mint: Account<'info, Mint>,
 
-    // token_program: Program<'info, Token>,
+    /// The [Token] program.
+    pub token_program: Program<'info, Token>,
+
     system_program: Program<'info, System>,
 }
 
