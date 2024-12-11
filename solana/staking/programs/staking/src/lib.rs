@@ -962,7 +962,7 @@ pub mod restaking_v2 {
 
         anchor_spl::token::transfer(cpi_ctx, epoch_rewards)?;
 
-        let total_ls_supply = ctx.accounts.token_mint.supply;
+        let total_ls_supply = ctx.accounts.ls_token_mint.supply;
 
         let common_state = &mut ctx.accounts.common_state;
 
@@ -1044,7 +1044,7 @@ pub mod restaking_v2 {
             common_state.next_epoch_rate_lsmantis_to_mantis;
         //calculate new exchange rate but store it for later to apply durig next execution of this instruction on next epoch
         let new_exchange_rate = (common_state.total_staked_amount_mode_2
-            + common_state.total_staked_amount_mode_1) as f64
+            + common_state.total_rewards_for_mode_2) as f64
             / total_ls_supply as f64;
         if new_exchange_rate > common_state.next_epoch_rate_lsmantis_to_mantis {
             common_state.next_epoch_rate_lsmantis_to_mantis = new_exchange_rate;
