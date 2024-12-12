@@ -85,7 +85,6 @@ pub mod restaking_v2 {
         let lst_stake_status = &mut ctx.accounts.stake_status;
 
         lst_stake_status.staker = *ctx.accounts.staker.to_account_info().key;
-        lst_stake_status.unstake_list = vec![];
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
@@ -779,20 +778,36 @@ pub mod restaking_v2 {
         };
 
         let mut epoch_list = vec![];
-        let mut prev = 0;
+        let mut prev = None;
+        if ctx.remaining_accounts.len() > 100{
+            return Err(error!(ErrorCodes::TooManyEpochAccounts));
+        }
         for (index, acc) in ctx.remaining_accounts.iter().enumerate() {
             let epochs_data = acc.data.try_borrow().unwrap();
             let mut epochs_accounts: &[u8] = &epochs_data;
             let mut epochs_account = EpochsAccount::try_deserialize(&mut epochs_accounts).unwrap();
-            if prev == 0 {
-                prev = epochs_account.epoch_range_index;
+            if index == 0{
+                //need to check that passed the next epoch after last claim epoch without skipping any epoch to not let user to lose any epoch's rewards
+                if last_claim_epoch_id.is_none() && epochs_account.epoch_range_index != 1{
+                    return Err(error!(ErrorCodes::InvalidEpochIndex));
+                }
+                else if last_claim_epoch_id.is_some(){
+                    let last_claimed_epoch_index = last_claim_epoch_id.unwrap();
+                    let epoch_rande_index = last_claimed_epoch_index % ((EPOCH_INDEX_CAPACITY as u64) - 1u64);
+                    if epoch_rande_index as u8 != epochs_account.epoch_range_index{
+                        return Err(error!(ErrorCodes::InvalidEpochIndex));
+                    }
+                }
+            }
+            if prev.is_none() {
+                prev = Some(epochs_account.epoch_range_index);
             } else {
-                if prev.checked_add(1).ok_or(ErrorCodes::MathError)?
+                if prev.unwrap().checked_add(1).ok_or(ErrorCodes::MathError)?
                     != epochs_account.epoch_range_index
                 {
                     return Err(error!(ErrorCodes::InvalidEpochIndex));
                 }
-                prev = epochs_account.epoch_range_index;
+                prev = Some(epochs_account.epoch_range_index);
             }
             let program_id = ctx.program_id;
             validate_remaining_accounts(
@@ -943,8 +958,8 @@ pub mod restaking_v2 {
         epoch_rewards: u64,
         epoch_range_index: u8,
     ) -> Result<()> {
-        let epoch_rande_index = epoch_index as u8 % (EPOCH_INDEX_CAPACITY - 1);
-        if epoch_rande_index != epoch_range_index {
+        let epoch_rande_index = epoch_index % ((EPOCH_INDEX_CAPACITY as u64) - 1u64);
+        if epoch_rande_index as u8 != epoch_range_index {
             return Err(error!(ErrorCodes::InvalidEpochIndex));
         }
         //only able to submit rewards for era that already started
@@ -961,6 +976,17 @@ pub mod restaking_v2 {
         if ctx.accounts.common_state.whitelisted_token != *stake_token_mint {
             return Err(error!(ErrorCodes::InvalidTokenMint));
         }
+
+        //transfer rewards to reward token account from admin token account
+        let transfer_ix = Transfer {
+            from: ctx.accounts.admin_token_account.to_account_info(),
+            to: ctx.accounts.reward_token_account.to_account_info(),
+            authority: ctx.accounts.admin.to_account_info(),
+        };
+
+        let cpi_ctx = CpiContext::new(ctx.accounts.token_program.to_account_info(), transfer_ix);
+
+        anchor_spl::token::transfer(cpi_ctx, epoch_rewards)?;
 
         let total_ls_supply = ctx.accounts.ls_token_mint.supply;
 
@@ -1044,7 +1070,7 @@ pub mod restaking_v2 {
             common_state.next_epoch_rate_lsmantis_to_mantis;
         //calculate new exchange rate but store it for later to apply durig next execution of this instruction on next epoch
         let new_exchange_rate = (common_state.total_staked_amount_mode_2
-            + common_state.total_staked_amount_mode_1) as f64
+            + common_state.total_rewards_for_mode_2) as f64
             / total_ls_supply as f64;
         if new_exchange_rate > common_state.next_epoch_rate_lsmantis_to_mantis {
             common_state.next_epoch_rate_lsmantis_to_mantis = new_exchange_rate;
@@ -1057,6 +1083,9 @@ pub mod restaking_v2 {
                 epoch_index
             );
         }
+
+        
+
         Ok(())
     }
 
@@ -1571,10 +1600,18 @@ pub struct SubmitEpochRewards<'info> {
 
     pub token_mint: Account<'info, Mint>,
 
+    #[account(mut, token::authority = admin, token::mint = token_mint)]
+    pub admin_token_account: Account<'info, TokenAccount>,
+
+    #[account(mut, seeds = [REWARD_SEED, &token_mint.key().to_bytes()], bump, token::mint = token_mint, token::authority = common_state)]
+    pub reward_token_account: Account<'info, TokenAccount>,
+
     #[account(mut, seeds = [RECEIPT_SEED, &token_mint.key().to_bytes()], bump, mint::authority = common_state)]
     pub ls_token_mint: Account<'info, Mint>,
 
-    // token_program: Program<'info, Token>,
+    /// The [Token] program.
+    pub token_program: Program<'info, Token>,
+
     system_program: Program<'info, System>,
 }
 
@@ -1800,6 +1837,9 @@ pub enum ErrorCodes {
 
     #[msg("Need to unbond via instruction that doesn't notify vesting contract")]
     NeedToUnbondViaInstructionThatNotNotifyVestingContract,
+
+    #[msg("Too Many Epoch Accounts")]
+    TooManyEpochAccounts,
 }
 
 pub(crate) fn validate_remaining_accounts(

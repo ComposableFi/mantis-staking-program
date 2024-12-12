@@ -120,9 +120,9 @@ pub mod merkle_distributor {
         is_staked: bool, //true if staked, false if unstaked
     ) -> Result<()> {
         // Check program ID
-        let program_id = get_staking_caller(&ctx.accounts.instruction)?;
+        let caller_program_id = get_staking_caller(&ctx.accounts.instruction)?;
         let staking_contract = ctx.accounts.distributor.staking_contract_address;
-        if program_id != staking_contract {
+        if caller_program_id != staking_contract {
             return Err(crate::error::ErrorCode::IncorrectProgramId.into());
         }
 
