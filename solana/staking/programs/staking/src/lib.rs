@@ -944,8 +944,8 @@ pub mod restaking_v2 {
         epoch_rewards: u64,
         epoch_range_index: u8,
     ) -> Result<()> {
-        let epoch_rande_index = epoch_index as u8 % (EPOCH_INDEX_CAPACITY - 1);
-        if epoch_rande_index != epoch_range_index {
+        let epoch_rande_index = epoch_index % ((EPOCH_INDEX_CAPACITY as u64) - 1u64);
+        if epoch_rande_index as u8 != epoch_range_index {
             return Err(error!(ErrorCodes::InvalidEpochIndex));
         }
         //only able to submit rewards for era that already started
