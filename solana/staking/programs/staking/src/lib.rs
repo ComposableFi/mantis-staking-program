@@ -85,7 +85,6 @@ pub mod restaking_v2 {
         let lst_stake_status = &mut ctx.accounts.stake_status;
 
         lst_stake_status.staker = *ctx.accounts.staker.to_account_info().key;
-        lst_stake_status.unstake_list = vec![];
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
