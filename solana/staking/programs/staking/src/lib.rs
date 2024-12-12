@@ -49,8 +49,17 @@ pub mod restaking_v2 {
     ) -> Result<()> {
         msg!("Initializng Restaking program");
 
-        let common_state = &mut ctx.accounts.common_state;
+        // validate parameters
+        let max_unstaking_period = 3600 * 24 * 30; // 30 days
+        require!(unstaking_period > 0 && unstaking_period <= max_unstaking_period, ErrorCodes::InvalidUnstakingPeriod);
+        
+        require!(epoch_0_start_timestamp_sec > Clock::get()?.unix_timestamp, ErrorCodes::InvalidEpoch0StartTime);
 
+        let max_epoch_duration = 3600 * 24 * 30 * 3; // 90 days
+        require!(epoch_duration > 0 && epoch_duration <= max_epoch_duration, ErrorCodes::InvalidEpochDuration);
+
+        // assigning parameters
+        let common_state = &mut ctx.accounts.common_state;
         common_state.admin = ctx.accounts.admin.key();
         common_state.bump = ctx.bumps.common_state;
         common_state.whitelisted_token = whitelisted_token;
@@ -1012,7 +1021,7 @@ pub mod restaking_v2 {
             epoch_number: epoch_index,
             total_reward_amount: reward_mode_1,
             total_stake_amount: new_total_staked_amount_1,
-            total_stake_mode_2: new_total_staked_amount_1,
+            total_stake_mode_2: new_total_staked_amount_2,
             total_reward_amount_mode_2: reward_mode_2,
         });
         common_state.total_staked_amount_mode_1 = new_total_staked_amount_1;
@@ -1094,9 +1103,14 @@ pub mod restaking_v2 {
     /// are already whitelisted. If they are the method fails to update the
     /// whitelisted token list.
     pub fn update_token_whitelist_staking(
-        ctx: Context<UpdateStakingParamsStaking>,
+        ctx: Context<UpdateStakingParams>,
         new_token_mint: Pubkey,
     ) -> Result<()> {
+        let current_timestamp = Clock::get()?.unix_timestamp;
+        if current_timestamp > ctx.accounts.common_state.epoch_0_start_timestamp {
+            return Err(error!(ErrorCodes::StakingAlreadyStarted));
+        }
+
         let staking_params = &mut ctx.accounts.common_state;
 
         if staking_params.whitelisted_token == new_token_mint {
@@ -1113,7 +1127,7 @@ pub mod restaking_v2 {
     /// This method for enable second mode of staking with liquid staking or disable/enable any of the modes any time.
     /// Only for admin
     pub fn update_token_pause_flag_staking(
-        ctx: Context<UpdateStakingParamsStaking>,
+        ctx: Context<UpdateStakingParams>,
         paused_mode_1: bool,
         paused_mode_2: bool,
     ) -> Result<()> {
@@ -1132,25 +1146,8 @@ pub mod restaking_v2 {
 }
 
 #[derive(Accounts)]
-pub struct InitializeStaking<'info> {
-    #[account(init, payer = admin, seeds = [COMMON_SEED], bump, space = CommonStateStaking::LEN)]
-    pub common_state: Account<'info, CommonStateStaking>,
-
-    /// The mint to distribute.
-    pub mint: Account<'info, Mint>,
-
-    #[account(mut)]
-    pub admin: Signer<'info>,
-
-    /// The [Associated Token] program.
-    pub associated_token_program: Program<'info, AssociatedToken>,
-
-    pub system_program: Program<'info, System>,
-}
-
-#[derive(Accounts)]
 pub struct InitializeStakingMode1<'info> {
-    #[account(init, payer = admin, seeds = [COMMON_SEED], bump, space = CommonStateStaking::LEN)]
+    #[account(init, payer = admin, seeds = [COMMON_SEED], bump, space = CommonStateStakingMode1::LEN)]
     pub common_state: Account<'info, CommonStateStakingMode1>,
 
     /// The mint to distribute.
@@ -1208,7 +1205,7 @@ pub struct DepositStakingMode2<'info> {
             common_state.key().to_bytes().as_ref()
         ],
         bump,
-        space = StakeState::LEN,
+        space = LSTStakeState::LEN,
         payer = staker
     )]
     pub stake_status: Account<'info, LSTStakeState>,
@@ -1567,7 +1564,7 @@ pub struct SubmitEpochRewards<'info> {
     pub common_state: Account<'info, CommonStateStakingMode1>,
 
     #[account(init_if_needed, payer = admin, seeds = [EPOCH_SEED, &[epoch_range_index]],
-        bump, space = 8 + EpochState::LEN)]
+        bump, space = EpochsAccount::LEN)]
     pub epochs_account_state: Account<'info, EpochsAccount>,
 
     pub token_mint: Account<'info, Mint>,
@@ -1589,15 +1586,6 @@ pub struct UpdateStakingParams<'info> {
 }
 
 #[derive(Accounts)]
-pub struct UpdateStakingParamsStaking<'info> {
-    #[account(mut)]
-    pub admin: Signer<'info>,
-
-    #[account(mut, seeds = [COMMON_SEED], bump, has_one = admin)]
-    pub common_state: Account<'info, CommonStateStaking>,
-}
-
-#[derive(Accounts)]
 pub struct UpdateAdmin<'info> {
     #[account(mut)]
     pub new_admin: Signer<'info>,
@@ -1605,24 +1593,6 @@ pub struct UpdateAdmin<'info> {
     #[account(mut, seeds = [COMMON_SEED], bump)]
     pub common_state: Account<'info, CommonStateStakingMode1>,
 }
-
-#[account]
-#[derive(Debug)]
-pub struct CommonStateStaking {
-    pub admin: Pubkey,
-    /// [Mint] of the token to be distributed.
-    pub mint: Pubkey,
-
-    pub unstaking_period: u64,
-
-    pub whitelisted_token: Pubkey,
-    /// Bump seed.
-    pub bump: u8,
-    pub paused_mode_1: bool,
-    pub paused_mode_2: bool,
-    pub new_admin_proposal: Option<Pubkey>,
-}
-
 #[account]
 #[derive(Debug)]
 pub struct CommonStateStakingMode1 {
@@ -1685,6 +1655,10 @@ pub struct EpochsAccount {
     pub last_200_epochs: Vec<EpochState>,
 }
 
+impl EpochsAccount {
+    pub const LEN: usize = 8 + std::mem::size_of::<EpochsAccount>() + EpochState::LEN * 200;
+}
+
 impl EpochState {
     pub const LEN: usize = std::mem::size_of::<EpochState>();
 }
@@ -1692,11 +1666,7 @@ impl EpochState {
 impl CommonStateStakingMode1 {
     //todo double check
     pub const LEN: usize =
-        8 + std::mem::size_of::<CommonStateStakingMode1>() + EpochState::LEN * 200;
-}
-
-impl CommonStateStaking {
-    pub const LEN: usize = 8 + std::mem::size_of::<CommonStateStaking>();
+        8 + std::mem::size_of::<CommonStateStakingMode1>();
 }
 
 /// Holds whether or not a claimant has claimed tokens.
@@ -1728,6 +1698,12 @@ pub struct LSTStakeState {
     pub unstake_list: Vec<StakerState>,
 }
 
+impl LSTStakeState {
+    pub const LEN: usize = 8 + std::mem::size_of::<LSTStakeState>() 
+        + 20 * std::mem::size_of::<StakerState>(); // for unstake_list: Vec<StakerState>
+}
+
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize)]
 pub struct StakerState {
     pub timestamp: i64,
@@ -1735,7 +1711,9 @@ pub struct StakerState {
 }
 
 impl StakeState {
-    pub const LEN: usize = 8 + std::mem::size_of::<StakeState>();
+    pub const LEN: usize = 8 + std::mem::size_of::<StakeState>() 
+        + 9 * std::mem::size_of::<StakerState>() // for stake_list: Vec<StakerState>
+        + 20 * std::mem::size_of::<StakerState>();    // for unstake_list: Vec<StakerState>
 }
 
 pub fn to_epoch_index(timestamp_sec: i64, epoch_0_start_timestamp_sec: i64, epoch_duration_sec: u64) -> u64 {
@@ -1744,6 +1722,12 @@ pub fn to_epoch_index(timestamp_sec: i64, epoch_0_start_timestamp_sec: i64, epoc
 
 #[error_code]
 pub enum ErrorCodes {
+    #[msg("UnstakingPeriod should be greater than zero and less than max period")]
+    InvalidUnstakingPeriod,
+    #[msg("Epoch0 startTimestamp should be greater than current timestamp")]
+    InvalidEpoch0StartTime,
+    #[msg("EpochDuration should be greater than zero and less than max duration")]
+    InvalidEpochDuration,
     #[msg("No proposed admin")]
     NoProposedAdmin,
     #[msg("Signer is not the proposed admin")]
@@ -1756,6 +1740,8 @@ pub enum ErrorCodes {
     NotEnoughTokensToStake,
     #[msg("Token is already whitelisted")]
     TokenAlreadyWhitelisted,
+    #[msg("Update whitelist token mint only before staking is started")]
+    StakingAlreadyStarted,
     #[msg("Validator is already added")]
     ValidatorAlreadyAdded,
     #[msg("Oracle address not found. Maybe its price doesnt need to be updated?")]
