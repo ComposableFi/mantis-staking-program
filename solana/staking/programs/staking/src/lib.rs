@@ -780,8 +780,12 @@ pub mod restaking_v2 {
                 if last_claim_epoch_id.is_none() && epochs_account.epoch_range_index != 1{
                     return Err(error!(ErrorCodes::InvalidEpochIndex));
                 }
-                else if last_claim_epoch_id.is_some() && last_claim_epoch_id.unwrap() != (epochs_account.epoch_range_index as u64 - 1){
-                    return Err(error!(ErrorCodes::InvalidEpochIndex));
+                else if last_claim_epoch_id.is_some(){
+                    let last_claimed_epoch_index = last_claim_epoch_id.unwrap();
+                    let epoch_rande_index = last_claimed_epoch_index % ((EPOCH_INDEX_CAPACITY as u64) - 1u64);
+                    if epoch_rande_index as u8 != epochs_account.epoch_range_index{
+                        return Err(error!(ErrorCodes::InvalidEpochIndex));
+                    }
                 }
             }
             if prev.is_none() {
