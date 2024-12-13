@@ -161,7 +161,11 @@ pub mod restaking_v2 {
         let common_state = &mut ctx.accounts.common_state;
         let stake_state = &mut ctx.accounts.stake_status;
 
-        stake_state.effect_vesting = false; //allow to unbond in function that vesting contract about staking actions on staking(this) contract side
+        if stake_state.effect_vesting.unwrap_or(false) {
+            return Err(error!(ErrorCodes::NeedToDepositViaInstructionThatNotifyVestingContract));
+        }
+
+        stake_state.effect_vesting = Some(false); //allow to unbond in function that vesting contract about staking actions on staking(this) contract side
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
@@ -232,7 +236,12 @@ pub mod restaking_v2 {
         let common_state = &mut ctx.accounts.common_state;
         let stake_state = &mut ctx.accounts.stake_status;
 
-        stake_state.effect_vesting = true; //need to set this flag to allow unbond only via function that will notify vesting about stop staking actions
+        if !stake_state.effect_vesting.unwrap_or(true) {
+            // need to continue with the deposit ix that doesn't notify vesting contract.
+            return Err(error!(ErrorCodes::NeedToDepositViaInstructionThatNotNotifyVestingContract));
+        }
+
+        stake_state.effect_vesting = Some(true); //need to set this flag to allow unbond only via function that will notify vesting about stop staking actions
         
         let stake_token_mint = &ctx.accounts.token_mint.key();
 
@@ -403,7 +412,8 @@ pub mod restaking_v2 {
         let common_state = &mut ctx.accounts.common_state;
         let staker_state = &mut ctx.accounts.stake_status;
 
-        if staker_state.effect_vesting {
+        if staker_state.effect_vesting.unwrap_or(false) {
+            // meaning user started staking with vesting mode
             return Err(error!(ErrorCodes::NeedToUnbondViaInstructionThatNotifyVestingContract));
         }
 
@@ -488,7 +498,8 @@ pub mod restaking_v2 {
         let common_state = &mut ctx.accounts.common_state;
         let staker_state = &mut ctx.accounts.stake_status;
 
-        if !staker_state.effect_vesting {
+        if !staker_state.effect_vesting.unwrap_or(true) {
+            // meaning user started staking with non-vesting mode
             return Err(error!(ErrorCodes::NeedToUnbondViaInstructionThatNotNotifyVestingContract));
         }
 
@@ -1713,7 +1724,7 @@ pub struct StakeState {
     // claim instruction timestamp. once it claim all rewards then need to store only last claim timestamp
     pub claim_timestamp: Option<i64>,
 
-    pub effect_vesting: bool,
+    pub effect_vesting: Option<bool>,
 }
 
 #[account]
@@ -1815,10 +1826,16 @@ pub enum ErrorCodes {
     #[msg("No rewards to claim")]
     NoRewardsToClaim,
 
+    #[msg("Need to deposit via instruction that notify vesting contract")]
+    NeedToDepositViaInstructionThatNotifyVestingContract,
+
+    #[msg("Need to deposit via instruction that doesn't notify vesting contract")]
+    NeedToDepositViaInstructionThatNotNotifyVestingContract,
+
     #[msg("Need to unbond via instruction that notify vesting contract")]
     NeedToUnbondViaInstructionThatNotifyVestingContract,
 
-    #[msg("Need to unbond via instruction that notify vesting contract")]
+    #[msg("Need to unbond via instruction that doesn't notify vesting contract")]
     NeedToUnbondViaInstructionThatNotNotifyVestingContract,
 
     #[msg("Too Many Epoch Accounts")]
@@ -1836,7 +1853,7 @@ pub(crate) fn validate_remaining_accounts(
     let seeds = seeds.as_ref();
 
     let (storage_account, _bump) = Pubkey::find_program_address(seeds, program_id);
-    if &storage_account != accounts[index].key && accounts[index].is_writable {
+    if &storage_account != accounts[index].key || accounts[index].is_writable {
         return Err(error!(ErrorCodes::AccountValidationFailedForEpochsAccount));
     }
     Ok(())
