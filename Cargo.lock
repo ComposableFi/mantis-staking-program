@@ -253,7 +253,7 @@ dependencies = [
  "arrayref",
  "base64 0.13.1",
  "bincode",
- "borsh 0.10.3",
+ "borsh 0.9.3",
  "bytemuck",
  "getrandom 0.2.11",
  "solana-program",
@@ -767,9 +767,9 @@ dependencies = [
 
 [[package]]
 name = "borsh"
-version = "0.10.3"
+version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4114279215a005bc675e386011e594e1d9b800918cea18fcadadcce864a2046b"
+checksum = "115e54d64eb62cdebad391c19efc9dce4981c690c85a33a12199d99bb9546fee"
 dependencies = [
  "borsh-derive 0.10.3",
  "hashbrown 0.13.2",
@@ -962,7 +962,7 @@ dependencies = [
 name = "cf-guest"
 version = "0.0.0"
 dependencies = [
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "bytemuck",
  "derive_more",
  "guestchain",
@@ -1961,7 +1961,7 @@ dependencies = [
 name = "guestchain"
 version = "0.0.0"
 dependencies = [
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "bytemuck",
  "derive_more",
  "ibc-core-client-context",
@@ -2397,7 +2397,7 @@ version = "0.50.0"
 source = "git+https://github.com/mina86/ibc-rs?rev=f07276383091f75b7ee8bff6fd434f8214ac5054#f07276383091f75b7ee8bff6fd434f8214ac5054"
 dependencies = [
  "base64 0.21.7",
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "derive_more",
  "displaydoc",
  "http 1.0.0",
@@ -2426,7 +2426,7 @@ name = "ibc-app-transfer-types"
 version = "0.50.0"
 source = "git+https://github.com/mina86/ibc-rs?rev=f07276383091f75b7ee8bff6fd434f8214ac5054#f07276383091f75b7ee8bff6fd434f8214ac5054"
 dependencies = [
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "derive_more",
  "displaydoc",
  "ibc-core",
@@ -2467,7 +2467,7 @@ name = "ibc-client-tendermint-types"
 version = "0.50.0"
 source = "git+https://github.com/mina86/ibc-rs?rev=f07276383091f75b7ee8bff6fd434f8214ac5054#f07276383091f75b7ee8bff6fd434f8214ac5054"
 dependencies = [
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "displaydoc",
  "ibc-core-client-types",
  "ibc-core-commitment-types",
@@ -2540,7 +2540,7 @@ name = "ibc-core-channel-types"
 version = "0.50.0"
 source = "git+https://github.com/mina86/ibc-rs?rev=f07276383091f75b7ee8bff6fd434f8214ac5054#f07276383091f75b7ee8bff6fd434f8214ac5054"
 dependencies = [
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "derive_more",
  "displaydoc",
  "ibc-core-client-types",
@@ -2594,7 +2594,7 @@ name = "ibc-core-client-types"
 version = "0.50.0"
 source = "git+https://github.com/mina86/ibc-rs?rev=f07276383091f75b7ee8bff6fd434f8214ac5054#f07276383091f75b7ee8bff6fd434f8214ac5054"
 dependencies = [
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "derive_more",
  "displaydoc",
  "ibc-core-commitment-types",
@@ -2614,7 +2614,7 @@ name = "ibc-core-commitment-types"
 version = "0.50.0"
 source = "git+https://github.com/mina86/ibc-rs?rev=f07276383091f75b7ee8bff6fd434f8214ac5054#f07276383091f75b7ee8bff6fd434f8214ac5054"
 dependencies = [
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "derive_more",
  "displaydoc",
  "ibc-primitives",
@@ -2644,7 +2644,7 @@ name = "ibc-core-connection-types"
 version = "0.50.0"
 source = "git+https://github.com/mina86/ibc-rs?rev=f07276383091f75b7ee8bff6fd434f8214ac5054#f07276383091f75b7ee8bff6fd434f8214ac5054"
 dependencies = [
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "derive_more",
  "displaydoc",
  "ibc-core-client-types",
@@ -2681,7 +2681,7 @@ name = "ibc-core-handler-types"
 version = "0.50.0"
 source = "git+https://github.com/mina86/ibc-rs?rev=f07276383091f75b7ee8bff6fd434f8214ac5054#f07276383091f75b7ee8bff6fd434f8214ac5054"
 dependencies = [
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "derive_more",
  "displaydoc",
  "ibc-core-channel-types",
@@ -2723,7 +2723,7 @@ name = "ibc-core-host-cosmos"
 version = "0.50.0"
 source = "git+https://github.com/mina86/ibc-rs?rev=f07276383091f75b7ee8bff6fd434f8214ac5054#f07276383091f75b7ee8bff6fd434f8214ac5054"
 dependencies = [
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "derive_more",
  "displaydoc",
  "ibc-app-transfer-types",
@@ -2747,7 +2747,7 @@ name = "ibc-core-host-types"
 version = "0.50.0"
 source = "git+https://github.com/mina86/ibc-rs?rev=f07276383091f75b7ee8bff6fd434f8214ac5054#f07276383091f75b7ee8bff6fd434f8214ac5054"
 dependencies = [
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "derive_more",
  "displaydoc",
  "ibc-primitives",
@@ -2776,7 +2776,7 @@ name = "ibc-core-router-types"
 version = "0.50.0"
 source = "git+https://github.com/mina86/ibc-rs?rev=f07276383091f75b7ee8bff6fd434f8214ac5054#f07276383091f75b7ee8bff6fd434f8214ac5054"
 dependencies = [
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "derive_more",
  "displaydoc",
  "ibc-core-host-types",
@@ -2805,7 +2805,7 @@ name = "ibc-primitives"
 version = "0.50.0"
 source = "git+https://github.com/mina86/ibc-rs?rev=f07276383091f75b7ee8bff6fd434f8214ac5054#f07276383091f75b7ee8bff6fd434f8214ac5054"
 dependencies = [
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "derive_more",
  "displaydoc",
  "ibc-proto",
@@ -2825,7 +2825,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dd4ee32b22d3b06f31529b956f4928e5c9a068d71e46cf6abfa19c31ca550553"
 dependencies = [
  "base64 0.21.7",
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "bytes",
  "flex-error",
  "ics23",
@@ -3089,7 +3089,7 @@ name = "lib"
 version = "0.0.0"
 dependencies = [
  "base64 0.21.7",
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "bytemuck",
  "derive_more",
  "rand 0.8.5",
@@ -3311,7 +3311,7 @@ version = "3.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ba8ee05284d79b367ae8966d558e1a305a781fc80c9df51f37775169117ba64f"
 dependencies = [
- "borsh 0.10.3",
+ "borsh 0.9.3",
  "num-derive 0.3.3",
  "num-traits",
  "solana-program",
@@ -3969,7 +3969,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bbbc0456f9f27c9ad16b6c3bf1b2a7fea61eebf900f4d024a0468b9a84fe0c1"
 dependencies = [
  "bincode",
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "bytemuck",
  "byteorder",
  "fast-math",
@@ -4605,7 +4605,7 @@ version = "0.0.0"
 dependencies = [
  "ascii 1.1.0",
  "base64 0.21.7",
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "bytemuck",
  "derive_more",
  "hex-literal",
@@ -5205,7 +5205,7 @@ dependencies = [
  "bincode",
  "bitflags 2.4.1",
  "blake3",
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "borsh 0.9.3",
  "bs58 0.4.0",
  "bv",
@@ -5425,7 +5425,7 @@ dependencies = [
  "base64 0.21.7",
  "bincode",
  "bitflags 2.4.1",
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "bs58 0.4.0",
  "bytemuck",
  "byteorder",
@@ -5493,7 +5493,7 @@ name = "solana-signature-verifier"
 version = "0.0.3"
 dependencies = [
  "base64 0.21.7",
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "bs58 0.5.0",
  "bytemuck",
  "derive_more",
@@ -5587,7 +5587,7 @@ dependencies = [
  "Inflector",
  "base64 0.21.7",
  "bincode",
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "bs58 0.4.0",
  "lazy_static",
  "log",
@@ -5777,7 +5777,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "992d9c64c2564cc8f63a4b508bf3ebcdf2254b0429b13cd1d31adb6162432a5f"
 dependencies = [
  "assert_matches",
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "num-derive 0.4.1",
  "num-traits",
  "solana-program",
@@ -5836,7 +5836,7 @@ version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2881dddfca792737c0706fa0175345ab282b1b0879c7d877bad129645737c079"
 dependencies = [
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "bytemuck",
  "solana-program",
  "solana-zk-token-sdk",
@@ -5976,7 +5976,7 @@ version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4c16ce3ba6979645fb7627aa1e435576172dd63088dc7848cb09aa331fa1fe4f"
 dependencies = [
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "solana-program",
  "spl-discriminator",
  "spl-pod",
@@ -6592,7 +6592,7 @@ version = "0.0.0"
 dependencies = [
  "ascii 1.1.0",
  "base64 0.21.7",
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "bytemuck",
  "derive_more",
  "hex-literal",
@@ -6782,7 +6782,7 @@ dependencies = [
  "anchor-spl",
  "base64 0.21.7",
  "bincode",
- "borsh 0.10.3",
+ "borsh 0.10.4",
  "bs58 0.5.0",
  "clap 4.4.18",
  "derive_more",
