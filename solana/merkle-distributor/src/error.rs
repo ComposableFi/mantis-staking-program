@@ -64,4 +64,7 @@ pub enum ErrorCode {
 
     #[msg("Exceeded Max Stake List")]
     ExceededMaxStakeList,
+
+    #[msg("Nothing claim back")]
+    NothingClaimBack,
 }

@@ -99,6 +99,11 @@ pub mod merkle_distributor {
     }
 
     #[allow(clippy::result_large_err)]
+    pub fn remove_claim(ctx: Context<RemoveLocked>, claimant: Pubkey) -> Result<()> {
+        handle_remove_claim(ctx, claimant)
+    }
+
+    #[allow(clippy::result_large_err)]
     pub fn clawback(ctx: Context<Clawback>) -> Result<()> {
         handle_clawback(ctx)
     }
