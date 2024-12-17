@@ -5,24 +5,27 @@ seeds = false
 skip-lint = false
 
 [programs.devnet]
-restaking = "8n3FHwYxFgQCQc2FNFkwDUf9mcqupxXcCvgfHbApMLv3"
-restaking_v2 = "H69iS4rPnrRAMciLJcpEY3tRtFro7Mo7a2YAU8Q1busv"
-solana_ibc = "2HLLVco5HvwWriNbUhmVwA2pCetRkpgrqwnjcsZdyTKT"
+# staking="67Ypf1ZfxRDvW3eKMcV1h6s9y7jfFyNJ5yWqMDDJ3Zvs"
+merkle_distributor="GVHsT5QaxEYjrSDt7bLGiQJ8xyzS2PD8byVVkcZUBsVR"
+# restaking = "8n3FHwYxFgQCQc2FNFkwDUf9mcqupxXcCvgfHbApMLv3"
+# restaking_v2 = "H69iS4rPnrRAMciLJcpEY3tRtFro7Mo7a2YAU8Q1busv"
+# solana_ibc = "2HLLVco5HvwWriNbUhmVwA2pCetRkpgrqwnjcsZdyTKT"
 
-[programs.localnet]
-restaking = "8n3FHwYxFgQCQc2FNFkwDUf9mcqupxXcCvgfHbApMLv3"
-restaking_v2 = "H69iS4rPnrRAMciLJcpEY3tRtFro7Mo7a2YAU8Q1busv"
-solana_ibc = "2HLLVco5HvwWriNbUhmVwA2pCetRkpgrqwnjcsZdyTKT"
+# [programs.localnet]
+# restaking = "8n3FHwYxFgQCQc2FNFkwDUf9mcqupxXcCvgfHbApMLv3"
+# restaking_v2 = "H69iS4rPnrRAMciLJcpEY3tRtFro7Mo7a2YAU8Q1busv"
+# solana_ibc = "2HLLVco5HvwWriNbUhmVwA2pCetRkpgrqwnjcsZdyTKT"
 
 [registry]
 url = "https://api.apr.dev"
 
 [provider]
-cluster = "Localnet"
-wallet = "/Users/dhruvjain/.config/solana/id.json"
+cluster = "Devnet"
+wallet = "/Users/mykyta/.config/solana/id.json"
 
 [workspace]
-members = ["solana/restaking/programs/restaking", "solana/solana-ibc/programs/solana-ibc", "solana/restaking-v2/programs/restaking-v2"]
+members = ["solana/merkle-distributor"]
+# members = ["solana/staking/programs/staking", "solana/merkle-distributor"]
 
 [scripts]
 test = "./solana-test.sh"
