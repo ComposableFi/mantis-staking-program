@@ -94,6 +94,17 @@ pub mod merkle_distributor {
     }
 
     #[allow(clippy::result_large_err)]
+    pub fn remove_new_claim(
+        ctx: Context<RemoveNewClaim>,
+        amount_unlocked: u64,
+        amount_locked: u64,
+        proof: Vec<[u8; 32]>,
+        claimant: Pubkey,
+    ) -> Result<()> {
+        handle_remove_new_claim(ctx, amount_unlocked, amount_locked, proof, claimant)
+    }
+
+    #[allow(clippy::result_large_err)]
     pub fn claim_locked(ctx: Context<ClaimLocked>) -> Result<()> {
         handle_claim_locked(ctx)
     }
