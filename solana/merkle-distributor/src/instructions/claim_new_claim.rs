@@ -23,6 +23,7 @@ const LEAF_PREFIX: &[u8] = &[0];
 
 /// [merkle_distributor::new_claim] accounts.
 #[derive(Accounts)]
+#[instruction(page_index: u8)]  //starting from 0
 pub struct ClaimNewClaim<'info> {
     /// The [MerkleDistributor].
     #[account(mut)]
@@ -41,6 +42,10 @@ pub struct ClaimNewClaim<'info> {
         payer = claimant
     )]
     pub claim_status: Account<'info, ClaimStatus>,
+
+    #[account(mut, seeds = [super::admin_new_claim::PAGE_SEED, &[page_index]],
+        bump)]
+    pub page_account_state: Account<'info, super::admin_new_claim::PageAccount>,
 
     /// Distributor ATA containing the tokens to distribute.
     #[account(
@@ -90,23 +95,25 @@ pub fn handle_claim_new_claim(
 
     let claimant_account = &ctx.accounts.claimant;
     
-    require!(ctx.remaining_accounts.len() >= 1, ErrorCode::InvalidRemainingAccountsLength);
-    let acc = ctx.remaining_accounts[0].clone();
-    let epochs_data = acc.data.try_borrow().expect("Expected data to be present");
-    let mut page_account: &[u8] = &epochs_data;
-    let page_account = super::PageAccount::try_deserialize(&mut page_account).expect("Failed to deserialize page account. remaining_accounts[0] should be a page account");
+    // require!(ctx.remaining_accounts.len() >= 1, ErrorCode::InvalidRemainingAccountsLength);
+    // let acc = ctx.remaining_accounts[0].clone();
+    // let epochs_data = acc.data.try_borrow().expect("Expected data to be present");
+    // let mut page_account: &[u8] = &epochs_data;
+    // let page_account = super::PageAccount::try_deserialize(&mut page_account).expect("Failed to deserialize page account. remaining_accounts[0] should be a page account");
 
-    let program_id = ctx.program_id;
-    validate_remaining_accounts(
-        &ctx.remaining_accounts,
-        &program_id,
-        page_account.page_index,
-    )?;
+    // let program_id = ctx.program_id;
+    // validate_remaining_accounts(
+    //     &ctx.remaining_accounts,
+    //     &program_id,
+    //     page_account.page_index,
+    // )?;
 
     let claimant = claimant_account.key();
 
+    let page_account_state = &ctx.accounts.page_account_state;
+
     //find claimant in page account
-    let claimant_vesting = page_account
+    let claimant_vesting = page_account_state
         .vesting_schedule_200_element
         .iter()
         .find(|x| x.claimant == claimant);
@@ -115,8 +122,15 @@ pub fn handle_claim_new_claim(
         return Err(ErrorCode::ClaimantNotFoundInPageAccount.into());
     };
 
+
+
     let amount_locked = claimant_vesting.amount_locked;
     let amount_unlocked = claimant_vesting.amount_unlocked;
+
+    let page_account_state = &mut ctx.accounts.page_account_state;
+
+    //remove claimant from page account
+    page_account_state.vesting_schedule_200_element.retain(|x| x.claimant != claimant);
     
 
     let claim_status = &mut ctx.accounts.claim_status;

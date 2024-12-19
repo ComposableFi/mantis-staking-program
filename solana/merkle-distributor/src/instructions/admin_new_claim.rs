@@ -43,22 +43,22 @@ pub struct AdminNewClaim<'info> {
 #[account]
 pub struct PageAccount {
     pub page_index: u8,
-    pub vesting_schedule_200_element: Vec<PageState>,
+    pub vesting_schedule_200_element: Vec<PageVestingItem>,
 }
 
 impl PageAccount {
-    pub const LEN: usize = 8 + std::mem::size_of::<PageAccount>() + PageState::LEN * 200;
+    pub const LEN: usize = 8 + std::mem::size_of::<PageAccount>() + PageVestingItem::LEN * 200;
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize)]
-pub struct PageState {
+pub struct PageVestingItem {
     pub claimant: Pubkey,
     pub amount_unlocked: u64,
     pub amount_locked: u64,
 }
 
-impl PageState {
-    pub const LEN: usize = std::mem::size_of::<PageState>();
+impl PageVestingItem {
+    pub const LEN: usize = std::mem::size_of::<PageVestingItem>();
 }
 
 /// Store the new vesting schedule for the claimant in the page account
@@ -98,7 +98,7 @@ pub fn handle_admin_new_claim(
         }
     }
 
-    page.vesting_schedule_200_element.push(PageState {
+    page.vesting_schedule_200_element.push(PageVestingItem {
         claimant,
         amount_unlocked,
         amount_locked,
