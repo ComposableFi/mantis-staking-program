@@ -72,5 +72,14 @@ pub enum ErrorCode {
     MaxElementsExceededForVestingSchedule,
 
     #[msg("Claim already exists")]
-    ClaimAlreadyExists
+    ClaimAlreadyExists,
+
+    #[msg("Account validation failed for page account")]
+    AccountValidationFailedForPageAccount,
+
+    #[msg("Invalid remaining accounts length")]
+    InvalidRemainingAccountsLength,
+
+    #[msg("Claimant not found in page account")]
+    ClaimantNotFoundInPageAccount,
 }

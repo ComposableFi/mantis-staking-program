@@ -61,12 +61,16 @@ pub struct RemoveLocked<'info> {
 ///     2. Check if the locked amount is greater than the locked amount withdrawn. if not return error code ArithmeticError
 #[allow(clippy::result_large_err)]
 pub fn handle_remove_claim(ctx: Context<RemoveLocked>, _claimant: Pubkey) -> Result<()> {
-    let distributor = &ctx.accounts.distributor;
+    let distributor = &mut ctx.accounts.distributor;
+
 
     let claim_status = &mut ctx.accounts.claim_status;
 
     let amount_to_transfer_back = claim_status.locked_amount.checked_sub(claim_status.locked_amount_withdrawn).ok_or(ErrorCode::ArithmeticError)?;
     claim_status.locked_amount_withdrawn = claim_status.locked_amount;
+
+    distributor.max_total_claim =  distributor.max_total_claim.checked_sub(amount_to_transfer_back).ok_or(ErrorCode::ArithmeticError)?;
+
 
     if amount_to_transfer_back == 0 {
         return Err(ErrorCode::NothingClaimBack.into());

@@ -16,7 +16,7 @@ use crate::{
     },
 };
 
-pub const EPOCH_SEED: &[u8] = b"epoch";
+pub const PAGE_SEED: &[u8] = b"pages";
 
 /// [merkle_distributor::new_claim] accounts.
 #[derive(Accounts)]
@@ -26,7 +26,7 @@ pub struct AdminNewClaim<'info> {
     #[account(mut)]
     pub distributor: Account<'info, MerkleDistributor>,
 
-    #[account(init_if_needed, payer = admin, seeds = [EPOCH_SEED, &[page_index]],
+    #[account(init_if_needed, payer = admin, seeds = [PAGE_SEED, &[page_index]],
         bump, space = PageAccount::LEN)]
     pub page_account_state: Account<'info, PageAccount>,
 
@@ -75,15 +75,19 @@ pub fn handle_admin_new_claim(
     ctx: Context<AdminNewClaim>,
     amount_unlocked: u64,
     amount_locked: u64,
-    _page_index: u8,
+    page_index: u8,
     claimant: Pubkey,
 ) -> Result<()> {
     let distributor = &mut ctx.accounts.distributor;
+
+    let total_new_claim = amount_unlocked.checked_add(amount_locked).ok_or(ErrorCode::ArithmeticError)?;
+    distributor.max_total_claim = distributor.max_total_claim.checked_add(total_new_claim).ok_or(ErrorCode::ArithmeticError)?;
 
     let curr_ts = Clock::get()?.unix_timestamp;
     require!(!distributor.clawed_back, ErrorCode::ClaimExpired);
 
     let page = &mut ctx.accounts.page_account_state;
+    page.page_index = page_index;
 
     require!(!page.vesting_schedule_200_element.len() < 200, ErrorCode::MaxElementsExceededForVestingSchedule);
 

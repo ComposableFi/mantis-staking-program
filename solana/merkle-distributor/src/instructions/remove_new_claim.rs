@@ -150,10 +150,7 @@ pub fn handle_remove_new_claim(
     )?;
 
     let distributor = &mut ctx.accounts.distributor;
-    distributor.total_amount_claimed = distributor
-        .total_amount_claimed
-        .checked_add(claim_status.unlocked_amount)
-        .ok_or(ErrorCode::ArithmeticError)?;
+    distributor.max_total_claim =  distributor.max_total_claim.checked_sub(total_back_amount).ok_or(ErrorCode::ArithmeticError)?;
 
     require!(
         distributor.total_amount_claimed <= distributor.max_total_claim,
