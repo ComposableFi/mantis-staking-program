@@ -94,6 +94,18 @@ pub mod merkle_distributor {
     }
 
     #[allow(clippy::result_large_err)]
+    pub fn admin_new_claim(
+        ctx: Context<AdminNewClaim>,
+        amount_unlocked: u64,
+        amount_locked: u64,
+        page_index: u8,
+        claimant: Pubkey,
+    ) -> Result<()> {
+        handle_admin_new_claim(ctx, amount_unlocked, amount_locked, page_index, claimant)
+    }
+
+
+    #[allow(clippy::result_large_err)]
     pub fn remove_new_claim(
         ctx: Context<RemoveNewClaim>,
         amount_unlocked: u64,

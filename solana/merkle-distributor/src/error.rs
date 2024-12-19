@@ -67,4 +67,10 @@ pub enum ErrorCode {
 
     #[msg("Nothing claim back")]
     NothingClaimBack,
+
+    #[msg("Max elements exceeded for vesting schedule")]
+    MaxElementsExceededForVestingSchedule,
+
+    #[msg("Claim already exists")]
+    ClaimAlreadyExists
 }

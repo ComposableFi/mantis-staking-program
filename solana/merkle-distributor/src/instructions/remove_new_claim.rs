@@ -56,7 +56,6 @@ pub struct RemoveNewClaim<'info> {
     #[account(mut, address = distributor.clawback_receiver)]
     pub to: Account<'info, TokenAccount>,
 
-    /// Who is claiming the tokens.
     #[account(mut, address = distributor.admin @ ErrorCode::Unauthorized)]
     pub admin: Signer<'info>,
 
