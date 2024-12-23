@@ -1608,7 +1608,7 @@ pub struct CommonStateStakingMode1 {
     pub new_admin_proposal: Option<Pubkey>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize)]
+#[account]
 pub struct EpochState {
     pub epoch_number: u64,
     pub total_stake_amount: u64,
@@ -1673,7 +1673,7 @@ impl LSTStakeState {
 }
 
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize)]
+#[account]
 pub struct StakerState {
     pub timestamp: i64,
     pub amount: u64,

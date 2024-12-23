@@ -1,12 +1,14 @@
 [toolchain]
+anchor_version = "0.29.0"
+# solana_version = "1.16.9" # Solana version to use
 
 [features]
 seeds = false
 skip-lint = false
 
 [programs.devnet]
-# staking="67Ypf1ZfxRDvW3eKMcV1h6s9y7jfFyNJ5yWqMDDJ3Zvs"
-merkle_distributor="GVHsT5QaxEYjrSDt7bLGiQJ8xyzS2PD8byVVkcZUBsVR"
+staking="67Ypf1ZfxRDvW3eKMcV1h6s9y7jfFyNJ5yWqMDDJ3Zvs"
+# merkle_distributor="GVHsT5QaxEYjrSDt7bLGiQJ8xyzS2PD8byVVkcZUBsVR"
 # restaking = "8n3FHwYxFgQCQc2FNFkwDUf9mcqupxXcCvgfHbApMLv3"
 # restaking_v2 = "H69iS4rPnrRAMciLJcpEY3tRtFro7Mo7a2YAU8Q1busv"
 # solana_ibc = "2HLLVco5HvwWriNbUhmVwA2pCetRkpgrqwnjcsZdyTKT"
@@ -24,8 +26,8 @@ cluster = "Devnet"
 wallet = "/Users/mykyta/.config/solana/id.json"
 
 [workspace]
-members = ["solana/merkle-distributor"]
-# members = ["solana/staking/programs/staking", "solana/merkle-distributor"]
+# members = ["solana/merkle-distributor"]
+members = ["solana/staking/programs/staking"]
 
 [scripts]
 test = "./solana-test.sh"
