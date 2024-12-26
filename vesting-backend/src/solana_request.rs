@@ -49,7 +49,7 @@ pub fn add_new_vesting_plan_on_solana_mantis(
 
     let client = if client.is_some() { client.unwrap() } else {
         Client::new_with_options(
-            Cluster::Mainnet,
+            Cluster::Devnet,
             wallet.clone(),
             CommitmentConfig::processed(),
         )
@@ -63,7 +63,7 @@ pub fn add_new_vesting_plan_on_solana_mantis(
         .instruction(ComputeBudgetInstruction::set_compute_unit_limit(1_000_000)) // Optional: Increase compute units if needed
         .accounts(vesting::accounts::AdminNewClaim {
             distributor: distributor,
-            page_account_state: Pubkey::find_program_address(&[b"pages", &[0]], &vesting::ID).0,
+            page_account_state: Pubkey::find_program_address(&[b"pages", &[page_index]], &vesting::ID).0,
             admin: wallet.pubkey(),
             token_program: anchor_spl::token::ID,
             system_program: solana_program::system_program::ID,
