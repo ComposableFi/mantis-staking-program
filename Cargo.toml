@@ -17,7 +17,7 @@ members = [
     "solana/write-account",
     "solana/merkle-distributor",
     "solana/verify",
-    "validator",
+    "validator", "vesting-backend",
 ]
 resolver = "2"
 
