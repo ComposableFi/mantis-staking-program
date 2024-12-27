@@ -3,7 +3,6 @@ name = "vesting-backend"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true
-rust-version.workspace = true
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -50,6 +49,12 @@ sp-core = { git = "https://github.com/paritytech/substrate", default-features = 
 sp-runtime = { git = "https://github.com/paritytech/substrate", default-features = false, branch = "polkadot-v0.9.42", features = [
     "std",
 ] }
+
+actix-web = "3"
+actix-cors = "0.6"
+utoipa-swagger-ui = { version = "3", features = ["actix-web"] }
+utoipa = { version = "3.3.0", features = ["actix_extras"] }
+actix-multipart = "0.5.0"
 
 [patch.crates-io]
 # aes-gcm-siv 0.10.3 and curve25519-dalek 3.x pin zeroize to <1.4
