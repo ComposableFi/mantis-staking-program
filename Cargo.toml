@@ -17,7 +17,9 @@ members = [
     "solana/write-account",
     "solana/merkle-distributor",
     "solana/verify",
-    "validator", "vesting-backend",
+    "validator",
+    "solana/staking/script",
+    "vesting-backend",
 ]
 resolver = "2"
 
@@ -91,6 +93,7 @@ tendermint-light-client-verifier = { version = "0.34.0", default-features = fals
 tokio = "1.35.1"
 toml = "0.8.8"
 uint = "0.9.5"
+dotenv = "0.15.0"
 
 cf-guest = { path = "common/cf-guest" }
 guestchain = { path = "common/guestchain" }
@@ -98,6 +101,7 @@ lib = { path = "common/lib" }
 memory = { path = "common/memory" }
 proto-utils = { path = "common/proto-utils" }
 restaking = { path = "solana/restaking/programs/restaking" }
+staking = { path = "solana/staking/programs/staking" }
 sealable-trie = { path = "common/sealable-trie" }
 solana-allocator = { path = "solana/allocator" }
 solana-ibc = { path = "solana/solana-ibc/programs/solana-ibc" }

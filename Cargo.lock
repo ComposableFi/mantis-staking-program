@@ -2827,6 +2827,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotenv"
+version = "0.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77c90badedccf4105eca100756a0b1289e191f6fcbdadd3cee1d2f614f97da8f"
+
+[[package]]
 name = "dyn-clone"
 version = "1.0.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9913,6 +9919,7 @@ dependencies = [
  "anchor-lang",
  "anchor-spl",
  "anyhow",
+ "bs58 0.5.0",
  "merkle-distributor",
  "pyth-solana-receiver-sdk",
  "solana-ibc",
@@ -9929,6 +9936,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e113fb6f3de07a243d434a56ec6f186dfd51cb08448239fe7bcae73f87ff28ff"
 dependencies = [
  "version_check",
+]
+
+[[package]]
+name = "staking-script"
+version = "0.1.0"
+dependencies = [
+ "anchor-client",
+ "anchor-lang",
+ "anchor-spl",
+ "anyhow",
+ "bs58 0.5.0",
+ "dotenv",
+ "pyth-solana-receiver-sdk",
+ "solana-ibc",
+ "solana-program",
+ "solana-signature-verifier",
+ "spl-associated-token-account",
+ "spl-token",
+ "staking",
 ]
 
 [[package]]
