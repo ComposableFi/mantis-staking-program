@@ -23,12 +23,12 @@ pub mod state;
 security_txt! {
     // Required fields
     name: "Merkle Distributor",
-    project_url: "https://jito.network/",
-    contacts: "email:support@jito.network",
-    policy: "https://github.com/jito-foundation/distributor",
+    project_url: "https://www.mantis.app/",
+    contacts: "email:support@composablefoundation.com",
+    policy: "https://github.com/ComposableFi/mantis-staking-program/solana/merkle-distributor",
     // Optional Fields
     preferred_languages: "en",
-    source_code: "https://github.com/jito-foundation/distributor"
+    source_code: "https://github.com/ComposableFi/mantis-staking-program/solana/merkle-distributor"
 }
 
 declare_id!("mERKcfxMC5SqJn4Ld4BUris3WKZZ1ojjWJ3A3J5CKxv");
@@ -96,6 +96,7 @@ pub mod merkle_distributor {
     #[allow(clippy::result_large_err)]
     pub fn claim_new_claim(
         ctx: Context<ClaimNewClaim>,
+        _page_index: u8,
     ) -> Result<()> {
         handle_claim_new_claim(ctx)
     }

@@ -19,6 +19,7 @@ members = [
     "solana/verify",
     "validator",
     "solana/staking/script",
+    "vesting-backend",
 ]
 resolver = "2"
 
