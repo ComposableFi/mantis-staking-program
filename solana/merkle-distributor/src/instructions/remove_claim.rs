@@ -63,6 +63,8 @@ pub struct RemoveLocked<'info> {
 pub fn handle_remove_claim(ctx: Context<RemoveLocked>, _claimant: Pubkey) -> Result<()> {
     let distributor = &mut ctx.accounts.distributor;
 
+    require!(!distributor.clawed_back, ErrorCode::ClaimExpired);
+
 
     let claim_status = &mut ctx.accounts.claim_status;
 
