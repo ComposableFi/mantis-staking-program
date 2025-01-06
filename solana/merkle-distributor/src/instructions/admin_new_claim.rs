@@ -89,7 +89,7 @@ pub fn handle_admin_new_claim(
     let page = &mut ctx.accounts.page_account_state;
     page.page_index = page_index;
 
-    require!(!page.vesting_schedule_200_element.len() < 200, ErrorCode::MaxElementsExceededForVestingSchedule);
+    require!(page.vesting_schedule_200_element.len() < 200, ErrorCode::MaxElementsExceededForVestingSchedule);
 
     //check if already exists
     for i in 0..page.vesting_schedule_200_element.len(){
