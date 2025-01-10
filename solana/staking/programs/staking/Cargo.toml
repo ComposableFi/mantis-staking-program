@@ -20,11 +20,10 @@ default = []
 [dependencies]
 anchor-lang = { workspace = true, features = ["init-if-needed"] }
 anchor-spl = { workspace = true, features = ["metadata"] }
-solana-ibc = { workspace = true, features = ["cpi"] }
 merkle-distributor = { workspace = true, features = ["cpi"] }
 solana-program.workspace = true
-solana-signature-verifier.workspace = true
-pyth-solana-receiver-sdk.workspace = true
+# solana-signature-verifier.workspace = true
+# pyth-solana-receiver-sdk.workspace = true
 bs58.workspace = true
 
 [dev-dependencies]
