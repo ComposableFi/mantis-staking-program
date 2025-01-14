@@ -30,3 +30,9 @@ And pass the flag to skip local validator while running the tests.
 anchor test --skip-local-validator --skip-build
 ```
 The `skip-build` has to be passed if you are running tests with `mocks` feature. So remember to build it with the command above before you run the tests.
+
+
+IdlError: Type not found
+https://github.com/coral-xyz/anchor/issues/651
+https://0xksure.medium.com/solana-anchor-idlerror-type-not-found-ac8897803856
+https://solana.stackexchange.com/questions/1382/idlerror-type-not-found
