@@ -50,7 +50,7 @@ impl PageAccount {
     pub const LEN: usize = 8 + std::mem::size_of::<PageAccount>() + PageVestingItem::LEN * 200;
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize)]
+#[derive(AnchorSerialize, AnchorDeserialize, Clone)]
 pub struct PageVestingItem {
     pub claimant: Pubkey,
     pub amount_unlocked: u64,

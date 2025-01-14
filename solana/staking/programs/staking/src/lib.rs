@@ -6,7 +6,7 @@ use anchor_spl::token::{Mint, Token, TokenAccount};
 use merkle_distributor::cpi::accounts::SetStake;
 
 
-declare_id!("67Ypf1ZfxRDvW3eKMcV1h6s9y7jfFyNJ5yWqMDDJ3Zvs");
+declare_id!("FHz32Yt7YGq5r1du4f1p7kwBMvDb1MPPEuXFKYX5FjrA");
 
 pub const COMMON_SEED: &[u8] = b"common";
 pub const EPOCH_SEED: &[u8] = b"epoch";
@@ -1608,7 +1608,7 @@ pub struct CommonStateStakingMode1 {
     pub new_admin_proposal: Option<Pubkey>,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize)]
+#[derive(AnchorSerialize, AnchorDeserialize, Clone)]
 pub struct EpochState {
     pub epoch_number: u64,
     pub total_stake_amount: u64,
@@ -1673,7 +1673,7 @@ impl LSTStakeState {
 }
 
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize)]
+#[derive(AnchorSerialize, AnchorDeserialize, Clone)]
 pub struct StakerState {
     pub timestamp: i64,
     pub amount: u64,
