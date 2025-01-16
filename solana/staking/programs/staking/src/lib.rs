@@ -961,6 +961,18 @@ pub mod restaking_v2 {
             return Err(error!(ErrorCodes::EpochAlreadySubmitted));
         }
 
+        if epoch_index > 0 {
+            // check if previous epoch is already submitted.
+            let prev_epoch_index = epoch_index - 1;
+            let prev_epoch_exist = epochs_account_state
+                .last_200_epochs
+                .iter()
+                .find(|x| x.epoch_number == prev_epoch_index);
+            if prev_epoch_exist.is_none() {
+                return Err(error!(ErrorCodes::EpochShouldBeSubmittedSequentially));
+            }
+        }
+
         let reward_portion = epoch_rewards
             .checked_div(
                 new_total_staked_amount_1
@@ -1737,6 +1749,9 @@ pub enum ErrorCodes {
 
     #[msg("Epoch already submitted")]
     EpochAlreadySubmitted,
+
+    #[msg("Epoch should be submitted sequentially")]
+    EpochShouldBeSubmittedSequentially,
 
     #[msg("Not enough stake to rebond")]
     NotEnoughUnstakeToRebond,
