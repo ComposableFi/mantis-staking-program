@@ -6,7 +6,7 @@ use anchor_spl::token::{Mint, Token, TokenAccount};
 use merkle_distributor::cpi::accounts::SetStake;
 
 
-declare_id!("FHz32Yt7YGq5r1du4f1p7kwBMvDb1MPPEuXFKYX5FjrA");
+declare_id!("5PujkewSWnUReKNefvXT51iB1X6FiKXwxFeUcGDSDPp9");
 
 pub const COMMON_SEED: &[u8] = b"common";
 pub const EPOCH_SEED: &[u8] = b"epoch";
