@@ -31,7 +31,7 @@ security_txt! {
     source_code: "https://github.com/ComposableFi/mantis-staking-program/solana/merkle-distributor"
 }
 
-declare_id!("mERKcfxMC5SqJn4Ld4BUris3WKZZ1ojjWJ3A3J5CKxv");
+declare_id!("L9T6ufqDwD8YZBRRxRv4AGmLvebnRDqGF4DbZFJeodF");
 
 #[program]
 pub mod merkle_distributor {

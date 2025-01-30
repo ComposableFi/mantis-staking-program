@@ -18,7 +18,7 @@ pub struct ClaimStatus {
     pub staked_list: Vec<StakedItem>,
 }
 
-#[account]
+#[derive(AnchorSerialize, AnchorDeserialize, Clone)]
 #[derive(InitSpace)]
 pub struct StakedItem{
     pub stake_timestamp_start: Option<i64>,
