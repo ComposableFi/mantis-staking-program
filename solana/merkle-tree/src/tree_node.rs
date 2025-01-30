@@ -14,18 +14,8 @@ pub struct TreeNode {
     pub claimant: Pubkey,
     /// Claimant's proof of inclusion in the Merkle Tree
     pub proof: Option<Vec<[u8; 32]>>,
-    /// Total amount unlocked under staker allocation
-    pub total_unlocked_staker: u64,
-    /// Total amount locked under staker allocation
-    pub total_locked_staker: u64,
-    /// Total amount unlocked under searcher allocation
-    pub total_unlocked_searcher: u64,
-    /// Total amount locked under searcher allocation
-    pub total_locked_searcher: u64,
-    /// Total amount unlocked under validator allocation
-    pub total_unlocked_validator: u64,
-    /// Total amount locked under validator allocation
-    pub total_locked_validator: u64,
+    pub total_unlocked: u64,
+    pub total_locked: u64,
 }
 
 impl TreeNode {
@@ -46,20 +36,12 @@ impl TreeNode {
 
     /// Get total amount of unlocked tokens for this claimant
     pub fn amount_unlocked(&self) -> u64 {
-        self.total_unlocked_searcher
-            .checked_add(self.total_unlocked_validator)
-            .unwrap()
-            .checked_add(self.total_unlocked_staker)
-            .unwrap()
+        self.total_unlocked
     }
 
     /// Get total amount of locked tokens for this claimant
     pub fn amount_locked(&self) -> u64 {
-        self.total_locked_searcher
-            .checked_add(self.total_locked_validator)
-            .unwrap()
-            .checked_add(self.total_locked_staker)
-            .unwrap()
+        self.total_locked
     }
 }
 
@@ -73,31 +55,15 @@ impl From<CsvEntry> for TreeNode {
         let mut node = Self {
             claimant: Pubkey::from_str(entry.pubkey.as_str()).unwrap(),
             proof: None,
-            total_unlocked_staker: 0,
-            total_locked_staker: 0,
-            total_unlocked_searcher: 0,
-            total_locked_searcher: 0,
-            total_unlocked_validator: 0,
-            total_locked_validator: 0,
+            total_unlocked: 0,
+            total_locked: 0,
         };
 
         // CSV entry uses UI amounts; we convert to native amounts here
         let amount_unlocked = ui_amount_to_token_amount(entry.amount_unlocked);
         let amount_locked = ui_amount_to_token_amount(entry.amount_locked);
-        match entry.category {
-            AirdropCategory::Staker => {
-                node.total_unlocked_staker = amount_unlocked;
-                node.total_locked_staker = amount_locked;
-            }
-            AirdropCategory::Validator => {
-                node.total_unlocked_validator = amount_unlocked;
-                node.total_locked_validator = amount_locked;
-            }
-            AirdropCategory::Searcher => {
-                node.total_unlocked_searcher = amount_unlocked;
-                node.total_locked_searcher = amount_locked;
-            }
-        }
+        node.total_unlocked = amount_unlocked;
+        node.total_locked = amount_locked;
         node
     }
 }
@@ -111,12 +77,8 @@ mod tests {
         let tree_node = TreeNode {
             claimant: Pubkey::default(),
             proof: None,
-            total_unlocked_staker: 0,
-            total_locked_staker: 0,
-            total_unlocked_searcher: 0,
-            total_locked_searcher: 0,
-            total_unlocked_validator: 0,
-            total_locked_validator: 0,
+            total_unlocked: 0,
+            total_locked: 0,
         };
         let serialized = serde_json::to_string(&tree_node).unwrap();
         let deserialized: TreeNode = serde_json::from_str(&serialized).unwrap();
