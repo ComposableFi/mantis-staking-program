@@ -329,6 +329,11 @@ fn process_new_distributor(args: &Args, new_distributor_args: &NewDistributorArg
 
     let keypair = Keypair::from_bytes(&private_key_bytes).unwrap();
     println!("This is pubkey {}", keypair.pubkey().to_string());
+
+    let ret_back = get_associated_token_address(
+        &keypair.pubkey(),
+        &args.mint,
+    );
     
     // let keypair = read_keypair_file(&args.keypair_path).expect("Failed reading keypair file");
 
@@ -356,10 +361,12 @@ fn process_new_distributor(args: &Args, new_distributor_args: &NewDistributorArg
 
     println!("creating new distributor with args: {new_distributor_args:#?}");
 
+    
+
     let new_distributor_ix = Instruction {
         program_id: args.program_id,
         accounts: merkle_distributor::accounts::NewDistributor {
-            clawback_receiver: new_distributor_args.clawback_receiver_token_account,
+            clawback_receiver: ret_back,
             mint: args.mint,
             token_vault,
             distributor: distributor_pubkey,

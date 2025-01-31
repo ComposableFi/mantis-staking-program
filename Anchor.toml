@@ -6,7 +6,7 @@ seeds = false
 skip-lint = false
 
 [programs.devnet]
-staking = "5dNR1Lav7T4WNbZUHd2EFMZ71Rfhz3sEFGyR6tgWB5uK"
+merkle_distributor = "5ckfApHt2MyjGx7dEKADMtkNuGEgxmVJzVTE5Evh43Wc"
 
 [registry]
 url = "https://api.apr.dev"
@@ -16,7 +16,7 @@ cluster = "Devnet"
 wallet = "/Users/mykyta/.config/solana/id.json"
 
 [workspace]
-members = ["solana/staking/programs/staking"]
+members = ["solana/merkle-distributor"]
 
 [scripts]
 test = "./solana-test.sh"
