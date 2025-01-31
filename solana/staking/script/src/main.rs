@@ -13,8 +13,13 @@ use anyhow::Result;
 use bs58;
 use dotenv::dotenv;
 
+use spl_associated_token_account::get_associated_token_address;
 use staking::accounts::InitializeStakingMode1;
+use staking::accounts::DepositStakingMode1;
+
 use staking::instruction::InitializeStaking;
+use staking::instruction::DepositAndStakeMode1;
+use staking::STAKE_STATUS;
 
 pub const COMMON_SEED: &[u8] = b"common";
 pub const EPOCH_SEED: &[u8] = b"epoch";
@@ -41,7 +46,7 @@ fn _simulate_tx(client: RpcClient, transaction: Transaction) {
     }
 }
 
-fn main2() -> Result<()> {
+fn main() -> Result<()> {
     dotenv().ok();
 
     let env_whitelist_mint = std::env::var("WHITELIST_MINT").expect("WHITELIST_MINT must be set.");
@@ -81,6 +86,20 @@ fn main2() -> Result<()> {
         &program_id,
     )
     .0;
+    
+    let staker_token_account = get_associated_token_address(
+        &authority.pubkey(),
+        &token_mint_key,
+    );;
+
+
+
+    let stake_status = Pubkey::find_program_address(
+        &[STAKE_STATUS, &authority.pubkey().as_ref(), common_state.as_ref()],
+        &program_id,
+    )
+    .0;
+
 
     let unstaking_period = 3600 * 24 * 10; // 10 days
     let epoch_0_start_timestamp_sec = 1740555334; //Wed Feb 26 2025 07:35:34 GMT+0000
@@ -88,21 +107,23 @@ fn main2() -> Result<()> {
 
     let tx = program
         .request()
-        .accounts(InitializeStakingMode1 {
-            admin: authority.pubkey(),
-            mint: token_mint_key,
-            reward_token_account,
+        .accounts(DepositStakingMode1 {
+            // admin: authority.pubkey(),
+            // mint: token_mint_key,
+            // reward_token_account,
             common_state,
+            staker: authority.pubkey(),
+            staker_token_account: staker_token_account,
+            token_mint: token_mint_key,
+            escrow_token_account: reward_token_account,
+            fee_payer: authority.pubkey(),
+            stake_status: stake_status,
             token_program: anchor_spl::token::ID,
             associated_token_program: anchor_spl::associated_token::ID,
             system_program: solana_program::system_program::ID,
         })
-        .args(InitializeStaking {
-            whitelisted_token: token_mint_key,
-            paused: false,
-            unstaking_period,
-            epoch_0_start_timestamp_sec,
-            epoch_duration
+        .args(DepositAndStakeMode1 {
+            amount: 10000000,
         })
         .payer(authority.clone())
         .signer(&*authority)
@@ -119,7 +140,7 @@ fn main2() -> Result<()> {
     Ok(())
 }
 
-fn main() -> Result<()> {
+fn main2() -> Result<()> {
     dotenv().ok();
 
     let env_whitelist_mint = std::env::var("WHITELIST_MINT").expect("WHITELIST_MINT must be set.");
