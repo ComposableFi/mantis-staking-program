@@ -6,7 +6,7 @@ seeds = false
 skip-lint = false
 
 [programs.devnet]
-staking = "5PujkewSWnUReKNefvXT51iB1X6FiKXwxFeUcGDSDPp9"
+staking = "5dNR1Lav7T4WNbZUHd2EFMZ71Rfhz3sEFGyR6tgWB5uK"
 
 [registry]
 url = "https://api.apr.dev"

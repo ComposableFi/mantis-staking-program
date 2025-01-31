@@ -6,7 +6,7 @@ use anchor_spl::token::{Mint, Token, TokenAccount};
 use merkle_distributor::cpi::accounts::SetStake;
 
 
-declare_id!("5PujkewSWnUReKNefvXT51iB1X6FiKXwxFeUcGDSDPp9");
+declare_id!("5dNR1Lav7T4WNbZUHd2EFMZ71Rfhz3sEFGyR6tgWB5uK");
 
 pub const COMMON_SEED: &[u8] = b"common";
 pub const EPOCH_SEED: &[u8] = b"epoch";
@@ -1198,7 +1198,7 @@ pub struct DepositStakingMode1<'info> {
     pub fee_payer: Signer<'info>,
 
     #[account(mut, seeds = [COMMON_SEED], bump)]
-    pub common_state: Account<'info, CommonStateStakingMode1>,
+    pub common_state: Box<Account<'info, CommonStateStakingMode1>>,
 
     /// Stake status PDA
     #[account(
@@ -1212,7 +1212,7 @@ pub struct DepositStakingMode1<'info> {
         space = StakeState::LEN,
         payer = staker
     )]
-    pub stake_status: Account<'info, StakeState>,
+    pub stake_status: Box<Account<'info, StakeState>>,
 
     pub token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
@@ -1563,7 +1563,7 @@ pub struct UpdateAdmin<'info> {
     pub common_state: Account<'info, CommonStateStakingMode1>,
 }
 #[account]
-#[derive(Debug)]
+#[derive(Debug, InitSpace)]
 pub struct CommonStateStakingMode1 {
     pub admin: Pubkey,
     /// [Mint] of the token to be distributed.
@@ -1644,8 +1644,8 @@ impl CommonStateStakingMode1 {
 pub struct StakeState {
     /// Authority that staked the tokens.
     pub staker: Pubkey,
-    /// list on stake: when and how many token staked
-    /// this field need to keep track of total share of staker in the total stake for each epoch
+    // /// list on stake: when and how many token staked
+    // /// this field need to keep track of total share of staker in the total stake for each epoch
     pub stake_list: Vec<StakerState>,
     /// list on unstake: when and how many token unstaked
     /// this field need to keep track of unstake queue to let user unstake only after unstaking period
