@@ -5367,6 +5367,7 @@ dependencies = [
  "anchor-lang",
  "anchor-spl",
  "clap 4.5.23",
+ "dotenv",
  "jito-merkle-tree",
  "merkle-distributor",
  "solana-program",

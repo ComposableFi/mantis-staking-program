@@ -1,7 +1,7 @@
 extern crate jito_merkle_tree;
 extern crate merkle_distributor;
 
-use std::path::PathBuf;
+use std::{path::PathBuf, str::FromStr};
 
 use anchor_lang::{prelude::Pubkey, AccountDeserialize, InstructionData, Key, ToAccountMetas};
 use anchor_spl::token;
@@ -14,9 +14,7 @@ use merkle_distributor::state::merkle_distributor::MerkleDistributor;
 use solana_program::instruction::Instruction;
 use solana_rpc_client::rpc_client::RpcClient;
 use solana_sdk::{
-    account::Account, commitment_config::CommitmentConfig,
-    compute_budget::ComputeBudgetInstruction, signature::read_keypair_file, signer::Signer,
-    transaction::Transaction,
+    account::Account, bs58, commitment_config::CommitmentConfig, compute_budget::ComputeBudgetInstruction, signature::{read_keypair_file, Keypair}, signer::Signer, transaction::Transaction
 };
 use spl_associated_token_account::{
     get_associated_token_address, instruction::create_associated_token_account,
@@ -56,6 +54,8 @@ pub struct Args {
     #[clap(long)]
     pub priority: Option<u64>,
 }
+
+// cargo run new-distributor --mint 4dzPmLDFSpuaCcTUoQjw71Bq8u8RWgHJQcLS63Y8ZrZp --staking 5dNR1Lav7T4WNbZUHd2EFMZ71Rfhz3sEFGyR6tgWB5uK --clawback-receiver-token-account 5pT9ijgv2Qpxn4ux4u4crCCJhgAe4w7GoeaCPJKgP4NW --start-vesting-ts 1738340679 --end-vesting-ts 1749350679 --merkle-tree-path /Users/mykyta/development/composable/mantis-staking-program/solana/merkle-tree/test_fixtures/test_csv.csv --clawback-start-ts 1749950679
 
 // Subcommands
 #[derive(Subcommand, Debug)]
@@ -321,10 +321,20 @@ fn check_distributor_onchain_matches(
 }
 
 fn process_new_distributor(args: &Args, new_distributor_args: &NewDistributorArgs) {
+    use dotenv::dotenv;
+    dotenv().ok();
+
+    let env_siner_private_key = std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
+    let private_key_bytes = bs58::decode(env_siner_private_key).into_vec().unwrap();
+
+    let keypair = Keypair::from_bytes(&private_key_bytes).unwrap();
+    println!("This is pubkey {}", keypair.pubkey().to_string());
+    
+    // let keypair = read_keypair_file(&args.keypair_path).expect("Failed reading keypair file");
+
     let client = RpcClient::new_with_commitment(&args.rpc_url, CommitmentConfig::finalized());
 
-    let keypair = read_keypair_file(&args.keypair_path).expect("Failed reading keypair file");
-    let merkle_tree = AirdropMerkleTree::new_from_file(&new_distributor_args.merkle_tree_path)
+    let merkle_tree = AirdropMerkleTree::new_from_csv(&new_distributor_args.merkle_tree_path)
         .expect("failed to read");
     let (distributor_pubkey, _bump) =
         get_merkle_distributor_pda(&args.program_id, &args.mint, args.airdrop_version);

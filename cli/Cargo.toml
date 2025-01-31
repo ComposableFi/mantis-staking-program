@@ -13,3 +13,4 @@ solana-program = { workspace = true }
 solana-rpc-client = { workspace = true }
 solana-sdk = { workspace = true }
 spl-associated-token-account = { workspace = true }
+dotenv = { workspace = true }
