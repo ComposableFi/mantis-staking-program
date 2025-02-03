@@ -46,7 +46,20 @@ fn _simulate_tx(client: RpcClient, transaction: Transaction) {
     }
 }
 
+pub fn get_function_hash(namespace: &str, name: &str) -> [u8; 8] {
+    let preimage = format!("{}:{}", namespace, name);
+    let mut sighash = [0u8; 8];
+    sighash.copy_from_slice(&solana_program::hash::hash(preimage.as_bytes()).to_bytes()[..8]);
+    sighash
+}
+
 fn main() -> Result<()> {
+    // let hash = get_function_hash("global", "deposit_and_stake_mode_1");
+    // println!("Hash: {:?}", hash);
+    // panic!("Done");
+
+
+
     dotenv().ok();
 
     let env_whitelist_mint = std::env::var("WHITELIST_MINT").expect("WHITELIST_MINT must be set.");
