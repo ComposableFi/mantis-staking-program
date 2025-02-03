@@ -148,11 +148,18 @@ fn main() {
 }
 
 fn process_new_claim(args: &Args, claim_args: &ClaimArgs) {
-    let keypair = read_keypair_file(&args.keypair_path).expect("Failed reading keypair file");
+    use dotenv::dotenv;
+    dotenv().ok();
+
+    let env_siner_private_key = std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
+    let private_key_bytes = bs58::decode(env_siner_private_key).into_vec().unwrap();
+
+    let keypair = Keypair::from_bytes(&private_key_bytes).unwrap();
+    // let keypair = read_keypair_file(&args.keypair_path).expect("Failed reading keypair file");
     let claimant = keypair.pubkey();
     println!("Claiming tokens for user {}...", claimant);
 
-    let merkle_tree = AirdropMerkleTree::new_from_file(&claim_args.merkle_tree_path)
+    let merkle_tree = AirdropMerkleTree::new_from_csv(&claim_args.merkle_tree_path)
         .expect("failed to load merkle tree from file");
 
     let (distributor, _bump) =
@@ -183,6 +190,12 @@ fn process_new_claim(args: &Args, claim_args: &ClaimArgs) {
             }
         }
     }
+    let x = get_associated_token_address(&distributor, &args.mint);
+    println!("distributor: {distributor}");
+    println!("claim_status: {claim_status_pda}");
+    println!("from: {x}");
+    println!("to: {claimant_ata}");
+    println!("claimant: {claimant}");
 
     let new_claim_ix = Instruction {
         program_id: args.program_id,
@@ -217,7 +230,15 @@ fn process_new_claim(args: &Args, claim_args: &ClaimArgs) {
 }
 
 fn process_claim(args: &Args, claim_args: &ClaimArgs) {
-    let keypair = read_keypair_file(&args.keypair_path).expect("Failed reading keypair file");
+    use dotenv::dotenv;
+    dotenv().ok();
+
+    let env_siner_private_key = std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
+    let private_key_bytes = bs58::decode(env_siner_private_key).into_vec().unwrap();
+
+    let keypair = Keypair::from_bytes(&private_key_bytes).unwrap();
+    println!("This is pubkey {}", keypair.pubkey().to_string());
+    // let keypair = read_keypair_file(&args.keypair_path).expect("Failed reading keypair file");
     let claimant = keypair.pubkey();
 
     let priority_fee = args.priority.unwrap_or(0);
@@ -247,6 +268,13 @@ fn process_claim(args: &Args, claim_args: &ClaimArgs) {
     let claimant_ata = get_associated_token_address(&claimant, &args.mint);
 
     let mut ixs = vec![];
+    println!("distributed pubkey: {distributor}");
+    println!("claim_status: {claim_status_pda}");
+    let x = get_associated_token_address(&distributor, &args.mint);
+    println!("from: {x}");
+    println!("to: {claimant_ata}");
+    println!("claimant: {claimant}");
+    // return;
 
     let claim_ix = Instruction {
         program_id: args.program_id,
