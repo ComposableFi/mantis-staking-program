@@ -67,6 +67,9 @@ pub async fn eth_signature_valid() {
     let signature = wallet.sign_message("hello world").await.unwrap();
 
     let signature_string = signature.to_string();
+    let wallet_address  = wallet.address();
+    let address_str: H160 = "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1".parse().unwrap();
+    // panic!("wallet_address: {}", wallet_address);
     let result = validate_eth_signature(&signature_string, wallet.address(), "hello world");
     assert!(result.is_ok());
 }

@@ -1,6 +1,8 @@
 mod verify;
 mod solana_request;
 
+use cosmrs::tendermint::signature;
+use sp_core::H160;
 use verify::validate_eth_signature;
 use solana_request::add_new_vesting_plan_on_solana_mantis;
 
@@ -14,10 +16,11 @@ use utoipa::{
 };
 
 #[derive(Serialize, Deserialize, ToSchema)]
-struct SignatureParams {
+pub struct SignatureParams {
     signatures: String,
     pubkey: String,
-    message: String
+    message: String,
+    network: u8, //0 eth, 1 cosmos,2 polkadot
 }
 
 //post method to store new CmcSymbols
@@ -33,11 +36,31 @@ struct SignatureParams {
     )
 )]
 pub async fn submit_signature(
-    signature_params: web::Json<SignatureParams>,   // Extracting intent_id from the URL path
+    signature_params: web::Json<SignatureParams>,
 ) -> impl Responder {
     let post_params = signature_params.into_inner();
 
-    return HttpResponse::Ok().body("Successfully stored the CmcSymbol");
+    if post_params.network == 0 {
+        let address_str: H160 = post_params.pubkey.parse().unwrap();
+        let result = validate_eth_signature(&post_params.signatures, address_str, &post_params.message);
+        if result.is_ok() {
+            return HttpResponse::Ok().body("Successfully validate signature");
+        }
+    } else if post_params.network == 2 {
+        let result = verify::verify_polkadot_signature(&post_params.message.as_bytes(), &post_params.signatures.as_bytes(), &post_params.pubkey);
+        if result {
+            return HttpResponse::Ok().body("Successfully stored parsed signature");
+        }
+    }
+    // } else if post_params.network == 1 {
+    //     let result = signature::verify(&post_params.signatures.as_bytes(), &post_params.message.as_bytes(), &post_params.pubkey.as_bytes());
+    //     if result {
+    //         return HttpResponse::Ok().body("Successfully stored parsed signature");
+    //     }
+    // }
+    
+
+    return HttpResponse::Ok().body("Successfully stored parsed signature");
     
     // return HttpResponse::BadRequest().body("Failed to store the CmcSymbol");
 }
