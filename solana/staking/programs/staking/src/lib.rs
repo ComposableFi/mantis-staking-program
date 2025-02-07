@@ -6,7 +6,7 @@ use anchor_spl::token::{Mint, Token, TokenAccount};
 use merkle_distributor::cpi::accounts::SetStake;
 
 
-declare_id!("5dNR1Lav7T4WNbZUHd2EFMZ71Rfhz3sEFGyR6tgWB5uK");
+declare_id!("CCADDBBKBcaaXZsCcyGUJZvsBAPt4gDaCxqabeJSYHiu");
 
 pub const COMMON_SEED: &[u8] = b"common";
 pub const EPOCH_SEED: &[u8] = b"epoch";
@@ -383,7 +383,7 @@ pub mod restaking_v2 {
     /// Fails if
     /// - staker does not have enough stake to unbond
     /// - staker did not claim rewards before unbonding in current epoch
-    pub fn unbond_staking_mode_1(ctx: Context<WithdrawStakingMode1>, amount: u64) -> Result<()> {
+    pub fn unbond_staking_mode_1(ctx: Context<WithdrawStakingMode1>, amount: u64, ignore_claim: bool) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let staker_state = &mut ctx.accounts.stake_status;
 
@@ -421,7 +421,12 @@ pub mod restaking_v2 {
                 common_state.epoch_duration,
             ) != current_epoch_id
         {
-            return Err(error!(ErrorCodes::ClaimRewardsBeforeUnstake));
+            if !ignore_claim {
+                return Err(error!(ErrorCodes::ClaimRewardsBeforeUnstake));
+            }
+            else{
+                staker_state.claim_timestamp = Some(Clock::get()?.unix_timestamp);
+            }
         }
 
         let mut total_unstake = amount;
@@ -457,7 +462,7 @@ pub mod restaking_v2 {
     /// Fails if
     /// - staker does not have enough stake to unbond
     /// - staker did not claim rewards before unbonding in current epoch
-    pub fn unbond_staking_stop_vesting_mode_1<'a, 'info>(ctx: Context<'a, 'a, 'a, 'info, WithdrawStakingAndStopVestingMode1<'info>>, amount: u64) -> Result<()> {
+    pub fn unbond_staking_stop_vesting_mode_1<'a, 'info>(ctx: Context<'a, 'a, 'a, 'info, WithdrawStakingAndStopVestingMode1<'info>>, amount: u64, ignore_claim: bool) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let staker_state = &mut ctx.accounts.stake_status;
 
@@ -495,7 +500,12 @@ pub mod restaking_v2 {
                 common_state.epoch_duration,
             ) != current_epoch_id
         {
-            return Err(error!(ErrorCodes::ClaimRewardsBeforeUnstake));
+            if !ignore_claim {
+                return Err(error!(ErrorCodes::ClaimRewardsBeforeUnstake));
+            }
+            else{
+                staker_state.claim_timestamp = Some(Clock::get()?.unix_timestamp);
+            }
         }
 
         let mut total_unstake = amount;
@@ -1562,6 +1572,7 @@ pub struct UpdateAdmin<'info> {
     #[account(mut, seeds = [COMMON_SEED], bump)]
     pub common_state: Account<'info, CommonStateStakingMode1>,
 }
+
 #[account]
 #[derive(Debug, InitSpace)]
 pub struct CommonStateStakingMode1 {

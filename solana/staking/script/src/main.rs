@@ -53,10 +53,10 @@ pub fn get_function_hash(namespace: &str, name: &str) -> [u8; 8] {
     sighash
 }
 
-fn main() -> Result<()> {
-    // let hash = get_function_hash("global", "deposit_and_stake_mode_1");
-    // println!("Hash: {:?}", hash);
-    // panic!("Done");
+fn main3() -> Result<()> {
+    let hash = get_function_hash("global", "unbond_staking_stop_vesting_mode_1");
+    println!("Hash: {:?}", hash);
+    panic!("Done");
 
 
 
@@ -153,7 +153,7 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-fn main2() -> Result<()> {
+fn main() -> Result<()> {
     dotenv().ok();
 
     let env_whitelist_mint = std::env::var("WHITELIST_MINT").expect("WHITELIST_MINT must be set.");
@@ -194,9 +194,10 @@ fn main2() -> Result<()> {
     )
     .0;
 
-    let unstaking_period = 3600 * 24 * 10; // 10 days
-    let epoch_0_start_timestamp_sec = 1740555334; //Wed Feb 26 2025 07:35:34 GMT+0000
-    let epoch_duration = 3600 * 24 * 5; // 5 days
+    let unstaking_period = 3600 * 24 * 1; // 1 days
+    let unstaking_period_5_mins = 5;
+    let epoch_0_start_timestamp_sec = 1738955999; //Wed Feb 26 2025 07:35:34 GMT+0000
+    let epoch_duration = 3600 * 24 * 1; // 5 days
 
     let tx = program
         .request()
@@ -212,7 +213,7 @@ fn main2() -> Result<()> {
         .args(InitializeStaking {
             whitelisted_token: token_mint_key,
             paused: false,
-            unstaking_period,
+            unstaking_period: unstaking_period_5_mins,
             epoch_0_start_timestamp_sec,
             epoch_duration
         })

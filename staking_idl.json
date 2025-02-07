@@ -1033,10 +1033,6 @@
           },
           {
             "name": "stakeList",
-            "docs": [
-              "list on stake: when and how many token staked",
-              "this field need to keep track of total share of staker in the total stake for each epoch"
-            ],
             "type": {
               "vec": {
                 "defined": "StakerState"
