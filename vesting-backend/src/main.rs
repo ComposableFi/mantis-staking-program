@@ -86,7 +86,7 @@ pub async fn status(
 async fn main() -> std::io::Result<()> {
     dotenv::dotenv().ok();
 
-    let port = std::env::var("PORT").unwrap_or("9999".to_string()).parse().unwrap();
+    let port = std::env::var("PORT").unwrap_or("3125".to_string()).parse().unwrap();
 
     let address = std::env::var("ADDRESS").unwrap_or("0.0.0.0".to_string());
 
