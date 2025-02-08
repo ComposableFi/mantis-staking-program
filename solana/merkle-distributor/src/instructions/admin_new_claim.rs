@@ -20,7 +20,7 @@ pub const PAGE_SEED: &[u8] = b"pages";
 
 /// [merkle_distributor::new_claim] accounts.
 #[derive(Accounts)]
-#[instruction(page_index: u8)]  //starting from 0
+#[instruction(amount_unlocked: u64, amount_locked: u64, page_index: u8, claimant: Pubkey)]  //starting from 0
 pub struct AdminNewClaim<'info> {
     /// The [MerkleDistributor].
     #[account(mut)]
