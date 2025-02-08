@@ -8,7 +8,7 @@ use anchor_spl::token;
 use clap::{Parser, Subcommand};
 use jito_merkle_tree::{
     airdrop_merkle_tree::AirdropMerkleTree,
-    utils::{get_claim_status_pda, get_merkle_distributor_pda},
+    utils::{get_claim_status_pda, get_merkle_distributor_pda, get_page_account_pda},
 };
 use merkle_distributor::state::merkle_distributor::MerkleDistributor;
 use solana_program::instruction::Instruction;
@@ -62,6 +62,8 @@ pub struct Args {
 pub enum Commands {
     /// Claim unlocked tokens
     Claim(ClaimArgs),
+    /// Admin claim unlocked tokens
+    AdminNewClaim,
     /// Create a new instance of a merkle distributor
     NewDistributor(NewDistributorArgs),
     /// Clawback tokens from merkle distributor
@@ -133,6 +135,9 @@ fn main() {
     match &args.command {
         Commands::NewDistributor(new_distributor_args) => {
             process_new_distributor(&args, new_distributor_args);
+        }
+        Commands::AdminNewClaim => {
+            process_admin_claim(&args);
         }
         Commands::Claim(claim_args) => {
             process_claim(&args, claim_args);
@@ -213,6 +218,91 @@ fn process_new_claim(args: &Args, claim_args: &ClaimArgs) {
             amount_unlocked: node.amount_unlocked(),
             amount_locked: node.amount_locked(),
             proof: node.proof.expect("proof not found"),
+        }
+        .data(),
+    };
+
+    ixs.push(new_claim_ix);
+
+    let blockhash = client.get_latest_blockhash().unwrap();
+    let tx =
+        Transaction::new_signed_with_payer(&ixs, Some(&claimant.key()), &[&keypair], blockhash);
+
+    let signature = client
+        .send_and_confirm_transaction_with_spinner(&tx)
+        .unwrap();
+    println!("successfully created new claim with signature {signature:#?}");
+}
+
+
+fn process_admin_claim(args: &Args) {
+    use dotenv::dotenv;
+    dotenv().ok();
+
+    let env_siner_private_key = std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
+    let private_key_bytes = bs58::decode(env_siner_private_key).into_vec().unwrap();
+
+    let keypair = Keypair::from_bytes(&private_key_bytes).unwrap();
+    // let keypair = read_keypair_file(&args.keypair_path).expect("Failed reading keypair file");
+    let claimant = keypair.pubkey();
+    println!("Claiming tokens for user {}...", claimant);
+
+    // let merkle_tree = AirdropMerkleTree::new_from_csv(&claim_args.merkle_tree_path)
+    //     .expect("failed to load merkle tree from file");
+
+    let (distributor, _bump) =
+        get_merkle_distributor_pda(&args.program_id, &args.mint, args.airdrop_version);
+
+    // Get user's node in claim
+    // let node = merkle_tree.get_node(&claimant);
+
+    let (page_account_pda, _bump) = get_page_account_pda(&args.program_id, 1);
+
+    let client = RpcClient::new_with_commitment(&args.rpc_url, CommitmentConfig::confirmed());
+
+    let claimant_ata = get_associated_token_address(&claimant, &args.mint);
+
+    let mut ixs = vec![];
+
+    match client.get_account(&claimant_ata) {
+        Ok(_) => {}
+        Err(e) => {
+            // TODO: directly pattern match on error kind
+            if e.to_string().contains("AccountNotFound") {
+                println!("PDA does not exist. creating.");
+                let ix =
+                    create_associated_token_account(&claimant, &claimant, &args.mint, &token::ID);
+                ixs.push(ix);
+            } else {
+                panic!("Error fetching PDA: {e}")
+            }
+        }
+    }
+    let x = get_associated_token_address(&distributor, &args.mint);
+    println!("distributor: {distributor}");
+    println!("claim_status: {page_account_pda}");
+    println!("from: {x}");
+    println!("to: {claimant_ata}");
+    println!("claimant: {claimant}");
+
+    let new_claim_ix = Instruction {
+        program_id: args.program_id,
+        accounts: merkle_distributor::accounts::AdminNewClaim {
+            distributor,
+            // claim_status: claim_status_pda,
+            // from: get_associated_token_address(&distributor, &args.mint),
+            // to: claimant_ata,
+            admin: claimant,
+            page_account_state: page_account_pda,
+            token_program: token::ID,
+            system_program: solana_program::system_program::ID,
+        }
+        .to_account_metas(None),
+        data: merkle_distributor::instruction::AdminNewClaim {
+            amount_unlocked: 1500,
+            amount_locked: 1500,
+            page_index: 1,
+            claimant: claimant,
         }
         .data(),
     };
