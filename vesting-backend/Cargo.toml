@@ -55,6 +55,7 @@ actix-cors = "0.5"
 utoipa-swagger-ui = { version = "3", features = ["actix-web"] }
 utoipa = { version = "3.3.0", features = ["actix_extras"] }
 actix-multipart = "0.5.0"
+cli = { path = "../cli", package = "jito-scripts" }
 
 [patch.crates-io]
 # aes-gcm-siv 0.10.3 and curve25519-dalek 3.x pin zeroize to <1.4
