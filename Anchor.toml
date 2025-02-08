@@ -6,7 +6,7 @@ seeds = false
 skip-lint = false
 
 [programs.devnet]
-merkle_distributor = "5i1SiJESNFhdUSWFpJnUiRQC9bvGttHePXQ8YsC6qSEe"
+merkle_distributor = "9iCpCwYCzKvTD5qH9ZWc5ZDgeNG9X9m124E3e6b8Qete"
 staking = "CCADDBBKBcaaXZsCcyGUJZvsBAPt4gDaCxqabeJSYHiu"
 
 [registry]

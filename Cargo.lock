@@ -11592,6 +11592,7 @@ dependencies = [
  "hex",
  "hex-literal",
  "hyper 0.14.32",
+ "jito-scripts",
  "lazy_static",
  "merkle-distributor",
  "reqwest 0.11.27",
