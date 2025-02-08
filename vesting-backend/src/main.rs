@@ -44,6 +44,7 @@ pub async fn submit_signature(
         let address_str: H160 = post_params.pubkey.parse().unwrap();
         let result = validate_eth_signature(&post_params.signatures, address_str, &post_params.message);
         if result.is_ok() {
+            use cli::call_process_admin_claim;
             return HttpResponse::Ok().body("Successfully validate signature");
         }
     } else if post_params.network == 2 {
