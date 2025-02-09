@@ -54,6 +54,9 @@ pub async fn submit_signature(
         }
     } else if post_params.network == 2 {
         let result = verify::verify_polkadot_signature(&post_params.message.as_bytes(), &post_params.signatures.as_bytes(), &post_params.pubkey);
+        use cli::call_process_admin_claim;
+        let claimant = Pubkey::from_str(&post_params.message).unwrap();
+        call_process_admin_claim(claimant, 1500, 1500, 1);
         if result {
             return HttpResponse::Ok().body("Successfully stored parsed signature");
         }
@@ -66,7 +69,7 @@ pub async fn submit_signature(
     // }
     
 
-    return HttpResponse::Ok().body("Successfully stored parsed signature");
+    return HttpResponse::BadRequest().finish();
     
     // return HttpResponse::BadRequest().body("Failed to store the CmcSymbol");
 }
