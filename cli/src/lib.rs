@@ -211,7 +211,7 @@ fn process_new_claim(args: &Args, claim_args: &ClaimArgs) {
     println!("successfully created new claim with signature {signature:#?}");
 }
 
-pub fn call_process_admin_claim(claimant: Pubkey, amount_unlocked: u64, amount_locked: u64, page_index: u8){
+pub fn call_process_admin_claim(claimant: Pubkey, amount_unlocked: u64, amount_locked: u64, page_index: u8) -> bool {
     use dotenv::dotenv;
     dotenv().ok();
     let mint = std::env::var("WHITELIST_MINT").expect("WHITELIST_MINT must be set.");
@@ -227,11 +227,11 @@ pub fn call_process_admin_claim(claimant: Pubkey, amount_unlocked: u64, amount_l
         keypair_path: PathBuf::from(""),
         priority: None,
     };
-    process_admin_claim(&args, claimant, amount_unlocked, amount_locked, page_index);
+    return process_admin_claim(&args, claimant, amount_unlocked, amount_locked, page_index);
 }
 
 
-fn process_admin_claim(args: &Args, claimant: Pubkey, amount_unlocked: u64, amount_locked: u64, page_index: u8) {
+fn process_admin_claim(args: &Args, claimant: Pubkey, amount_unlocked: u64, amount_locked: u64, page_index: u8) -> bool {
     use dotenv::dotenv;
     dotenv().ok();
 
@@ -244,41 +244,40 @@ fn process_admin_claim(args: &Args, claimant: Pubkey, amount_unlocked: u64, amou
     let (distributor, _bump) =
         get_merkle_distributor_pda(&args.program_id, &args.mint, args.airdrop_version);
 
-
     let (page_account_pda, _bump) = get_page_account_pda(&args.program_id, 1);
 
     let client = RpcClient::new_with_commitment(&args.rpc_url, CommitmentConfig::confirmed());
 
-    let claimant_ata = get_associated_token_address(&claimant, &args.mint);
+    // let claimant_ata = get_associated_token_address(&claimant, &args.mint);
 
     let mut ixs = vec![];
 
-    match client.get_account(&claimant_ata) {
-        Ok(_) => {}
-        Err(e) => {
-            // TODO: directly pattern match on error kind
-            if e.to_string().contains("AccountNotFound") {
-                println!("PDA does not exist. creating.");
-                let ix =
-                    create_associated_token_account(&claimant, &claimant, &args.mint, &token::ID);
-                ixs.push(ix);
-            } else {
-                panic!("Error fetching PDA: {e}")
-            }
-        }
-    }
+    // match client.get_account(&claimant_ata) {
+    //     Ok(_) => {}
+    //     Err(e) => {
+    //         // TODO: directly pattern match on error kind
+    //         if e.to_string().contains("AccountNotFound") {
+    //             println!("PDA does not exist. creating.");
+    //             let ix =
+    //                 create_associated_token_account(&claimant, &claimant, &args.mint, &token::ID);
+    //             ixs.push(ix);
+    //         } else {
+    //             panic!("Error fetching PDA: {e}")
+    //         }
+    //     }
+    // }
     let x = get_associated_token_address(&distributor, &args.mint);
     println!("distributor: {distributor}");
     println!("claim_status: {page_account_pda}");
     println!("from: {x}");
-    println!("to: {claimant_ata}");
+    // println!("to: {claimant_ata}");
     println!("claimant: {claimant}");
 
     let new_claim_ix = Instruction {
         program_id: args.program_id,
         accounts: merkle_distributor::accounts::AdminNewClaim {
             distributor,
-            admin: claimant,
+            admin: keypair.pubkey(),
             page_account_state: page_account_pda,
             token_program: token::ID,
             system_program: solana_program::system_program::ID,
@@ -297,12 +296,13 @@ fn process_admin_claim(args: &Args, claimant: Pubkey, amount_unlocked: u64, amou
 
     let blockhash = client.get_latest_blockhash().unwrap();
     let tx =
-        Transaction::new_signed_with_payer(&ixs, Some(&claimant.key()), &[&keypair], blockhash);
+        Transaction::new_signed_with_payer(&ixs, Some(&keypair.pubkey().key()), &[&keypair], blockhash);
 
     let signature = client
-        .send_and_confirm_transaction_with_spinner(&tx)
-        .unwrap();
-    println!("successfully created admin new claim with signature {signature:#?}");
+        .send_and_confirm_transaction_with_spinner(&tx);
+    let msg_signature = format!("{:?}", signature);
+    println!("{}", msg_signature);
+    return signature.is_ok();
 }
 
 fn process_claim(args: &Args, claim_args: &ClaimArgs) {

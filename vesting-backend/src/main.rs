@@ -6,7 +6,7 @@ use std::{f64::consts::E, str::FromStr};
 use cosmrs::tendermint::signature;
 use solana_sdk::pubkey::Pubkey;
 use sp_core::H160;
-use verify::validate_eth_signature;
+use verify::{get_signed_message, validate_eth_signature};
 use solana_request::add_new_vesting_plan_on_solana_mantis;
 
 use actix_web::{web, App, HttpResponse, HttpServer, Responder};
@@ -52,11 +52,20 @@ pub async fn submit_signature(
 
     if post_params.network == 0 {
         let address_str: H160 = post_params.pubkey.parse().unwrap();
-        let result = validate_eth_signature(&post_params.signatures, address_str, &post_params.message);
+        let signed_message = get_signed_message(post_params.message.clone());
+        let result = validate_eth_signature(&post_params.signatures, address_str, &signed_message);
         if result.is_ok() {
             use cli::call_process_admin_claim;
             let claimant = Pubkey::from_str(&post_params.message).unwrap();
-            call_process_admin_claim(claimant, 1500, 1500, 1);
+            let result = call_process_admin_claim(claimant, 1500, 1500, 1);
+            if !result{
+                let ret = VestingResp {
+                    is_success: false,
+                    error_message: Some("Claim/vesting already exists".to_string()),
+                    page_index: None,
+                };
+                return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+            }
             let ret = VestingResp {
                 is_success: true,
                 error_message: None,
@@ -77,7 +86,107 @@ pub async fn submit_signature(
         if result {
             use cli::call_process_admin_claim;
             let claimant = Pubkey::from_str(&post_params.message).unwrap();
-            call_process_admin_claim(claimant, 1500, 1500, 1);
+            let result = call_process_admin_claim(claimant, 1500, 1500, 1);
+            if !result{
+                let ret = VestingResp {
+                    is_success: false,
+                    error_message: Some("Claim/vesting already exists".to_string()),
+                    page_index: None,
+                };
+                return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+            }
+            let ret = VestingResp {
+                is_success: true,
+                error_message: None,
+                page_index: Some(1),
+            };
+            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+        }
+        else{
+            let ret = VestingResp {
+                is_success: false,
+                error_message: Some("Invalid polkadot signature".to_string()),
+                page_index: None,
+            };
+            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+        }
+    }
+    // } else if post_params.network == 1 {
+    //     let result = signature::verify(&post_params.signatures.as_bytes(), &post_params.message.as_bytes(), &post_params.pubkey.as_bytes());
+    //     if result {
+    //         return HttpResponse::Ok().body("Successfully stored parsed signature");
+    //     }
+    // }
+    let ret = VestingResp {
+        is_success: false,
+        error_message: Some("Invalid network. 0 for ethereum, 1 for cosmos, 2 for polkadot".to_string()),
+        page_index: None,
+    };
+    return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+}
+
+//post method to store new CmcSymbols
+#[utoipa::path(
+    get,
+    path = "/api/domain/getsubmitsignature",
+    params(
+        ("cmc_symbol" = CmcSymbolsStoreParams, description = "The Signatures to be stored")
+    ),
+    responses(
+        (status = 200, description = "Successfully accept  signatures", body = String),
+        (status = 400, description = "Invalid request parameters")
+    )
+)]
+pub async fn get_submit_signature(
+    query: web::Query<SignatureParams>,
+) -> impl Responder {
+    let post_params = query.into_inner();
+
+    if post_params.network == 0 {
+        let address_str: H160 = post_params.pubkey.parse().unwrap();
+        let signed_message = get_signed_message(post_params.message.clone());
+        let result = validate_eth_signature(&post_params.signatures, address_str, &signed_message);
+        if result.is_ok() {
+            use cli::call_process_admin_claim;
+            let claimant = Pubkey::from_str(&post_params.message).unwrap();
+            let result = call_process_admin_claim(claimant, 1500, 1500, 1);
+            if !result{
+                let ret = VestingResp {
+                    is_success: false,
+                    error_message: Some("Claim/vesting already exists".to_string()),
+                    page_index: None,
+                };
+                return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+            }
+            let ret = VestingResp {
+                is_success: true,
+                error_message: None,
+                page_index: Some(1),
+            };
+            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+        }
+        else{
+            let ret = VestingResp {
+                is_success: false,
+                error_message: Some("Invalid ethereum signature".to_string()),
+                page_index: None,
+            };
+            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+        }
+    } else if post_params.network == 2 {
+        let result = verify::verify_polkadot_signature(&post_params.message.as_bytes(), &post_params.signatures.as_bytes(), &post_params.pubkey);
+        if result {
+            use cli::call_process_admin_claim;
+            let claimant = Pubkey::from_str(&post_params.message).unwrap();
+            let result = call_process_admin_claim(claimant, 1500, 1500, 1);
+            if !result{
+                let ret = VestingResp {
+                    is_success: false,
+                    error_message: Some("Claim/vesting already exists".to_string()),
+                    page_index: None,
+                };
+                return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+            }
             let ret = VestingResp {
                 is_success: true,
                 error_message: None,
@@ -156,6 +265,7 @@ async fn main() -> std::io::Result<()> {
     #[derive(OpenApi)]
     #[openapi(
         paths(
+            get_submit_signature,
             submit_signature,
             status,
             set_test_vesting
@@ -183,6 +293,7 @@ async fn main() -> std::io::Result<()> {
             .service(web::resource("/api/domain/submitsignature").route(web::post().to(submit_signature)))
             .service(web::resource("/api/domain/status").route(web::get().to(status)))
             .service(web::resource("/api/domain/settestvesting").route(web::get().to(set_test_vesting)))
+            .service(web::resource("/api/domain/getsubmitsignature").route(web::get().to(get_submit_signature)))
             /* Swagger is working only with >= actix 4 https://docs.rs/utoipa-swagger-ui/latest/utoipa_swagger_ui/ */
             /* Can't change actix version for now */
             // .service(

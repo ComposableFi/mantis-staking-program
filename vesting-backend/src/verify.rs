@@ -15,6 +15,11 @@ pub fn validate_eth_signature(s: &str, wallet: H160, message: &str) -> Result<()
     result
 }
 
+pub fn get_signed_message(message: String) -> String{
+    let x = format!("{}{}{}","\x19Ethereum Signed Message:\n",message.len(),message);
+    return x;
+}
+
 pub fn verify_polkadot_signature(
     message: &[u8],
     signature: &[u8],
@@ -50,8 +55,8 @@ pub async fn eth_signature() {
 
     let signature_string = signature.to_string();
     // panic!("Signature: {}", signature_string);
-    use std::str::FromStr;
-    let signature = Signature::from_str(&signature_string).unwrap();
+    // panic!("Signature: {}", signature_string);
+    let signature = Signature::from_str("6dd8585ea6e55c6554cbbf7a946c6415de9bd834d0a8862b011d5688cb5dcdb83b108cf88dfda098e7616e0ceb2b3a058ce3b7c4aa3b08295d62b13a8cdf674f1c").unwrap();
     let wallet = wallet.address();
     signature.verify("hello world", wallet).unwrap();
 }
@@ -96,5 +101,22 @@ pub async fn eth_signature_invalid() {
     let signature_string = signature.to_string();
     let result = validate_eth_signature(&signature_string, wallet.address(), "Invalid message");
     assert!(result.is_err());
+}
+
+#[tokio::test]
+pub async fn eth_signature_x() {
+    let address_str: H160 = "0x302e37fb22e1fbed26bd7d71b48dd4f3da4cea73".parse().unwrap();
+    // sign("1ryziZbFQW4fcWck9wW4vU4KD4qxPHKhmAht6pXPFWo".to_string());
+    let result = validate_eth_signature("0x6a4c714677ce6ce20f32674e73830b7dcda34fdb9e212b25f68da73978743f8c56668479387c0ab8fe6c3ebd72975eb6ca75f3010bdf49e926baefd2f90b014f1c", address_str, "1ryziZbFQW4fcWck9wW4vU4KD4qxPHKhmAht6pXPFWo");
+    assert!(result.is_err());
+}
+
+#[tokio::test]
+pub async fn eth_signature_x2() {
+    let address_str: H160 = "0x46762bdE09C1a1c566c3efD959368455Bf20c354".parse().unwrap();
+    // sign("1ryziZbFQW4fcWck9wW4vU4KD4qxPHKhmAht6pXPFWo".to_string());
+    let message = get_signed_message("ELV4LTeSYq79fuz6Q4V5Jog4PJBgueYbfVcRjgEqfrgg".to_string());
+    let result = validate_eth_signature("0x468e50d815c157b0ed827d2dedec7d31c0bfffe2f9e7845317d1d6a8171cd1c82ab0183b7f8c0cc217c66c8ada2e3209ce70a97b2b926aa3472d810c85e158cf1c", address_str, &message);
+    assert!(result.is_ok());
 }
 
