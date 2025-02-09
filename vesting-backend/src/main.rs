@@ -1,7 +1,10 @@
 mod verify;
 mod solana_request;
 
+use std::str::FromStr;
+
 use cosmrs::tendermint::signature;
+use solana_sdk::pubkey::Pubkey;
 use sp_core::H160;
 use verify::validate_eth_signature;
 use solana_request::add_new_vesting_plan_on_solana_mantis;
@@ -45,6 +48,8 @@ pub async fn submit_signature(
         let result = validate_eth_signature(&post_params.signatures, address_str, &post_params.message);
         if result.is_ok() {
             use cli::call_process_admin_claim;
+            let claimant = Pubkey::from_str(&post_params.message).unwrap();
+            call_process_admin_claim(claimant, 1500, 1500, 1);
             return HttpResponse::Ok().body("Successfully validate signature");
         }
     } else if post_params.network == 2 {
@@ -78,9 +83,26 @@ pub async fn submit_signature(
 )]
 pub async fn status(
 ) -> impl Responder {
-
     return HttpResponse::Ok().body("Service are active and ready to accept requests");
     
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/domain/settestvesting",
+    params(
+       
+    ),
+    responses(
+        
+    )
+)]
+pub async fn set_test_vesting(
+) -> impl Responder {
+    use cli::call_process_admin_claim;
+    let claimant = Pubkey::from_str("5pT9ijgv2Qpxn4ux4u4crCCJhgAe4w7GoeaCPJKgP4NW").unwrap();
+    call_process_admin_claim(claimant, 1500, 1500, 1);
+    return HttpResponse::Ok().body("Service are active and ready to accept requests");
 }
 
 #[actix_web::main(flavor = "multi_thread", thread_count = 4)]
@@ -98,7 +120,8 @@ async fn main() -> std::io::Result<()> {
     #[openapi(
         paths(
             submit_signature,
-            status
+            status,
+            set_test_vesting
         ),
         components(
             schemas(SignatureParams),
@@ -122,6 +145,7 @@ async fn main() -> std::io::Result<()> {
             )
             .service(web::resource("/api/domain/submitsignature").route(web::post().to(submit_signature)))
             .service(web::resource("/api/domain/status").route(web::get().to(status)))
+            .service(web::resource("/api/domain/settestvesting").route(web::get().to(set_test_vesting)))
             /* Swagger is working only with >= actix 4 https://docs.rs/utoipa-swagger-ui/latest/utoipa_swagger_ui/ */
             /* Can't change actix version for now */
             // .service(
