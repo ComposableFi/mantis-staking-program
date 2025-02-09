@@ -64,9 +64,9 @@ pub async fn submit_signature(
                 let ret = VestingResp {
                     is_success: false,
                     error_message: Some("Claim/vesting already exists".to_string()),
-                    page_index: None,
-                    amount_locked: 0,
-                    amount_unlocked: 0,
+                    page_index: Some(1),
+                    amount_locked: 1500,
+                    amount_unlocked: 1500,
                 };
                 return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
             }
@@ -83,7 +83,7 @@ pub async fn submit_signature(
             let ret = VestingResp {
                 is_success: false,
                 error_message: Some("Invalid ethereum signature".to_string()),
-                page_index: None,
+                page_index: Some(1),
                 amount_locked: 0,
                 amount_unlocked: 0,
             };
@@ -99,9 +99,9 @@ pub async fn submit_signature(
                 let ret = VestingResp {
                     is_success: false,
                     error_message: Some("Claim/vesting already exists".to_string()),
-                    page_index: None,
-                    amount_locked: 0,
-                    amount_unlocked: 0,
+                    page_index: Some(1),
+                    amount_locked: 1500,
+                    amount_unlocked: 1500,
                 };
                 return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
             }
@@ -118,7 +118,7 @@ pub async fn submit_signature(
             let ret = VestingResp {
                 is_success: false,
                 error_message: Some("Invalid polkadot signature".to_string()),
-                page_index: None,
+                page_index: Some(1),
                 amount_locked: 0,
                 amount_unlocked: 0,
             };
@@ -134,7 +134,7 @@ pub async fn submit_signature(
     let ret = VestingResp {
         is_success: false,
         error_message: Some("Invalid network. 0 for ethereum, 1 for cosmos, 2 for polkadot".to_string()),
-        page_index: None,
+        page_index: Some(1),
         amount_locked: 0,
         amount_unlocked: 0,
     };
@@ -170,9 +170,9 @@ pub async fn get_submit_signature(
                 let ret = VestingResp {
                     is_success: false,
                     error_message: Some("Claim/vesting already exists".to_string()),
-                    page_index: None,
-                    amount_locked: 0,
-                    amount_unlocked: 0,
+                    page_index: Some(1),
+                    amount_locked: 1500,
+                    amount_unlocked: 1500,
                 };
                 return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
             }
@@ -189,7 +189,7 @@ pub async fn get_submit_signature(
             let ret = VestingResp {
                 is_success: false,
                 error_message: Some("Invalid ethereum signature".to_string()),
-                page_index: None,
+                page_index: Some(1),
                 amount_locked: 0,
                 amount_unlocked: 0,
             };
@@ -205,9 +205,9 @@ pub async fn get_submit_signature(
                 let ret = VestingResp {
                     is_success: false,
                     error_message: Some("Claim/vesting already exists".to_string()),
-                    page_index: None,
-                    amount_locked: 0,
-                    amount_unlocked: 0,
+                    page_index: Some(1),
+                    amount_locked: 1500,
+                    amount_unlocked: 1500,
                 };
                 return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
             }
@@ -224,7 +224,7 @@ pub async fn get_submit_signature(
             let ret = VestingResp {
                 is_success: false,
                 error_message: Some("Invalid polkadot signature".to_string()),
-                page_index: None,
+                page_index: Some(1),
                 amount_locked: 0,
                 amount_unlocked: 0,
             };
@@ -240,7 +240,7 @@ pub async fn get_submit_signature(
     let ret = VestingResp {
         is_success: false,
         error_message: Some("Invalid network. 0 for ethereum, 1 for cosmos, 2 for polkadot".to_string()),
-        page_index: None,
+        page_index: Some(1),
         amount_locked: 0,
         amount_unlocked: 0,
     };
