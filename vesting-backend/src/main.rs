@@ -1,7 +1,7 @@
 mod verify;
 mod solana_request;
 
-use std::str::FromStr;
+use std::{f64::consts::E, str::FromStr};
 
 use cosmrs::tendermint::signature;
 use solana_sdk::pubkey::Pubkey;
@@ -24,6 +24,13 @@ pub struct SignatureParams {
     pubkey: String,
     message: String,
     network: u8, //0 eth, 1 cosmos,2 polkadot
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, ToSchema)]
+pub struct VestingResp {
+    pub is_success: bool,
+    pub error_message: Option<String>,
+    pub page_index: Option<u8>,
 }
 
 //post method to store new CmcSymbols
@@ -50,15 +57,41 @@ pub async fn submit_signature(
             use cli::call_process_admin_claim;
             let claimant = Pubkey::from_str(&post_params.message).unwrap();
             call_process_admin_claim(claimant, 1500, 1500, 1);
-            return HttpResponse::Ok().body("Successfully validate signature");
+            let ret = VestingResp {
+                is_success: true,
+                error_message: None,
+                page_index: Some(1),
+            };
+            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+        }
+        else{
+            let ret = VestingResp {
+                is_success: false,
+                error_message: Some("Invalid ethereum signature".to_string()),
+                page_index: None,
+            };
+            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
     } else if post_params.network == 2 {
         let result = verify::verify_polkadot_signature(&post_params.message.as_bytes(), &post_params.signatures.as_bytes(), &post_params.pubkey);
-        use cli::call_process_admin_claim;
-        let claimant = Pubkey::from_str(&post_params.message).unwrap();
-        call_process_admin_claim(claimant, 1500, 1500, 1);
         if result {
-            return HttpResponse::Ok().body("Successfully stored parsed signature");
+            use cli::call_process_admin_claim;
+            let claimant = Pubkey::from_str(&post_params.message).unwrap();
+            call_process_admin_claim(claimant, 1500, 1500, 1);
+            let ret = VestingResp {
+                is_success: true,
+                error_message: None,
+                page_index: Some(1),
+            };
+            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+        }
+        else{
+            let ret = VestingResp {
+                is_success: false,
+                error_message: Some("Invalid polkadot signature".to_string()),
+                page_index: None,
+            };
+            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
     }
     // } else if post_params.network == 1 {
@@ -67,11 +100,12 @@ pub async fn submit_signature(
     //         return HttpResponse::Ok().body("Successfully stored parsed signature");
     //     }
     // }
-    
-
-    return HttpResponse::BadRequest().finish();
-    
-    // return HttpResponse::BadRequest().body("Failed to store the CmcSymbol");
+    let ret = VestingResp {
+        is_success: false,
+        error_message: Some("Invalid network. 0 for ethereum, 1 for cosmos, 2 for polkadot".to_string()),
+        page_index: None,
+    };
+    return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
 }
 
 #[utoipa::path(
