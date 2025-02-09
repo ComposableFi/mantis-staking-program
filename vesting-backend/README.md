@@ -1,7 +1,12 @@
 Eth wallet should sign hash of message(solana)
 HASH. it is important to sigh a HASH of message. not a message itself!!!
 
-post
+In testmode for devnet all solana address elidgeble to get airdrop.
+
+When FE team finish development and integration with vesting back end then only limited specific addresses
+will be able to call submitsignature endpoint.
+
+post request.
 http://mantis-indexer.composable-shared-artifacts.composablenodes.tech:3125/api/domain/submitsignature
 
 post body
