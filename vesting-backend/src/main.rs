@@ -31,6 +31,8 @@ pub struct VestingResp {
     pub is_success: bool,
     pub error_message: Option<String>,
     pub page_index: Option<u8>,
+    pub amount_unlocked: u64, 
+    pub amount_locked: u64,
 }
 
 //post method to store new CmcSymbols
@@ -63,6 +65,8 @@ pub async fn submit_signature(
                     is_success: false,
                     error_message: Some("Claim/vesting already exists".to_string()),
                     page_index: None,
+                    amount_locked: 0,
+                    amount_unlocked: 0,
                 };
                 return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
             }
@@ -70,6 +74,8 @@ pub async fn submit_signature(
                 is_success: true,
                 error_message: None,
                 page_index: Some(1),
+                amount_locked: 1500,
+                amount_unlocked: 1500,
             };
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
@@ -78,6 +84,8 @@ pub async fn submit_signature(
                 is_success: false,
                 error_message: Some("Invalid ethereum signature".to_string()),
                 page_index: None,
+                amount_locked: 0,
+                amount_unlocked: 0,
             };
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
@@ -92,6 +100,8 @@ pub async fn submit_signature(
                     is_success: false,
                     error_message: Some("Claim/vesting already exists".to_string()),
                     page_index: None,
+                    amount_locked: 0,
+                    amount_unlocked: 0,
                 };
                 return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
             }
@@ -99,6 +109,8 @@ pub async fn submit_signature(
                 is_success: true,
                 error_message: None,
                 page_index: Some(1),
+                amount_locked: 1500,
+                amount_unlocked: 1500,
             };
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
@@ -107,6 +119,8 @@ pub async fn submit_signature(
                 is_success: false,
                 error_message: Some("Invalid polkadot signature".to_string()),
                 page_index: None,
+                amount_locked: 0,
+                amount_unlocked: 0,
             };
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
@@ -121,6 +135,8 @@ pub async fn submit_signature(
         is_success: false,
         error_message: Some("Invalid network. 0 for ethereum, 1 for cosmos, 2 for polkadot".to_string()),
         page_index: None,
+        amount_locked: 0,
+        amount_unlocked: 0,
     };
     return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
 }
@@ -155,6 +171,8 @@ pub async fn get_submit_signature(
                     is_success: false,
                     error_message: Some("Claim/vesting already exists".to_string()),
                     page_index: None,
+                    amount_locked: 0,
+                    amount_unlocked: 0,
                 };
                 return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
             }
@@ -162,6 +180,8 @@ pub async fn get_submit_signature(
                 is_success: true,
                 error_message: None,
                 page_index: Some(1),
+                amount_locked: 1500,
+                amount_unlocked: 1500,
             };
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
@@ -170,6 +190,8 @@ pub async fn get_submit_signature(
                 is_success: false,
                 error_message: Some("Invalid ethereum signature".to_string()),
                 page_index: None,
+                amount_locked: 0,
+                amount_unlocked: 0,
             };
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
@@ -184,6 +206,8 @@ pub async fn get_submit_signature(
                     is_success: false,
                     error_message: Some("Claim/vesting already exists".to_string()),
                     page_index: None,
+                    amount_locked: 0,
+                    amount_unlocked: 0,
                 };
                 return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
             }
@@ -191,6 +215,8 @@ pub async fn get_submit_signature(
                 is_success: true,
                 error_message: None,
                 page_index: Some(1),
+                amount_locked: 1500,
+                amount_unlocked: 1500,
             };
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
@@ -199,6 +225,8 @@ pub async fn get_submit_signature(
                 is_success: false,
                 error_message: Some("Invalid polkadot signature".to_string()),
                 page_index: None,
+                amount_locked: 0,
+                amount_unlocked: 0,
             };
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
@@ -213,6 +241,8 @@ pub async fn get_submit_signature(
         is_success: false,
         error_message: Some("Invalid network. 0 for ethereum, 1 for cosmos, 2 for polkadot".to_string()),
         page_index: None,
+        amount_locked: 0,
+        amount_unlocked: 0,
     };
     return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
 }
