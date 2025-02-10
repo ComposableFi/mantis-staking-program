@@ -46,6 +46,7 @@ pub mod restaking_v2 {
         unstaking_period: u64,
         epoch_0_start_timestamp_sec: i64,
         epoch_duration: u64,
+        vesting_program: Option<Pubkey>,
     ) -> Result<()> {
         msg!("Initializng Restaking program");
 
@@ -71,6 +72,7 @@ pub mod restaking_v2 {
         common_state.unstaking_period = unstaking_period;
         common_state.epoch_0_start_timestamp = epoch_0_start_timestamp_sec;
         common_state.epoch_duration = epoch_duration;
+        common_state.vesting_program = vesting_program;
 
         Ok(())
     }
@@ -281,6 +283,9 @@ pub mod restaking_v2 {
             instruction: ctx.accounts.instruction.to_account_info(),
         };
         let cpi_program = ctx.remaining_accounts[2].clone();
+        if common_state.vesting_program != Some(cpi_program.key()) {
+            return Err(error!(ErrorCodes::InvalidVestingProgram));
+        }
         let cpi_ctx = CpiContext::new(cpi_program, cpi_accounts);
         merkle_distributor::cpi::update_stake(cpi_ctx, amount, true)
     }
@@ -540,6 +545,9 @@ pub mod restaking_v2 {
             instruction: ctx.accounts.instruction.to_account_info(),
         };
         let cpi_program = ctx.remaining_accounts[2].clone();
+        if common_state.vesting_program != Some(cpi_program.key()) {
+            return Err(error!(ErrorCodes::InvalidVestingProgram));
+        }
         let cpi_ctx = CpiContext::new(cpi_program, cpi_accounts);
         merkle_distributor::cpi::update_stake(cpi_ctx, amount, false)
     }
@@ -1617,6 +1625,7 @@ pub struct CommonStateStakingMode1 {
     pub paused_mode_1: bool,
     pub paused_mode_2: bool,
     pub new_admin_proposal: Option<Pubkey>,
+    pub vesting_program: Option<Pubkey>,
 }
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
@@ -1781,6 +1790,9 @@ pub enum ErrorCodes {
 
     #[msg("Too Many Epoch Accounts")]
     TooManyEpochAccounts,
+
+    #[msg("Invalid Vesting Program")]
+    InvalidVestingProgram
 }
 
 pub(crate) fn validate_remaining_accounts(
