@@ -160,6 +160,7 @@ fn main() -> Result<()> {
     let env_siner_private_key = std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
     let env_solana_rpc = std::env::var("SOLANA_RPC_URL").expect("SOLANA_RPC_URL must be set.");
     let env_program_id = std::env::var("STAKING_PROGRAM_ID").expect("STAKING_PROGRAM_ID must be set.");
+    let env_vesting_program_id = std::env::var("VESTING_PROGRAM_ID").expect("VESTING_PROGRAM_ID must be set.");
 
     let token_mint_key = Pubkey::from_str(&env_whitelist_mint).unwrap();
     let private_key_bytes = bs58::decode(env_siner_private_key).into_vec()?;
@@ -168,6 +169,7 @@ fn main() -> Result<()> {
     println!("This is pubkey {}", authority.pubkey().to_string());
 
     let program_id: Pubkey = Pubkey::from_str(&env_program_id).unwrap();
+    let vesting_program_id: Pubkey = Pubkey::from_str(&env_vesting_program_id).unwrap();
 
     let client = Client::new_with_options(
         Cluster::from_str(&env_solana_rpc).unwrap(),// Cluster::Localnet,
@@ -196,7 +198,7 @@ fn main() -> Result<()> {
 
     let unstaking_period = 3600 * 24 * 1; // 1 days
     let unstaking_period_5_mins = 5;
-    let epoch_0_start_timestamp_sec = 1738955999; //Wed Feb 26 2025 07:35:34 GMT+0000
+    let epoch_0_start_timestamp_sec = 1739193237;
     let epoch_duration = 3600 * 24 * 1; // 5 days
 
     let tx = program
@@ -215,7 +217,8 @@ fn main() -> Result<()> {
             paused: false,
             unstaking_period: unstaking_period_5_mins,
             epoch_0_start_timestamp_sec,
-            epoch_duration
+            epoch_duration,
+            vesting_program: Some(vesting_program_id)
         })
         .payer(authority.clone())
         .signer(&*authority)
