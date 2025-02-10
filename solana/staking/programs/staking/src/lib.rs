@@ -6,7 +6,7 @@ use anchor_spl::token::{Mint, Token, TokenAccount};
 use merkle_distributor::cpi::accounts::SetStake;
 
 
-declare_id!("CCADDBBKBcaaXZsCcyGUJZvsBAPt4gDaCxqabeJSYHiu");
+declare_id!("4y6ddvoBBiMWXMFHgvDFZPCqdrLMA2BioujwR8YNsrW1");
 
 pub const COMMON_SEED: &[u8] = b"common";
 pub const EPOCH_SEED: &[u8] = b"epoch";
@@ -1173,7 +1173,7 @@ pub struct DepositStakingMode2<'info> {
     pub fee_payer: Signer<'info>,
 
     #[account(mut, seeds = [COMMON_SEED], bump)]
-    pub common_state: Account<'info, CommonStateStakingMode1>,
+    pub common_state: Box<Account<'info, CommonStateStakingMode1>>,
 
     /// Stake status PDA
     #[account(
@@ -1187,7 +1187,7 @@ pub struct DepositStakingMode2<'info> {
         space = LSTStakeState::LEN,
         payer = staker
     )]
-    pub stake_status: Account<'info, LSTStakeState>,
+    pub stake_status: Box<Account<'info, LSTStakeState>>,
 
     pub token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
@@ -1261,7 +1261,7 @@ pub struct DepositStakingMode1WithVest<'info> {
     pub fee_payer: Signer<'info>,
 
     #[account(mut, seeds = [COMMON_SEED], bump)]
-    pub common_state: Account<'info, CommonStateStakingMode1>,
+    pub common_state: Box<Account<'info, CommonStateStakingMode1>>,
 
     /// Stake status PDA
     #[account(
@@ -1275,7 +1275,7 @@ pub struct DepositStakingMode1WithVest<'info> {
         space = StakeState::LEN,
         payer = staker
     )]
-    pub stake_status: Account<'info, StakeState>,
+    pub stake_status: Box<Account<'info, StakeState>>,
 
     pub token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
@@ -1313,7 +1313,7 @@ pub struct WithdrawStaking<'info> {
     pub staker: Signer<'info>,
 
     #[account(mut, seeds = [COMMON_SEED], bump)]
-    pub common_state: Account<'info, CommonStateStakingMode1>,
+    pub common_state: Box<Account<'info, CommonStateStakingMode1>>,
 
     /// Stake status PDA
     #[account(
@@ -1325,7 +1325,7 @@ pub struct WithdrawStaking<'info> {
         ],
         bump,
     )]
-    pub stake_status: Account<'info, LSTStakeState>,
+    pub stake_status: Box<Account<'info, LSTStakeState>>,
 
     pub token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
@@ -1347,7 +1347,7 @@ pub struct WithdrawUnbondedStaking<'info> {
     pub staker: Signer<'info>,
 
     #[account(mut, seeds = [COMMON_SEED], bump)]
-    pub common_state: Account<'info, CommonStateStakingMode1>,
+    pub common_state: Box<Account<'info, CommonStateStakingMode1>>,
 
     /// Stake status PDA
     #[account(
@@ -1359,7 +1359,7 @@ pub struct WithdrawUnbondedStaking<'info> {
         ],
         bump,
     )]
-    pub stake_status: Account<'info, LSTStakeState>,
+    pub stake_status: Box<Account<'info, LSTStakeState>>,
 
     pub token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
@@ -1384,7 +1384,7 @@ pub struct WithdrawStakingMode1<'info> {
     pub staker: Signer<'info>,
 
     #[account(mut, seeds = [COMMON_SEED], bump)]
-    pub common_state: Account<'info, CommonStateStakingMode1>,
+    pub common_state: Box<Account<'info, CommonStateStakingMode1>>,
 
     /// Stake status PDA
     #[account(
@@ -1396,7 +1396,7 @@ pub struct WithdrawStakingMode1<'info> {
         ],
         bump,
     )]
-    pub stake_status: Account<'info, StakeState>,
+    pub stake_status: Box<Account<'info, StakeState>>,
 
     pub token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
@@ -1413,7 +1413,7 @@ pub struct WithdrawStakingAndStopVestingMode1<'info> {
     pub staker: Signer<'info>,
 
     #[account(mut, seeds = [COMMON_SEED], bump)]
-    pub common_state: Account<'info, CommonStateStakingMode1>,
+    pub common_state: Box<Account<'info, CommonStateStakingMode1>>,
 
     /// Stake status PDA
     #[account(
@@ -1425,7 +1425,7 @@ pub struct WithdrawStakingAndStopVestingMode1<'info> {
         ],
         bump,
     )]
-    pub stake_status: Account<'info, StakeState>,
+    pub stake_status: Box<Account<'info, StakeState>>,
 
     pub token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
@@ -1450,7 +1450,7 @@ pub struct RebondStakingMode1<'info> {
     pub staker: Signer<'info>,
 
     #[account(mut, seeds = [COMMON_SEED], bump)]
-    pub common_state: Account<'info, CommonStateStakingMode1>,
+    pub common_state: Box<Account<'info, CommonStateStakingMode1>>,
 
     /// Stake status PDA
     #[account(
@@ -1462,7 +1462,7 @@ pub struct RebondStakingMode1<'info> {
         ],
         bump,
     )]
-    pub stake_status: Account<'info, StakeState>,
+    pub stake_status: Box<Account<'info, StakeState>>,
 
     pub token_program: Program<'info, Token>,
 
@@ -1475,7 +1475,7 @@ pub struct WithdrawUnbondStakingMode1<'info> {
     pub staker: Signer<'info>,
 
     #[account(mut, seeds = [COMMON_SEED], bump)]
-    pub common_state: Account<'info, CommonStateStakingMode1>,
+    pub common_state: Box<Account<'info, CommonStateStakingMode1>>,
 
     /// Stake status PDA
     #[account(
@@ -1487,7 +1487,7 @@ pub struct WithdrawUnbondStakingMode1<'info> {
         ],
         bump,
     )]
-    pub stake_status: Account<'info, StakeState>,
+    pub stake_status: Box<Account<'info, StakeState>>,
 
     pub token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
@@ -1507,7 +1507,7 @@ pub struct ClaimRewardMode1<'info> {
     pub staker: Signer<'info>,
 
     #[account(mut, seeds = [COMMON_SEED], bump)]
-    pub common_state: Account<'info, CommonStateStakingMode1>,
+    pub common_state: Box<Account<'info, CommonStateStakingMode1>>,
 
     /// Stake status PDA
     #[account(
@@ -1519,7 +1519,7 @@ pub struct ClaimRewardMode1<'info> {
         ],
         bump,
     )]
-    pub stake_status: Account<'info, StakeState>,
+    pub stake_status: Box<Account<'info, StakeState>>,
 
     pub token_mint: Account<'info, Mint>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
@@ -1540,7 +1540,7 @@ pub struct SubmitEpochRewards<'info> {
     pub admin: Signer<'info>,
 
     #[account(mut, seeds = [COMMON_SEED], bump, has_one = admin)]
-    pub common_state: Account<'info, CommonStateStakingMode1>,
+    pub common_state: Box<Account<'info, CommonStateStakingMode1>>,
 
     #[account(init_if_needed, payer = admin, seeds = [EPOCH_SEED, &[epoch_range_index]],
         bump, space = EpochsAccount::LEN)]
