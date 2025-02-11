@@ -212,7 +212,7 @@ pub async fn get_submit_signature(
                 return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
             }
             dropped_data.push(DroppedItem{
-                address: post_params.message.clone(),
+                address: post_params.pubkey.clone(),
                 solana_address: post_params.message,
                 page_index: 1,
             });
@@ -229,8 +229,8 @@ pub async fn get_submit_signature(
                     is_success: false,
                     error_message: Some("Claim/vesting already exists".to_string()),
                     page_index: Some(1),
-                    amount_locked: 1500,
-                    amount_unlocked: 1500,
+                    amount_locked: amount_locked,
+                    amount_unlocked: amount_unlocked,
                 };
                 return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
             }
@@ -238,8 +238,8 @@ pub async fn get_submit_signature(
                 is_success: true,
                 error_message: None,
                 page_index: Some(1),
-                amount_locked: 1500,
-                amount_unlocked: 1500,
+                amount_locked: amount_locked,
+                amount_unlocked: amount_unlocked,
             };
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
