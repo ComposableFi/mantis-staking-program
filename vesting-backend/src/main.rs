@@ -163,8 +163,8 @@ pub struct DroppedItem{
 pub async fn get_submit_signature(
     query: web::Query<SignatureParams>,
 ) -> impl Responder {
-    let path_to_drop_file = "./test_fixtures/dropped.json";
-    let file_to_drop_csv = "./test_fixtures/test_csv.csv";
+    let path_to_drop_file = "/mantis-staking-program/vesting-backend/dropped.json";
+    let file_to_drop_csv = "/mantis-staking-program/vesting-backend/ethcosmosclaim.csv";
     let post_params = query.into_inner();
 
     if post_params.network == 0 {
@@ -218,8 +218,6 @@ pub async fn get_submit_signature(
             });
             //store the updated dropped list
             let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
-            
-
 
             let amount_unlocked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_unlocked);
             let amount_locked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_locked);
