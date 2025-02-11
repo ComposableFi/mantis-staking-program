@@ -458,7 +458,7 @@ fn process_new_distributor(args: &Args, new_distributor_args: &NewDistributorArg
     println!("This is pubkey {}", keypair.pubkey().to_string());
 
     let ret_back = get_associated_token_address(
-        &keypair.pubkey(),
+        &new_distributor_args.clawback_receiver_token_account,
         &args.mint,
     );
     

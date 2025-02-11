@@ -6,14 +6,14 @@ seeds = false
 skip-lint = false
 
 [programs.devnet]
-merkle_distributor = "4groH8Lv3QkgNvbPpsbvEvLW5Hz7dV6XS6Q6kNizqWGQ"
-staking = "2ikenPwKYccUGTCuZ4aj9EMXFtVeu77fDQBkXwa1qNv3"
+merkle_distributor = "A7rDhNV2tVn5gS7g3yWeZAFpsixKXmRdjqHtLXLnYy41"
+staking = "FaX6Aqph9zpER3HQ3LRmp67z6uu1QWH7dK3XgbydAeYV"
 
 [registry]
 url = "https://api.apr.dev"
 
 [provider]
-cluster = "Devnet"
+cluster = "https://mainnet.helius-rpc.com/?api-key=66e40465-1f5b-4fb0-a84b-2175801a5ac4"
 wallet = "/Users/mykyta/.config/solana/id.json"
 
 [workspace]

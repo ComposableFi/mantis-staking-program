@@ -196,11 +196,11 @@ fn main() -> Result<()> {
     )
     .0;
 
-    let unstaking_period = 3600 * 24 * 1; // 1 days
+    let unstaking_period = 3600 * 24 * 1; // 7 days
     let unstaking_period_5_mins = 5;
-    let epoch_0_start_timestamp_sec = 1739257881;
+    let epoch_0_start_timestamp_sec = 1739284050;
     // let timestamp_now_sec = 
-    let epoch_duration = 3600 * 24 * 1; // 5 days
+    let epoch_duration = 3600 * 1; // 1 hour
 
     let tx = program
         .request()
