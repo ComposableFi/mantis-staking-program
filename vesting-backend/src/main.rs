@@ -40,7 +40,7 @@ pub struct VestingResp {
 //post method to store new CmcSymbols
 #[utoipa::path(
     post,
-    path = "/api/domain/submitsignature",
+    path = "/vesting/domain/submitsignature",
     params(
         ("cmc_symbol" = CmcSymbolsStoreParams, description = "The Signatures to be stored")
     ),
@@ -289,7 +289,7 @@ fn ui_amount_to_token_amount(amount: f64) -> u64 {
 //post method to store new CmcSymbols
 #[utoipa::path(
     get,
-    path = "/api/domain/getsubmitsignature",
+    path = "/vesting/domain/getsubmitsignature",
     params(
         ("cmc_symbol" = CmcSymbolsStoreParams, description = "The Signatures to be stored")
     ),
@@ -503,7 +503,7 @@ pub async fn get_submit_signature(
 
 #[utoipa::path(
     get,
-    path = "/api/domain/status",
+    path = "/vesting/domain/status",
     params(
        
     ),
@@ -519,7 +519,7 @@ pub async fn status(
 
 #[utoipa::path(
     get,
-    path = "/api/domain/settestvesting",
+    path = "/vesting/domain/settestvesting",
     params(
        
     ),
@@ -574,10 +574,10 @@ async fn main() -> std::io::Result<()> {
                     .allow_any_header() // Allow any header
                     .max_age(3600),     // Cache the CORS preflight response for 1 hour
             )
-            .service(web::resource("/api/domain/submitsignature").route(web::post().to(submit_signature)))
-            .service(web::resource("/api/domain/status").route(web::get().to(status)))
-            .service(web::resource("/api/domain/settestvesting").route(web::get().to(set_test_vesting)))
-            .service(web::resource("/api/domain/getsubmitsignature").route(web::get().to(get_submit_signature)))
+            .service(web::resource("/vesting/domain/submitsignature").route(web::post().to(submit_signature)))
+            .service(web::resource("/vesting/domain/status").route(web::get().to(status)))
+            .service(web::resource("/vesting/domain/settestvesting").route(web::get().to(set_test_vesting)))
+            .service(web::resource("/vesting/domain/getsubmitsignature").route(web::get().to(get_submit_signature)))
             /* Swagger is working only with >= actix 4 https://docs.rs/utoipa-swagger-ui/latest/utoipa_swagger_ui/ */
             /* Can't change actix version for now */
             // .service(
