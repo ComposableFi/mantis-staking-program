@@ -59,80 +59,46 @@ pub async fn submit_signature(
     let path_to_drop_file = "/data/mantis-indexer/mantis-indexer/dropped.json";
     let file_to_drop_csv = "/data/mantis-indexer/mantis-indexer/ethcosmosclaim.csv";
 
+    let distribution_file = &PathBuf::from(file_to_drop_csv);
+    let entity = CsvEntry::new_from_file(&distribution_file).expect("Failed to parse CSV");
+    //find the claimant in the csv file
+    let claimant_entity = entity.iter().find(|x| x.pubkey == post_params.pubkey);
+    if claimant_entity == None {
+        let ret = VestingResp {
+            is_success: false,
+            error_message: Some("Claimant not found".to_string()),
+            page_index: None,
+            amount_locked: 0,
+            amount_unlocked: 0,
+        };
+        return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+    }
+
+    let amount_unlocked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_unlocked);
+    let amount_locked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_locked);
+
+    //read data from json file
+    let json_data_from_file = std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
+    //deserialize the json data
+    let mut dropped_data: Vec<DroppedItem> = serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
+    //find the claimant in the dropped list
+    let dropped_entity = dropped_data.iter().find(|x| x.address == post_params.pubkey);
+    if dropped_entity.is_some(){
+        let ret = VestingResp {
+            is_success: false,
+            error_message: Some("Claimant already recieved airdrop".to_string()),
+            page_index: Some(dropped_entity.unwrap().page_index),
+            amount_locked: amount_locked,
+            amount_unlocked: amount_unlocked,
+        };
+        return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+    }
+
     if post_params.network == 0 {
         let address_str: H160 = post_params.pubkey.parse().unwrap();
         let signed_message = get_signed_message(post_params.message.clone());
         let result = validate_eth_signature(&post_params.signatures, address_str, &signed_message);
-        if result.is_ok() {
-            use cli::call_process_admin_claim;
-            let claimant = Pubkey::from_str(&post_params.message).unwrap();
-
-            let distribution_file = &PathBuf::from(file_to_drop_csv);
-            let entity = CsvEntry::new_from_file(&distribution_file).expect("Failed to parse CSV");
-            //find the claimant in the csv file
-            let claimant_entity = entity.iter().find(|x| x.pubkey == post_params.pubkey);
-            if claimant_entity == None {
-                let ret = VestingResp {
-                    is_success: false,
-                    error_message: Some("Claimant not found".to_string()),
-                    page_index: Some(1),
-                    amount_locked: 0,
-                    amount_unlocked: 0,
-                };
-                return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-            }
-
-            //read data from json file
-            let json_data_from_file = std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
-            //deserialize the json data
-            let mut dropped_data: Vec<DroppedItem> = serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
-            //find the claimant in the dropped list
-            let dropped_entity = dropped_data.iter().find(|x| x.address == post_params.pubkey);
-            if dropped_entity.is_some(){
-                let amount_unlocked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_unlocked);
-                let amount_locked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_locked);  
-                let ret = VestingResp {
-                    is_success: false,
-                    error_message: Some("Claimant already recieved airdrop".to_string()),
-                    page_index: Some(1),
-                    amount_locked: amount_locked,
-                    amount_unlocked: amount_unlocked,
-                };
-                return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-            }
-            dropped_data.push(DroppedItem{
-                address: post_params.pubkey.clone(),
-                solana_address: post_params.message,
-                page_index: 1,
-            });
-            //store the updated dropped list
-            let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
-
-            let amount_unlocked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_unlocked);
-            let amount_locked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_locked);
-            
-            std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
-            let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, 1);
-            if !result{
-                let ret = VestingResp {
-                    is_success: false,
-                    error_message: Some("Claim/vesting already exists".to_string()),
-                    page_index: Some(1),
-                    amount_locked: amount_locked,
-                    amount_unlocked: amount_unlocked,
-                };
-                return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-            }
-            let ret = VestingResp {
-                is_success: true,
-                error_message: None,
-                page_index: Some(1),
-                amount_locked: amount_locked,
-                amount_unlocked: amount_unlocked,
-            };
-            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-        }
-        else{
+        if result.is_err() {
             let ret = VestingResp {
                 is_success: false,
                 error_message: Some("Invalid ethereum signature".to_string()),
@@ -142,6 +108,41 @@ pub async fn submit_signature(
             };
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
+        use cli::call_process_admin_claim;
+        let claimant = Pubkey::from_str(&post_params.message).unwrap();
+
+        let dropped_item = DroppedItem{
+            address: post_params.pubkey.clone(),
+            solana_address: post_params.message.clone(),
+            page_index: dropped_data.len() as u8 % 200 + 1,
+        };
+        
+        dropped_data.push(dropped_item.clone());
+        //store the updated dropped list
+        let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
+
+        
+        
+        std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
+        let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, dropped_item.page_index);
+        if !result{
+            let ret = VestingResp {
+                is_success: false,
+                error_message: Some("Claim/vesting already exists".to_string()),
+                page_index: None,
+                amount_locked: amount_locked,
+                amount_unlocked: amount_unlocked,
+            };
+            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+        }
+        let ret = VestingResp {
+            is_success: true,
+            error_message: None,
+            page_index: Some(dropped_item.page_index),
+            amount_locked: amount_locked,
+            amount_unlocked: amount_unlocked,
+        };
+        return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
     // } 
 
     } else if post_params.network == 1 {
@@ -151,7 +152,7 @@ pub async fn submit_signature(
             let ret = VestingResp {
                 is_success: false,
                 error_message: Some("Invalid cosmos signature hex".to_string()),
-                page_index: Some(1),
+                page_index: None,
                 amount_locked: 0,
                 amount_unlocked: 0,
             };
@@ -161,7 +162,7 @@ pub async fn submit_signature(
             let ret = VestingResp {
                 is_success: false,
                 error_message: Some("Invalid cosmos public key hex".to_string()),
-                page_index: Some(1),
+                page_index: None,
                 amount_locked: 0,
                 amount_unlocked: 0,
             };
@@ -171,42 +172,14 @@ pub async fn submit_signature(
         
 
         if result {
-            let distribution_file = &PathBuf::from(file_to_drop_csv);
-            let entity = CsvEntry::new_from_file(&distribution_file).expect("Failed to parse CSV");
-            //find the claimant in the csv file
-            let claimant_entity = entity.iter().find(|x| x.pubkey == post_params.pubkey);
 
-            let json_data_from_file = std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
-            let mut dropped_data: Vec<DroppedItem> = serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
-            let dropped_entity = dropped_data.iter().find(|x| x.address == post_params.pubkey);
-            if claimant_entity == None {
-                let ret = VestingResp {
-                    is_success: false,
-                    error_message: Some("Claimant not found".to_string()),
-                    page_index: Some(1),
-                    amount_locked: 0,
-                    amount_unlocked: 0,
-                };
-                return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-            }
-            if dropped_entity.is_some(){
-                let amount_unlocked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_unlocked);
-                let amount_locked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_locked);  
-                let ret = VestingResp {
-                    is_success: false,
-                    error_message: Some("Claimant already recieved airdrop".to_string()),
-                    page_index: Some(1),
-                    amount_locked: amount_locked,
-                    amount_unlocked: amount_unlocked,
-                };
-                return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-            }
-
-            dropped_data.push(DroppedItem{
+            let droped_item = DroppedItem{
                 address: post_params.pubkey.clone(),
                 solana_address: post_params.message.clone(),
-                page_index: 1,
-            });
+                page_index: dropped_data.len() as u8 % 200 + 1,
+            };
+
+            dropped_data.push(droped_item.clone());
             //store the updated dropped list
             let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
             
@@ -214,14 +187,12 @@ pub async fn submit_signature(
 
             use cli::call_process_admin_claim;
             let claimant = Pubkey::from_str(&post_params.message).unwrap();
-            let amount_unlocked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_unlocked);
-            let amount_locked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_locked);  
-            let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, 1);
+            let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, droped_item.page_index);
             if !result{
                 let ret = VestingResp {
                     is_success: false,
                     error_message: Some("Claim/vesting already exists".to_string()),
-                    page_index: Some(1),
+                    page_index: None,
                     amount_locked: amount_locked,
                     amount_unlocked: amount_unlocked,
                 };
@@ -230,9 +201,9 @@ pub async fn submit_signature(
             let ret = VestingResp {
                 is_success: true,
                 error_message: None,
-                page_index: Some(1),
-                amount_locked: 1500,
-                amount_unlocked: 1500,
+                page_index: Some(droped_item.page_index),
+                amount_locked: amount_locked,
+                amount_unlocked: amount_unlocked,
             };
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
@@ -249,57 +220,26 @@ pub async fn submit_signature(
     }
     else if post_params.network == 2 {
         let result = verify::verify_polkadot_signature(post_params.message_bytes.unwrap().as_slice(), post_params.signatures_bytes.unwrap().as_slice(), &post_params.pubkey);
-        let json_data_from_file = std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
-        let mut dropped_data: Vec<DroppedItem> = serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
-        let dropped_entity = dropped_data.iter().find(|x| x.address == post_params.pubkey);
-        let distribution_file = &PathBuf::from(file_to_drop_csv);
-        let entity = CsvEntry::new_from_file(&distribution_file).expect("Failed to parse CSV");
-        //find the claimant in the csv file
-        let claimant_entity = entity.iter().find(|x| x.pubkey == post_params.pubkey);
-        if claimant_entity == None {
-            let ret = VestingResp {
-                is_success: false,
-                error_message: Some("Claimant not found".to_string()),
-                page_index: Some(1),
-                amount_locked: 0,
-                amount_unlocked: 0,
-            };
-            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-        }
-        if dropped_entity.is_some(){
-            let amount_unlocked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_unlocked);
-            let amount_locked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_locked);  
-            let ret = VestingResp {
-                is_success: false,
-                error_message: Some("Claimant already recieved airdrop".to_string()),
-                page_index: Some(1),
-                amount_locked: amount_locked,
-                amount_unlocked: amount_unlocked,
-            };
-            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-        }
-        
         if result {
-            let amount_unlocked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_unlocked);
-            let amount_locked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_locked);
-
-            dropped_data.push(DroppedItem{
+            let dropped_item = DroppedItem{
                 address: post_params.pubkey.clone(),
                 solana_address: post_params.message.clone(),
-                page_index: 1,
-            });
+                page_index: dropped_data.len() as u8 % 200 + 1,
+            };
+
+            dropped_data.push(dropped_item.clone());
             //store the updated dropped list
             let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
             
             std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
             use cli::call_process_admin_claim;
             let claimant = Pubkey::from_str(&post_params.message).unwrap();
-            let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, 1);
+            let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, dropped_item.page_index);
             if !result{
                 let ret = VestingResp {
                     is_success: false,
                     error_message: Some("Claim/vesting already exists".to_string()),
-                    page_index: Some(1),
+                    page_index: None,
                     amount_locked: amount_locked,
                     amount_unlocked: amount_unlocked,
                 };
@@ -308,7 +248,7 @@ pub async fn submit_signature(
             let ret = VestingResp {
                 is_success: true,
                 error_message: None,
-                page_index: Some(1),
+                page_index: Some(dropped_item.page_index),
                 amount_locked: amount_locked,
                 amount_unlocked: amount_unlocked,
             };
@@ -325,12 +265,6 @@ pub async fn submit_signature(
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
     }
-    // // } else if post_params.network == 1 {
-    // //     let result = signature::verify(&post_params.signatures.as_bytes(), &post_params.message.as_bytes(), &post_params.pubkey.as_bytes());
-    // //     if result {
-    // //         return HttpResponse::Ok().body("Successfully stored parsed signature");
-    // //     }
-    // // }
     let ret = VestingResp {
         is_success: false,
         error_message: Some("Invalid network. 0 for ethereum, 1 for cosmos, 2 for polkadot".to_string()),
@@ -341,7 +275,7 @@ pub async fn submit_signature(
     return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone)]
 pub struct DroppedItem{
     pub address: String,
     pub solana_address: String,
