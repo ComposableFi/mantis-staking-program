@@ -285,7 +285,7 @@ pub async fn get_submit_signature(
     query: web::Query<SignatureParams>,
 ) -> impl Responder {
     let path_to_drop_file = "~/mantis-staking-program/vesting-backend/dropped.json";
-    let file_to_drop_csv = "~/mantis-staking-program/vesting-backend/ethcosmosclaim.csv";
+    let file_to_drop_csv = "/data/mantis-indexer/mantis-indexer/solvers.csv";
     let post_params = query.into_inner();
 
     if post_params.network == 0 {
