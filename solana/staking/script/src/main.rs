@@ -198,7 +198,7 @@ fn main() -> Result<()> {
 
     let unstaking_period = 3600 * 24 * 1; // 1 days
     let unstaking_period_5_mins = 5;
-    let epoch_0_start_timestamp_sec = 1739206866;
+    let epoch_0_start_timestamp_sec = 1739235115;
     // let timestamp_now_sec = 
     let epoch_duration = 3600 * 24 * 1; // 5 days
 
