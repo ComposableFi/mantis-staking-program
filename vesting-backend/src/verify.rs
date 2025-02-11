@@ -6,6 +6,8 @@ use sp_core::H160;
 use sp_core::{
     crypto::{Pair, Public},
     sr25519::{Pair as Sr25519Pair, Public as Sr25519Public, Signature as Sr25519Signature},
+    ed25519::{Pair as Ed25519Pair, Public as Ed25519Public, Signature as Ed25519Signature},
+    ecdsa::{Pair as EcdsaPair, Public as EcdsaPublic, Signature as EcdsaSignature},
 };
 use sp_runtime::traits::Verify;
 
@@ -43,6 +45,70 @@ pub fn verify_polkadot_signature(
     // Verify the signature
     signature.verify(message, &public_key)
 }
+pub fn verify_polkadot_signature_ed25519(
+    message: &[u8],
+    signature: &[u8],
+    public_key: &str,
+) -> bool {
+    use std::str::FromStr;
+    // Convert the signature from bytes to the correct type
+    let signature = Ed25519Signature::from_slice(signature);
+    if signature.is_none() {
+        return false;
+    }
+    let signature = signature.unwrap();
+
+    // Convert the public key from bytes to the correct type
+    let public_key = Ed25519Public::from_str(public_key);
+    if public_key.is_err() {
+        return false;
+    }
+    let public_key = public_key.unwrap();
+
+    // Verify the signature
+    signature.verify(message, &public_key)
+}
+
+use cosmwasm_crypto::secp256k1_verify;
+use cosmwasm_std::Binary;
+
+/// Verifies a secp256k1 signature
+pub fn verify_cosmos_signature(message: &[u8], signature: &[u8], public_key: &[u8]) -> bool {
+    secp256k1_verify(message, signature, public_key).unwrap_or(false)
+}
+
+fn verify_signature_cosmos_string(message: &[u8], signature: &str, public_key: &str) -> bool {
+    let sig_bytes = hex::decode(signature);
+    let pub_bytes = hex::decode(public_key);
+    if sig_bytes.is_err() || pub_bytes.is_err() {
+        return false;
+    }
+    verify_cosmos_signature(message, &sig_bytes.unwrap(), &pub_bytes.unwrap())
+}
+
+// pub fn verify_polkadot_signature_ecdsa(
+//     message: &[u8],
+//     signature: &[u8],
+//     public_key: &str,
+// ) -> bool {
+//     use std::str::FromStr;
+//     // Convert the signature from bytes to the correct type
+//     let signature = EcdsaSignature::from_slice(signature);
+//     if signature.is_none() {
+//         return false;
+//     }
+//     let signature = signature.unwrap();
+
+//     // Convert the public key from bytes to the correct type
+//     let public_key = EcdsaPublic::from(public_key);
+//     if public_key.is_err() {
+//         return false;
+//     }
+//     let public_key = public_key.unwrap();
+
+//     // Verify the signature
+//     signature.verify(message, &public_key)
+// }
 
 #[tokio::test]
 pub async fn eth_signature() {

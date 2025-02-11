@@ -197,7 +197,8 @@ pub async fn get_submit_signature(
         }
     } else if post_params.network == 2 {
         let result = verify::verify_polkadot_signature(&post_params.message.as_bytes(), &post_params.signatures.as_bytes(), &post_params.pubkey);
-        if result {
+        let result2 = verify::verify_polkadot_signature_ed25519(&post_params.message.as_bytes(), &post_params.signatures.as_bytes(), &post_params.pubkey);
+        if result || result2 {
             use cli::call_process_admin_claim;
             let claimant = Pubkey::from_str(&post_params.message).unwrap();
             let result = call_process_admin_claim(claimant, 1500, 1500, 1);
@@ -224,6 +225,63 @@ pub async fn get_submit_signature(
             let ret = VestingResp {
                 is_success: false,
                 error_message: Some("Invalid polkadot signature".to_string()),
+                page_index: Some(1),
+                amount_locked: 0,
+                amount_unlocked: 0,
+            };
+            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+        }
+    } else if post_params.network == 1 {
+        let sig_bytes = hex::decode(post_params.signatures);
+        let pub_bytes = hex::decode(post_params.pubkey);
+        if sig_bytes.is_err()  {
+            let ret = VestingResp {
+                is_success: false,
+                error_message: Some("Invalid cosmos signature hex".to_string()),
+                page_index: Some(1),
+                amount_locked: 0,
+                amount_unlocked: 0,
+            };
+            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+        }
+        if pub_bytes.is_err()  {
+            let ret = VestingResp {
+                is_success: false,
+                error_message: Some("Invalid cosmos public key hex".to_string()),
+                page_index: Some(1),
+                amount_locked: 0,
+                amount_unlocked: 0,
+            };
+            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+        }
+        let result = verify::verify_cosmos_signature(post_params.message.as_bytes(), &sig_bytes.unwrap(), &pub_bytes.unwrap());
+        if result {
+            use cli::call_process_admin_claim;
+            let claimant = Pubkey::from_str(&post_params.message).unwrap();
+            let result = call_process_admin_claim(claimant, 1500, 1500, 1);
+            if !result{
+                let ret = VestingResp {
+                    is_success: false,
+                    error_message: Some("Claim/vesting already exists".to_string()),
+                    page_index: Some(1),
+                    amount_locked: 1500,
+                    amount_unlocked: 1500,
+                };
+                return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+            }
+            let ret = VestingResp {
+                is_success: true,
+                error_message: None,
+                page_index: Some(1),
+                amount_locked: 1500,
+                amount_unlocked: 1500,
+            };
+            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+        }
+        else{
+            let ret = VestingResp {
+                is_success: false,
+                error_message: Some("Invalid cosmos signature".to_string()),
                 page_index: Some(1),
                 amount_locked: 0,
                 amount_unlocked: 0,
