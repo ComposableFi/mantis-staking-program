@@ -298,6 +298,7 @@ pub async fn get_submit_signature(
             use jito_merkle_tree::csv_entry::CsvEntry;
             use std::path::PathBuf;
             let distribution_file = &PathBuf::from(file_to_drop_csv);
+            println!("distribution_file: {:?}", distribution_file);
             let entity = CsvEntry::new_from_file(&distribution_file).expect("Failed to parse CSV");
             //find the claimant in the csv file
             let claimant_entity = entity.iter().find(|x| x.pubkey == post_params.message);
