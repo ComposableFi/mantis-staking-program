@@ -78,7 +78,7 @@ pub fn handle_new_distributor(
     start_vesting_ts: i64,
     end_vesting_ts: i64,
     clawback_start_ts: i64,
-    staking_contract_address: Pubkey,
+    staking_contract_address: Option<Pubkey>,
 ) -> Result<()> {
     let curr_ts = Clock::get()?.unix_timestamp;
 

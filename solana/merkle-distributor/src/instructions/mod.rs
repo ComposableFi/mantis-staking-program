@@ -6,6 +6,7 @@ pub use new_distributor::*;
 pub use admin_new_claim::*;
 pub use remove_new_claim::*;
 pub use claim_new_claim::*;
+pub use set_staking::*;
 pub use set_admin::*;
 pub use set_clawback_receiver::*;
 pub mod claim_locked;
@@ -16,6 +17,7 @@ pub mod remove_claim;
 pub mod remove_new_claim;
 pub mod admin_new_claim;
 pub mod claim_new_claim;
+pub mod set_staking;
 
 pub mod set_admin;
 pub mod set_clawback_receiver;

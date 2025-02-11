@@ -40,7 +40,7 @@ pub struct MerkleDistributor {
     /// Whether or not the distributor has been clawed back
     pub clawed_back: bool,
 
-    pub staking_contract_address: Pubkey,
+    pub staking_contract_address: Option<Pubkey>,
 }
 
 impl MerkleDistributor {

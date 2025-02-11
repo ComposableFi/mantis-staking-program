@@ -31,7 +31,7 @@ security_txt! {
     source_code: "https://github.com/ComposableFi/mantis-staking-program/solana/merkle-distributor"
 }
 
-declare_id!("9iCpCwYCzKvTD5qH9ZWc5ZDgeNG9X9m124E3e6b8Qete");
+declare_id!("4groH8Lv3QkgNvbPpsbvEvLW5Hz7dV6XS6Q6kNizqWGQ");
 
 #[program]
 pub mod merkle_distributor {
@@ -68,7 +68,7 @@ pub mod merkle_distributor {
         start_vesting_ts: i64,
         end_vesting_ts: i64,
         clawback_start_ts: i64,
-        staking_contract_address: Pubkey,
+        staking_contract_address: Option<Pubkey>,
     ) -> Result<()> {
         handle_new_distributor(
             ctx,
@@ -145,6 +145,11 @@ pub mod merkle_distributor {
     }
 
     #[allow(clippy::result_large_err)]
+    pub fn set_staking(ctx: Context<SetStaking>, staking: Option<Pubkey>) -> Result<()> {
+        handle_set_staking(ctx, staking)
+    }
+
+    #[allow(clippy::result_large_err)]
     pub fn set_admin(ctx: Context<SetAdmin>) -> Result<()> {
         handle_set_admin(ctx)
     }
@@ -158,9 +163,12 @@ pub mod merkle_distributor {
         // Check program ID
         let caller_program_id = get_staking_caller(&ctx.accounts.instruction)?;
         let staking_contract = ctx.accounts.distributor.staking_contract_address;
-        if caller_program_id != staking_contract {
-            return Err(crate::error::ErrorCode::IncorrectProgramId.into());
+        if staking_contract.is_some(){
+            if caller_program_id != staking_contract.unwrap() {
+                return Err(crate::error::ErrorCode::IncorrectProgramId.into());
+            }
         }
+        
 
         // Get the current timestamp
         let current_ts = Clock::get()?.unix_timestamp;

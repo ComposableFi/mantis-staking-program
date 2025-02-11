@@ -511,7 +511,7 @@ fn process_new_distributor(args: &Args, new_distributor_args: &NewDistributorArg
             start_vesting_ts: new_distributor_args.start_vesting_ts,
             end_vesting_ts: new_distributor_args.end_vesting_ts,
             clawback_start_ts: new_distributor_args.clawback_start_ts,
-            staking_contract_address: args.staking,
+            staking_contract_address: None,
         }
         .data(),
     };

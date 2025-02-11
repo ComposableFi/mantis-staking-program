@@ -6,8 +6,8 @@ seeds = false
 skip-lint = false
 
 [programs.devnet]
-merkle_distributor = "9iCpCwYCzKvTD5qH9ZWc5ZDgeNG9X9m124E3e6b8Qete"
-staking = "4y6ddvoBBiMWXMFHgvDFZPCqdrLMA2BioujwR8YNsrW1"
+merkle_distributor = "4groH8Lv3QkgNvbPpsbvEvLW5Hz7dV6XS6Q6kNizqWGQ"
+staking = "Hg4LzZKJ2fHLcNBeJFpUouNd9AjhwhrXR34vDWuR9WmJ"
 
 [registry]
 url = "https://api.apr.dev"
