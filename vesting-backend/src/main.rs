@@ -54,8 +54,8 @@ pub async fn submit_signature(
     use std::path::PathBuf;
     let post_params = signature_params.into_inner();
 
-    let path_to_drop_file = "/mantis-staking-program/vesting-backend/dropped.json";
-    let file_to_drop_csv = "/mantis-staking-program/vesting-backend/ethcosmosclaim.csv";
+    let path_to_drop_file = "~/mantis-staking-program/vesting-backend/dropped.json";
+    let file_to_drop_csv = "~/mantis-staking-program/vesting-backend/ethcosmosclaim.csv";
 
     if post_params.network == 0 {
         let address_str: H160 = post_params.pubkey.parse().unwrap();
@@ -284,8 +284,8 @@ pub struct DroppedItem{
 pub async fn get_submit_signature(
     query: web::Query<SignatureParams>,
 ) -> impl Responder {
-    let path_to_drop_file = "/mantis-staking-program/vesting-backend/dropped.json";
-    let file_to_drop_csv = "/mantis-staking-program/vesting-backend/ethcosmosclaim.csv";
+    let path_to_drop_file = "~/mantis-staking-program/vesting-backend/dropped.json";
+    let file_to_drop_csv = "~/mantis-staking-program/vesting-backend/ethcosmosclaim.csv";
     let post_params = query.into_inner();
 
     if post_params.network == 0 {
