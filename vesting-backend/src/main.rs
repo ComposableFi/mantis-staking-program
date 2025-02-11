@@ -498,7 +498,7 @@ pub async fn get_submit_signature(
 )]
 pub async fn status(
 ) -> impl Responder {
-    return HttpResponse::Ok().body("Service are active and ready to accept requests");
+    return HttpResponse::Ok().body("Vesting Service are active and ready to accept requests");
     
 }
 
