@@ -11684,6 +11684,7 @@ dependencies = [
  "hex",
  "hex-literal",
  "hyper 0.14.32",
+ "jito-merkle-tree",
  "jito-scripts",
  "lazy_static",
  "merkle-distributor",
