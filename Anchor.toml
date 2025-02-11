@@ -7,7 +7,7 @@ skip-lint = false
 
 [programs.devnet]
 merkle_distributor = "4groH8Lv3QkgNvbPpsbvEvLW5Hz7dV6XS6Q6kNizqWGQ"
-staking = "DgbBfEiTtWFLokag3AkPDcB8RmCa4dDPbMmAR1q5HUc2"
+staking = "2ikenPwKYccUGTCuZ4aj9EMXFtVeu77fDQBkXwa1qNv3"
 
 [registry]
 url = "https://api.apr.dev"

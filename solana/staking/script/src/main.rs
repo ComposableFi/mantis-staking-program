@@ -53,10 +53,10 @@ pub fn get_function_hash(namespace: &str, name: &str) -> [u8; 8] {
     sighash
 }
 
-fn main3() -> Result<()> {
-    let hash = get_function_hash("global", "unbond_staking_stop_vesting_mode_1");
-    println!("Hash: {:?}", hash);
-    panic!("Done");
+fn main2() -> Result<()> {
+    // let hash = get_function_hash("global", "unbond_staking_stop_vesting_mode_1");
+    // println!("Hash: {:?}", hash);
+    // panic!("Done");
 
 
 
@@ -136,7 +136,7 @@ fn main3() -> Result<()> {
             system_program: solana_program::system_program::ID,
         })
         .args(DepositAndStakeMode1 {
-            amount: 10000000,
+            amount: 100000,
         })
         .payer(authority.clone())
         .signer(&*authority)
@@ -198,7 +198,7 @@ fn main() -> Result<()> {
 
     let unstaking_period = 3600 * 24 * 1; // 1 days
     let unstaking_period_5_mins = 5;
-    let epoch_0_start_timestamp_sec = 1739235115;
+    let epoch_0_start_timestamp_sec = 1739257881;
     // let timestamp_now_sec = 
     let epoch_duration = 3600 * 24 * 1; // 5 days
 

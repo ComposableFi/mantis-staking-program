@@ -6,7 +6,7 @@ use anchor_spl::token::{Mint, Token, TokenAccount};
 use merkle_distributor::cpi::accounts::SetStake;
 
 
-declare_id!("DgbBfEiTtWFLokag3AkPDcB8RmCa4dDPbMmAR1q5HUc2");
+declare_id!("2ikenPwKYccUGTCuZ4aj9EMXFtVeu77fDQBkXwa1qNv3");
 
 pub const COMMON_SEED: &[u8] = b"common";
 pub const EPOCH_SEED: &[u8] = b"epoch";
@@ -1232,12 +1232,12 @@ pub struct DepositStakingMode1<'info> {
     )]
     pub stake_status: Box<Account<'info, StakeState>>,
 
-    pub token_mint: Account<'info, Mint>,
+    pub token_mint: Box<Account<'info, Mint>>,
     #[account(mut, token::authority = staker, token::mint = token_mint)]
-    pub staker_token_account: Account<'info, TokenAccount>,
+    pub staker_token_account: Box<Account<'info, TokenAccount>>,
 
     #[account(init_if_needed, payer = fee_payer, seeds = [ESCROW_SEED, &token_mint.key().to_bytes()], bump, token::mint = token_mint, token::authority = common_state)]
-    pub escrow_token_account: Account<'info, TokenAccount>,
+    pub escrow_token_account: Box<Account<'info, TokenAccount>>,
 
     /*
     no need this for mode 1 when there is no lsMantis token back when user stake
