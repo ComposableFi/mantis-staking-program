@@ -57,8 +57,9 @@ pub async fn submit_signature(
     let post_params = signature_params.into_inner();
 
     let path_to_drop_file = "/data/mantis-indexer/mantis-indexer/dropped.json";
-    let file_to_drop_csv = "/data/mantis-indexer/mantis-indexer/ethcosmosclaim.csv";
+    let file_to_drop_csv = "/data/mantis-indexer/mantis-indexer/ethcosmosclaimprod.csv";
 
+    println!("{}", file_to_drop_csv);
     let distribution_file = &PathBuf::from(file_to_drop_csv);
     let entity = CsvEntry::new_from_file(&distribution_file).expect("Failed to parse CSV");
     //find the claimant in the csv file
@@ -302,8 +303,10 @@ pub async fn get_submit_signature(
     query: web::Query<SignatureParams>,
 ) -> impl Responder {
     let path_to_drop_file = "/data/mantis-indexer/mantis-indexer/dropped.json";
-    let file_to_drop_csv = "/data/mantis-indexer/mantis-indexer/ethcosmosclaim.csv";
+    let file_to_drop_csv = "/data/mantis-indexer/mantis-indexer/ethcosmosclaimprod.csv";
     let post_params = query.into_inner();
+
+    println!("{}", file_to_drop_csv);
 
     if post_params.network == 0 {
         let address_str: H160 = post_params.pubkey.parse().unwrap();
