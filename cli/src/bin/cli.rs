@@ -457,10 +457,16 @@ fn process_new_distributor(args: &Args, new_distributor_args: &NewDistributorArg
     let keypair = Keypair::from_bytes(&private_key_bytes).unwrap();
     println!("This is pubkey {}", keypair.pubkey().to_string());
 
-    let ret_back = get_associated_token_address(
-        &new_distributor_args.clawback_receiver_token_account,
-        &args.mint,
-    );
+    // let ret_back = get_associated_token_address(
+    //     &new_distributor_args.clawback_receiver_token_account,
+    //     &args.mint,
+    // );
+
+    // let ret_back = get_associated_token_address(
+    //     &keypair.pubkey(),
+    //     &args.mint,
+    // );
+    // let ret_back = Pubkey::from_str("PYsq43ovMAvj3yuiF7jgfcfbCgASapELHKAQPDS6WfU").unwrap();
     
     // let keypair = read_keypair_file(&args.keypair_path).expect("Failed reading keypair file");
 
