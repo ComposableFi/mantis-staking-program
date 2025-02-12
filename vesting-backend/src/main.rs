@@ -103,7 +103,7 @@ pub async fn submit_signature(
             let ret = VestingResp {
                 is_success: false,
                 error_message: Some("Invalid ethereum signature".to_string()),
-                page_index: Some(1),
+                page_index: None,
                 amount_locked: 0,
                 amount_unlocked: 0,
             };
