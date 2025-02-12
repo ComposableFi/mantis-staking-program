@@ -31,7 +31,7 @@ security_txt! {
     source_code: "https://github.com/ComposableFi/mantis-staking-program/solana/merkle-distributor"
 }
 
-declare_id!("A7rDhNV2tVn5gS7g3yWeZAFpsixKXmRdjqHtLXLnYy41");
+declare_id!("GJ2VVGmnrYnxXzGFPL6rb9in267rfzftyZTvoUsTuMAZ");
 
 #[program]
 pub mod merkle_distributor {
@@ -145,8 +145,8 @@ pub mod merkle_distributor {
     }
 
     #[allow(clippy::result_large_err)]
-    pub fn set_staking(ctx: Context<SetStaking>, staking: Option<Pubkey>) -> Result<()> {
-        handle_set_staking(ctx, staking)
+    pub fn set_staking(ctx: Context<SetStaking>, staking: Option<Pubkey>, duration: i64) -> Result<()> {
+        handle_set_staking(ctx, staking, duration)
     }
 
     #[allow(clippy::result_large_err)]
