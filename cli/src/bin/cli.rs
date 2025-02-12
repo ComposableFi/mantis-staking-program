@@ -493,7 +493,7 @@ fn process_new_distributor(args: &Args, new_distributor_args: &NewDistributorArg
     let new_distributor_ix = Instruction {
         program_id: args.program_id,
         accounts: merkle_distributor::accounts::NewDistributor {
-            clawback_receiver: ret_back,
+            clawback_receiver: new_distributor_args.clawback_receiver_token_account,
             mint: args.mint,
             token_vault,
             distributor: distributor_pubkey,
