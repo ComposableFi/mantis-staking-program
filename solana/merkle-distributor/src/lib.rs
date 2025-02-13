@@ -173,8 +173,20 @@ pub mod merkle_distributor {
         // Get the current timestamp
         let current_ts = Clock::get()?.unix_timestamp;
         let claimer_status = &mut ctx.accounts.claim_status;
+        let claimer_state_acc_info = claimer_status.to_account_info();
+        let mut current_data_len = claimer_state_acc_info.data_len();
 
         if is_staked {
+            if claimer_status.staked_list.len() >= 10 {
+                let required_space = current_data_len + 25;
+                allocate_space(
+                    claimer_state_acc_info,
+                    ctx.accounts.sender.to_account_info(),
+                    required_space,
+                    current_data_len,
+                )?;
+                current_data_len = required_space;
+            }
             // Handle staking: Add a new item to `staked_list`
             claimer_status.staked_list.push(StakedItem {
                 stake_amount: amount,
@@ -226,6 +238,16 @@ pub mod merkle_distributor {
             }
 
             if let Some(new_item) = new_staked_item.clone() {
+                if claimer_status.staked_list.len() >= 10 {
+                    let required_space = current_data_len + 25;
+                    allocate_space(
+                        claimer_state_acc_info,
+                        ctx.accounts.sender.to_account_info(),
+                        required_space,
+                        current_data_len,
+                    )?;
+                    current_data_len = required_space;
+                }
                 claimer_status.staked_list.push(new_item);
             }
         }
@@ -275,4 +297,30 @@ fn get_staking_caller(ix_sysvar: &AccountInfo) -> Result<Pubkey> {
         )?
         .program_id;
     Ok(caller_program_id)
+}
+
+pub fn allocate_space<'a>(
+    account: AccountInfo<'a>,
+    payer: AccountInfo<'a>,
+    required_data_len: usize,
+    current_data_len: usize,
+) -> Result<()> {
+    let rent = Rent::get()?;
+    if required_data_len > current_data_len {
+        let new_rent = rent.minimum_balance(required_data_len);
+        let existing_lamports = account.lamports();
+        if new_rent > existing_lamports {
+            msg!("Allocating space");
+            anchor_lang::solana_program::program::invoke(
+                &anchor_lang::solana_program::system_instruction::transfer(
+                    &payer.key,
+                    &account.key,
+                    new_rent - existing_lamports,
+                ),
+                &[payer.clone(), account.clone()],
+            )?;
+        }
+        account.realloc(required_data_len, false)?;
+    }
+    Ok(())
 }
