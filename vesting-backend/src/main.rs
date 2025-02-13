@@ -115,7 +115,8 @@ pub async fn submit_signature(
         let dropped_item = DroppedItem{
             address: post_params.pubkey.clone(),
             solana_address: post_params.message.clone(),
-            page_index: dropped_data.len() as u8 % 200 + 1,
+            page_index: 1,
+            // page_index: dropped_data.len() as u8 % 200 + 1,
         };
         
         dropped_data.push(dropped_item.clone());
@@ -177,7 +178,7 @@ pub async fn submit_signature(
             let droped_item = DroppedItem{
                 address: post_params.pubkey.clone(),
                 solana_address: post_params.message.clone(),
-                page_index: dropped_data.len() as u8 % 200 + 1,
+                page_index: 1,
             };
 
             dropped_data.push(droped_item.clone());
@@ -225,7 +226,7 @@ pub async fn submit_signature(
             let dropped_item = DroppedItem{
                 address: post_params.pubkey.clone(),
                 solana_address: post_params.message.clone(),
-                page_index: dropped_data.len() as u8 % 200 + 1,
+                page_index: 1,
             };
 
             dropped_data.push(dropped_item.clone());
