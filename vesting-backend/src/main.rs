@@ -90,6 +90,23 @@ pub async fn submit_signature(
     let json_data_from_file = std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
     //deserialize the json data
     let mut dropped_data: Vec<DroppedItem> = serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
+    fn get_data_from_file(path_to_drop_file: &str, search: String) -> DroppedItem{
+        let json_data_from_file = std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
+        //deserialize the json data
+        let mut dropped_data: Vec<DroppedItem> = serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
+        let dropped_entity = dropped_data.iter().find(|x| x.address == search).unwrap().clone();
+        return dropped_entity;
+    }
+    fn update_data_in_file(path_to_drop_file: &str, updated_item: DroppedItem){
+        let json_data_from_file = std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
+        //deserialize the json data
+        let mut dropped_data: Vec<DroppedItem> = serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
+        let dropped_entity = dropped_data.iter().find(|x| x.address == updated_item.address).unwrap();
+        let index = dropped_data.iter().position(|x| x.address == updated_item.address).unwrap();
+        dropped_data[index] = updated_item;
+        let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
+        std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
+    }
     //find the claimant in the dropped list
     let dropped_entity = dropped_data.iter().find(|x| x.address == post_params.pubkey);
     if dropped_entity.is_some(){
@@ -120,22 +137,22 @@ pub async fn submit_signature(
         use cli::call_process_admin_claim;
         let claimant = Pubkey::from_str(&post_params.message).unwrap();
 
-        let dropped_item = DroppedItem{
+        let mut dropped_item = DroppedItem{
             address: post_params.pubkey.clone(),
             solana_address: post_params.message.clone(),
-            page_index: 1,
+            page_index: (dropped_data.len() / 200) as u8 + 1,
+            success: false,
+            signature: None,
             // page_index: dropped_data.len() as u8 % 200 + 1,
         };
         
         dropped_data.push(dropped_item.clone());
         //store the updated dropped list
         let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
-
-        
-        
         std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
+
         let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, dropped_item.page_index);
-        if !result{
+        if !result.0{
             let ret = VestingResp {
                 is_success: false,
                 error_message: Some("Claim/vesting already exists".to_string()),
@@ -152,6 +169,9 @@ pub async fn submit_signature(
             amount_locked: amount_locked,
             amount_unlocked: amount_unlocked,
         };
+        dropped_item.success = true;
+        dropped_item.signature = Some(result.1);
+        update_data_in_file(path_to_drop_file, dropped_item);
         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
     // } 
 
@@ -183,10 +203,12 @@ pub async fn submit_signature(
 
         if result {
 
-            let droped_item = DroppedItem{
+            let mut droped_item = DroppedItem{
                 address: post_params.pubkey.clone(),
                 solana_address: post_params.message.clone(),
-                page_index: 1,
+                page_index: (dropped_data.len() / 200) as u8 + 1,
+                success: false,
+                signature: None,
             };
 
             dropped_data.push(droped_item.clone());
@@ -198,7 +220,7 @@ pub async fn submit_signature(
             use cli::call_process_admin_claim;
             let claimant = Pubkey::from_str(&post_params.message).unwrap();
             let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, droped_item.page_index);
-            if !result{
+            if !result.0{
                 let ret = VestingResp {
                     is_success: false,
                     error_message: Some("Claim/vesting already exists".to_string()),
@@ -215,6 +237,9 @@ pub async fn submit_signature(
                 amount_locked: amount_locked,
                 amount_unlocked: amount_unlocked,
             };
+            droped_item.success = true;
+            droped_item.signature = Some(result.1);
+            update_data_in_file(path_to_drop_file, droped_item);
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
         else{
@@ -231,10 +256,12 @@ pub async fn submit_signature(
     else if post_params.network == 2 {
         let result = verify::verify_polkadot_signature(post_params.message_bytes.unwrap().as_slice(), post_params.signatures_bytes.unwrap().as_slice(), &post_params.pubkey);
         if result {
-            let dropped_item = DroppedItem{
+            let mut dropped_item = DroppedItem{
                 address: post_params.pubkey.clone(),
                 solana_address: post_params.message.clone(),
-                page_index: 1,
+                page_index: (dropped_data.len() / 200) as u8 + 1,
+                success: false,
+                signature: None,
             };
 
             dropped_data.push(dropped_item.clone());
@@ -245,7 +272,7 @@ pub async fn submit_signature(
             use cli::call_process_admin_claim;
             let claimant = Pubkey::from_str(&post_params.message).unwrap();
             let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, dropped_item.page_index);
-            if !result{
+            if !result.0{
                 let ret = VestingResp {
                     is_success: false,
                     error_message: Some("Claim/vesting already exists".to_string()),
@@ -262,6 +289,9 @@ pub async fn submit_signature(
                 amount_locked: amount_locked,
                 amount_unlocked: amount_unlocked,
             };
+            dropped_item.success = true;
+            dropped_item.signature = Some(result.1);
+            update_data_in_file(path_to_drop_file, dropped_item);
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
         else{
@@ -289,6 +319,8 @@ pub async fn submit_signature(
 pub struct DroppedItem{
     pub address: String,
     pub solana_address: String,
+    pub success: bool,
+    pub signature: Option<String>,
     pub page_index: u8,
 }
 
@@ -311,112 +343,75 @@ fn ui_amount_to_token_amount(amount: f64) -> u64 {
 pub async fn get_submit_signature(
     query: web::Query<SignatureParams>,
 ) -> impl Responder {
-    let path_to_drop_file = "/data/mantis-indexer/mantis-indexer/dropped.json";
-    let file_to_drop_csv = "/data/mantis-indexer/mantis-indexer/ethcosmosclaimprod.csv";
-    let post_params = query.into_inner();
+    // let path_to_drop_file = "/data/mantis-indexer/mantis-indexer/dropped.json";
+    // let file_to_drop_csv = "/data/mantis-indexer/mantis-indexer/ethcosmosclaimprod.csv";
+    // let post_params = query.into_inner();
 
-    println!("{}", file_to_drop_csv);
+    // println!("{}", file_to_drop_csv);
 
-    if post_params.network == 0 {
-        let address_str: H160 = post_params.pubkey.parse().unwrap();
-        let signed_message = get_signed_message(post_params.message.clone());
-        let result = validate_eth_signature(&post_params.signatures, address_str, &signed_message);
-        if result.is_ok() {
-            use cli::call_process_admin_claim;
-            let claimant = Pubkey::from_str(&post_params.message).unwrap();
-            use jito_merkle_tree::csv_entry::CsvEntry;
-            use std::path::PathBuf;
-            let distribution_file = &PathBuf::from(file_to_drop_csv);
-            println!("distribution_file: {:?}", distribution_file);
-            let entity = CsvEntry::new_from_file(&distribution_file).expect("Failed to parse CSV");
-            //find the claimant in the csv file
-            let claimant_entity = entity.iter().find(|x| x.pubkey == post_params.pubkey);
-            if claimant_entity == None {
-                let ret = VestingResp {
-                    is_success: false,
-                    error_message: Some("Claimant not found".to_string()),
-                    page_index: Some(1),
-                    amount_locked: 0,
-                    amount_unlocked: 0,
-                };
-                return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-            }
-
-            
-
-            //read data from json file
-            let json_data_from_file = std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
-            //deserialize the json data
-            let mut dropped_data: Vec<DroppedItem> = serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
-            //find the claimant in the dropped list
-            let dropped_entity = dropped_data.iter().find(|x| x.address == post_params.pubkey);
-            if dropped_entity.is_some(){
-                let ret = VestingResp {
-                    is_success: false,
-                    error_message: Some("Claimant already recieved airdrop".to_string()),
-                    page_index: Some(1),
-                    amount_locked: 0,
-                    amount_unlocked: 0,
-                };
-                return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-            }
-            dropped_data.push(DroppedItem{
-                address: post_params.pubkey.clone(),
-                solana_address: post_params.message,
-                page_index: 1,
-            });
-            //store the updated dropped list
-            let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
-
-            let amount_unlocked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_unlocked);
-            let amount_locked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_locked);
-            
-            std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
-            let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, 1);
-            if !result{
-                let ret = VestingResp {
-                    is_success: false,
-                    error_message: Some("Claim/vesting already exists".to_string()),
-                    page_index: Some(1),
-                    amount_locked: amount_locked,
-                    amount_unlocked: amount_unlocked,
-                };
-                return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-            }
-            let ret = VestingResp {
-                is_success: true,
-                error_message: None,
-                page_index: Some(1),
-                amount_locked: amount_locked,
-                amount_unlocked: amount_unlocked,
-            };
-            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-        }
-        else{
-            let ret = VestingResp {
-                is_success: false,
-                error_message: Some("Invalid ethereum signature".to_string()),
-                page_index: Some(1),
-                amount_locked: 0,
-                amount_unlocked: 0,
-            };
-            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-        }
-    } 
-    // else if post_params.network == 2 {
-    //     let result = verify::verify_polkadot_signature(&post_params.message.as_bytes(), &post_params.signatures.as_bytes(), &post_params.pubkey);
-    //     let result2 = verify::verify_polkadot_signature_ed25519(&post_params.message.as_bytes(), &post_params.signatures.as_bytes(), &post_params.pubkey);
-    //     if result || result2 {
+    // if post_params.network == 0 {
+    //     let address_str: H160 = post_params.pubkey.parse().unwrap();
+    //     let signed_message = get_signed_message(post_params.message.clone());
+    //     let result = validate_eth_signature(&post_params.signatures, address_str, &signed_message);
+    //     if result.is_ok() {
     //         use cli::call_process_admin_claim;
     //         let claimant = Pubkey::from_str(&post_params.message).unwrap();
-    //         let result = call_process_admin_claim(claimant, 1500, 1500, 1);
+    //         use jito_merkle_tree::csv_entry::CsvEntry;
+    //         use std::path::PathBuf;
+    //         let distribution_file = &PathBuf::from(file_to_drop_csv);
+    //         println!("distribution_file: {:?}", distribution_file);
+    //         let entity = CsvEntry::new_from_file(&distribution_file).expect("Failed to parse CSV");
+    //         //find the claimant in the csv file
+    //         let claimant_entity = entity.iter().find(|x| x.pubkey == post_params.pubkey);
+    //         if claimant_entity == None {
+    //             let ret = VestingResp {
+    //                 is_success: false,
+    //                 error_message: Some("Claimant not found".to_string()),
+    //                 page_index: Some(1),
+    //                 amount_locked: 0,
+    //                 amount_unlocked: 0,
+    //             };
+    //             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+    //         }
+
+            
+
+    //         //read data from json file
+    //         let json_data_from_file = std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
+    //         //deserialize the json data
+    //         let mut dropped_data: Vec<DroppedItem> = serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
+    //         //find the claimant in the dropped list
+    //         let dropped_entity = dropped_data.iter().find(|x| x.address == post_params.pubkey);
+    //         if dropped_entity.is_some(){
+    //             let ret = VestingResp {
+    //                 is_success: false,
+    //                 error_message: Some("Claimant already recieved airdrop".to_string()),
+    //                 page_index: Some(1),
+    //                 amount_locked: 0,
+    //                 amount_unlocked: 0,
+    //             };
+    //             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+    //         }
+    //         dropped_data.push(DroppedItem{
+    //             address: post_params.pubkey.clone(),
+    //             solana_address: post_params.message,
+    //             page_index: (dropped_data.len() / 200) as u8 + 1,
+    //         });
+    //         //store the updated dropped list
+    //         let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
+
+    //         let amount_unlocked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_unlocked);
+    //         let amount_locked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_locked);
+            
+    //         std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
+    //         let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, 1);
     //         if !result{
     //             let ret = VestingResp {
     //                 is_success: false,
     //                 error_message: Some("Claim/vesting already exists".to_string()),
     //                 page_index: Some(1),
-    //                 amount_locked: 1500,
-    //                 amount_unlocked: 1500,
+    //                 amount_locked: amount_locked,
+    //                 amount_unlocked: amount_unlocked,
     //             };
     //             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
     //         }
@@ -424,85 +419,122 @@ pub async fn get_submit_signature(
     //             is_success: true,
     //             error_message: None,
     //             page_index: Some(1),
-    //             amount_locked: 1500,
-    //             amount_unlocked: 1500,
+    //             amount_locked: amount_locked,
+    //             amount_unlocked: amount_unlocked,
     //         };
     //         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
     //     }
     //     else{
     //         let ret = VestingResp {
     //             is_success: false,
-    //             error_message: Some("Invalid polkadot signature".to_string()),
+    //             error_message: Some("Invalid ethereum signature".to_string()),
     //             page_index: Some(1),
     //             amount_locked: 0,
     //             amount_unlocked: 0,
     //         };
     //         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
     //     }
-    // } else if post_params.network == 1 {
-    //     let sig_bytes = hex::decode(post_params.signatures);
-    //     let pub_bytes = hex::decode(post_params.pubkey);
-    //     if sig_bytes.is_err()  {
-    //         let ret = VestingResp {
-    //             is_success: false,
-    //             error_message: Some("Invalid cosmos signature hex".to_string()),
-    //             page_index: Some(1),
-    //             amount_locked: 0,
-    //             amount_unlocked: 0,
-    //         };
-    //         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-    //     }
-    //     if pub_bytes.is_err()  {
-    //         let ret = VestingResp {
-    //             is_success: false,
-    //             error_message: Some("Invalid cosmos public key hex".to_string()),
-    //             page_index: Some(1),
-    //             amount_locked: 0,
-    //             amount_unlocked: 0,
-    //         };
-    //         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-    //     }
-    //     let result = verify::verify_cosmos_signature(post_params.message.as_bytes(), &sig_bytes.unwrap(), &pub_bytes.unwrap());
-    //     if result {
-    //         use cli::call_process_admin_claim;
-    //         let claimant = Pubkey::from_str(&post_params.message).unwrap();
-    //         let result = call_process_admin_claim(claimant, 1500, 1500, 1);
-    //         if !result{
-    //             let ret = VestingResp {
-    //                 is_success: false,
-    //                 error_message: Some("Claim/vesting already exists".to_string()),
-    //                 page_index: Some(1),
-    //                 amount_locked: 1500,
-    //                 amount_unlocked: 1500,
-    //             };
-    //             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-    //         }
-    //         let ret = VestingResp {
-    //             is_success: true,
-    //             error_message: None,
-    //             page_index: Some(1),
-    //             amount_locked: 1500,
-    //             amount_unlocked: 1500,
-    //         };
-    //         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-    //     }
-    //     else{
-    //         let ret = VestingResp {
-    //             is_success: false,
-    //             error_message: Some("Invalid cosmos signature".to_string()),
-    //             page_index: Some(1),
-    //             amount_locked: 0,
-    //             amount_unlocked: 0,
-    //         };
-    //         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-    //     }
-    // }
-    // } else if post_params.network == 1 {
-    //     let result = signature::verify(&post_params.signatures.as_bytes(), &post_params.message.as_bytes(), &post_params.pubkey.as_bytes());
-    //     if result {
-    //         return HttpResponse::Ok().body("Successfully stored parsed signature");
-    //     }
-    // }
+    // } 
+    // // else if post_params.network == 2 {
+    // //     let result = verify::verify_polkadot_signature(&post_params.message.as_bytes(), &post_params.signatures.as_bytes(), &post_params.pubkey);
+    // //     let result2 = verify::verify_polkadot_signature_ed25519(&post_params.message.as_bytes(), &post_params.signatures.as_bytes(), &post_params.pubkey);
+    // //     if result || result2 {
+    // //         use cli::call_process_admin_claim;
+    // //         let claimant = Pubkey::from_str(&post_params.message).unwrap();
+    // //         let result = call_process_admin_claim(claimant, 1500, 1500, 1);
+    // //         if !result{
+    // //             let ret = VestingResp {
+    // //                 is_success: false,
+    // //                 error_message: Some("Claim/vesting already exists".to_string()),
+    // //                 page_index: Some(1),
+    // //                 amount_locked: 1500,
+    // //                 amount_unlocked: 1500,
+    // //             };
+    // //             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+    // //         }
+    // //         let ret = VestingResp {
+    // //             is_success: true,
+    // //             error_message: None,
+    // //             page_index: Some(1),
+    // //             amount_locked: 1500,
+    // //             amount_unlocked: 1500,
+    // //         };
+    // //         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+    // //     }
+    // //     else{
+    // //         let ret = VestingResp {
+    // //             is_success: false,
+    // //             error_message: Some("Invalid polkadot signature".to_string()),
+    // //             page_index: Some(1),
+    // //             amount_locked: 0,
+    // //             amount_unlocked: 0,
+    // //         };
+    // //         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+    // //     }
+    // // } else if post_params.network == 1 {
+    // //     let sig_bytes = hex::decode(post_params.signatures);
+    // //     let pub_bytes = hex::decode(post_params.pubkey);
+    // //     if sig_bytes.is_err()  {
+    // //         let ret = VestingResp {
+    // //             is_success: false,
+    // //             error_message: Some("Invalid cosmos signature hex".to_string()),
+    // //             page_index: Some(1),
+    // //             amount_locked: 0,
+    // //             amount_unlocked: 0,
+    // //         };
+    // //         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+    // //     }
+    // //     if pub_bytes.is_err()  {
+    // //         let ret = VestingResp {
+    // //             is_success: false,
+    // //             error_message: Some("Invalid cosmos public key hex".to_string()),
+    // //             page_index: Some(1),
+    // //             amount_locked: 0,
+    // //             amount_unlocked: 0,
+    // //         };
+    // //         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+    // //     }
+    // //     let result = verify::verify_cosmos_signature(post_params.message.as_bytes(), &sig_bytes.unwrap(), &pub_bytes.unwrap());
+    // //     if result {
+    // //         use cli::call_process_admin_claim;
+    // //         let claimant = Pubkey::from_str(&post_params.message).unwrap();
+    // //         let result = call_process_admin_claim(claimant, 1500, 1500, 1);
+    // //         if !result{
+    // //             let ret = VestingResp {
+    // //                 is_success: false,
+    // //                 error_message: Some("Claim/vesting already exists".to_string()),
+    // //                 page_index: Some(1),
+    // //                 amount_locked: 1500,
+    // //                 amount_unlocked: 1500,
+    // //             };
+    // //             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+    // //         }
+    // //         let ret = VestingResp {
+    // //             is_success: true,
+    // //             error_message: None,
+    // //             page_index: Some(1),
+    // //             amount_locked: 1500,
+    // //             amount_unlocked: 1500,
+    // //         };
+    // //         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+    // //     }
+    // //     else{
+    // //         let ret = VestingResp {
+    // //             is_success: false,
+    // //             error_message: Some("Invalid cosmos signature".to_string()),
+    // //             page_index: Some(1),
+    // //             amount_locked: 0,
+    // //             amount_unlocked: 0,
+    // //         };
+    // //         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+    // //     }
+    // // }
+    // // } else if post_params.network == 1 {
+    // //     let result = signature::verify(&post_params.signatures.as_bytes(), &post_params.message.as_bytes(), &post_params.pubkey.as_bytes());
+    // //     if result {
+    // //         return HttpResponse::Ok().body("Successfully stored parsed signature");
+    // //     }
+    // // }
     let ret = VestingResp {
         is_success: false,
         error_message: Some("Invalid network. 0 for ethereum, 1 for cosmos, 2 for polkadot".to_string()),
