@@ -65,16 +65,16 @@ pub async fn submit_signature(
     let entity = CsvEntry::new_from_file(&distribution_file).expect("Failed to parse CSV");
     //find the claimant in the csv file
     let claimant_entity = entity.iter().find(|x| x.pubkey == post_params.pubkey);
-    if claimant_entity == None {
-        let ret = VestingResp {
-            is_success: false,
-            error_message: Some("Claimant not found".to_string()),
-            page_index: None,
-            amount_locked: 0,
-            amount_unlocked: 0,
-        };
-        return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-    }
+    // if claimant_entity == None {
+    //     let ret = VestingResp {
+    //         is_success: false,
+    //         error_message: Some("Claimant not found".to_string()),
+    //         page_index: None,
+    //         amount_locked: 0,
+    //         amount_unlocked: 0,
+    //     };
+    //     return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+    // }
     let claimant_entity = CsvEntry{
         pubkey: post_params.pubkey.clone(),
         amount_unlocked: 10000.0,
