@@ -15,11 +15,12 @@ use dotenv::dotenv;
 
 use spl_associated_token_account::get_associated_token_address;
 use staking::accounts::InitializeStakingMode1;
+use staking::accounts::UpdateStakingParams;
 use staking::accounts::DepositStakingMode1;
 
-use staking::instruction::InitializeStaking;
+use staking::instruction::{InitializeStaking, UpdateUnbondingPeriodStaking};
 use staking::instruction::DepositAndStakeMode1;
-use staking::STAKE_STATUS;
+use staking::{STAKE_STATUS};
 
 pub const COMMON_SEED: &[u8] = b"common";
 pub const EPOCH_SEED: &[u8] = b"epoch";
@@ -51,6 +52,10 @@ pub fn get_function_hash(namespace: &str, name: &str) -> [u8; 8] {
     let mut sighash = [0u8; 8];
     sighash.copy_from_slice(&solana_program::hash::hash(preimage.as_bytes()).to_bytes()[..8]);
     sighash
+}
+
+fn main() -> Result<()> {
+    update_unbonding_period_staking()
 }
 
 fn main2() -> Result<()> {
@@ -153,7 +158,58 @@ fn main2() -> Result<()> {
     Ok(())
 }
 
-fn main() -> Result<()> {
+fn update_unbonding_period_staking() -> Result<()> {
+    dotenv().ok();
+
+    let env_whitelist_mint = std::env::var("WHITELIST_MINT").expect("WHITELIST_MINT must be set.");
+    let env_siner_private_key = std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
+    let env_solana_rpc = std::env::var("SOLANA_RPC_URL").expect("SOLANA_RPC_URL must be set.");
+    let env_program_id = std::env::var("STAKING_PROGRAM_ID").expect("STAKING_PROGRAM_ID must be set.");
+
+    let token_mint_key = Pubkey::from_str(&env_whitelist_mint).unwrap();
+    let private_key_bytes = bs58::decode(env_siner_private_key).into_vec()?;
+
+    let authority = Rc::new(Keypair::from_bytes(&private_key_bytes)?);
+    println!("This is pubkey {}", authority.pubkey().to_string());
+
+    let program_id: Pubkey = Pubkey::from_str(&env_program_id).unwrap();
+
+    let client = Client::new_with_options(
+        Cluster::from_str(&env_solana_rpc).unwrap(),// Cluster::Localnet,
+        authority.clone(),
+        CommitmentConfig::processed(),
+    );
+    let program = client.program(program_id).unwrap();
+
+    let sol_rpc_client = program.rpc();
+
+    let common_state =
+        Pubkey::find_program_address(&[COMMON_SEED], &program_id).0;
+        
+    let tx = program
+        .request()
+        .accounts(UpdateStakingParams {
+            common_state,
+            admin: authority.pubkey(),
+        })
+        .args(UpdateUnbondingPeriodStaking {
+            unstaking_period: 3600 * 24 * 7, // 7 days
+        })
+        .payer(authority.clone())
+        .signer(&*authority)
+        // .signed_transaction();
+        .send_with_spinner_and_config(RpcSendTransactionConfig {
+            skip_preflight: true,
+            ..Default::default()
+        })?;
+
+
+    println!("  Signature: {}", tx);
+
+    Ok(())
+}
+
+fn main__xxx() -> Result<()> {
     dotenv().ok();
 
     let env_whitelist_mint = std::env::var("WHITELIST_MINT").expect("WHITELIST_MINT must be set.");

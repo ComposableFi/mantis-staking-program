@@ -1122,6 +1122,21 @@ pub mod restaking_v2 {
 
         Ok(())
     }
+
+    pub fn update_unbonding_period_staking(
+        ctx: Context<UpdateStakingParams>,
+        unstaking_period: u64,
+    ) -> Result<()> {
+        msg!(
+            "update unbonding period to{}",
+            unstaking_period,
+        );
+        let staking_params = &mut ctx.accounts.common_state;
+
+        staking_params.unstaking_period = unstaking_period;
+
+        Ok(())
+    }
 }
 
 #[derive(Accounts)]
