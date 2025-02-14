@@ -211,7 +211,7 @@ fn process_new_claim(args: &Args, claim_args: &ClaimArgs) {
     println!("successfully created new claim with signature {signature:#?}");
 }
 
-pub fn call_process_admin_claim(claimant: Pubkey, amount_unlocked: u64, amount_locked: u64, page_index: u8) -> bool {
+pub fn call_process_admin_claim(claimant: Pubkey, amount_unlocked: u64, amount_locked: u64, page_index: u8) -> (bool, String) {
     use dotenv::dotenv;
     dotenv().ok();
     let mint = std::env::var("WHITELIST_MINT").expect("WHITELIST_MINT must be set.");
@@ -231,7 +231,7 @@ pub fn call_process_admin_claim(claimant: Pubkey, amount_unlocked: u64, amount_l
 }
 
 
-fn process_admin_claim(args: &Args, claimant: Pubkey, amount_unlocked: u64, amount_locked: u64, page_index: u8) -> bool {
+fn process_admin_claim(args: &Args, claimant: Pubkey, amount_unlocked: u64, amount_locked: u64, page_index: u8) -> (bool, String) {
     use dotenv::dotenv;
     dotenv().ok();
 
@@ -302,7 +302,10 @@ fn process_admin_claim(args: &Args, claimant: Pubkey, amount_unlocked: u64, amou
         .send_and_confirm_transaction_with_spinner(&tx);
     let msg_signature = format!("{:?}", signature);
     println!("{}", msg_signature);
-    return signature.is_ok();
+    if signature.is_err() {
+        return (false, msg_signature);
+    }
+    return (true, msg_signature);
 }
 
 fn process_claim(args: &Args, claim_args: &ClaimArgs) {
