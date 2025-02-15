@@ -75,13 +75,13 @@ pub async fn submit_signature(
         };
         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
     }
-    let claimant_entity = CsvEntry{
-        pubkey: post_params.pubkey.clone(),
-        amount_unlocked: 10000.0,
-        amount_locked: 10000.0,
-        category: AirdropCategory::Staker,
-    };
-    let claimant_entity = Some(&claimant_entity);
+    // let claimant_entity = CsvEntry{
+    //     pubkey: post_params.pubkey.clone(),
+    //     amount_unlocked: 10000.0,
+    //     amount_locked: 10000.0,
+    //     category: AirdropCategory::Staker,
+    // };
+    // let claimant_entity = Some(&claimant_entity);
 
     let amount_unlocked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_unlocked);
     let amount_locked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_locked);
