@@ -72,6 +72,7 @@ pub enum Commands {
     /// Create a Merkle tree, given a CSV of recipients
     CreateMerkleTree(CreateMerkleTreeArgs),
     SetAdmin(SetAdminArgs),
+    SetStaking(SetStakingArgs),
 }
 
 // NewClaim and Claim subcommand args
@@ -129,6 +130,16 @@ pub struct SetAdminArgs {
     pub new_admin: Pubkey,
 }
 
+#[derive(Parser, Debug)]
+pub struct SetStakingArgs {
+    #[clap(long)]
+    pub staking_contract: Pubkey,
+
+    #[clap(long)]
+    pub duration: i64,
+
+}
+
 fn main() {
     let args = Args::parse();
 
@@ -148,6 +159,9 @@ fn main() {
         }
         Commands::SetAdmin(set_admin_args) => {
             process_set_admin(&args, set_admin_args);
+        }
+        Commands::SetStaking(set_admin_args) => {
+            process_set_staking(&args, set_admin_args);
         }
     }
 }
@@ -634,4 +648,46 @@ fn process_set_admin(args: &Args, set_admin_args: &SetAdminArgs) {
         .unwrap();
 
     println!("Successfully set admin! signature: {signature:#?}");
+}
+
+fn process_set_staking(args: &Args, set_admin_args: &SetStakingArgs) {
+    use dotenv::dotenv;
+    dotenv().ok();
+
+    let env_siner_private_key = std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
+    let private_key_bytes = bs58::decode(env_siner_private_key).into_vec().unwrap();
+
+    let keypair = Keypair::from_bytes(&private_key_bytes).unwrap();
+    println!("This is pubkey {}", keypair.pubkey().to_string());
+
+    let client = RpcClient::new_with_commitment(&args.rpc_url, CommitmentConfig::confirmed());
+
+    let (distributor, _bump) =
+        get_merkle_distributor_pda(&args.program_id, &args.mint, args.airdrop_version);
+
+    let set_admin_ix = Instruction {
+        program_id: args.program_id,
+        accounts: merkle_distributor::accounts::SetStaking {
+            distributor,
+            admin: keypair.pubkey(),
+        }
+        .to_account_metas(None),
+        data: merkle_distributor::instruction::SetStaking {
+            staking: Some(set_admin_args.staking_contract),
+            duration: set_admin_args.duration,
+        }.data(),
+    };
+
+    let tx = Transaction::new_signed_with_payer(
+        &[set_admin_ix],
+        Some(&keypair.pubkey()),
+        &[&keypair],
+        client.get_latest_blockhash().unwrap(),
+    );
+
+    let signature = client
+        .send_and_confirm_transaction_with_spinner(&tx)
+        .unwrap();
+
+    println!("Successfully set staking! signature: {signature:#?}");
 }
