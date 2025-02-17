@@ -1,5 +1,6 @@
 use std::{panic, str::FromStr};
 
+use cosmos_sdk_proto::tendermint::crypto::public_key;
 use ethers::{signers::{LocalWallet, Signer}, types::{Signature, SignatureError, TransactionRequest}};
 use sp_core::H160;
 
@@ -218,6 +219,17 @@ fn verify_signature_cosmos_string(message: &[u8], signature: &str, public_key: &
         return false;
     }
     verify_cosmos_signature(message, &sig_bytes.unwrap(), &pub_bytes.unwrap())
+}
+
+#[tokio::test]
+pub async fn cosmos_signature() {
+    use sha2::{Digest, Sha256};
+    let message = "CRQCtdfGrNp4KfMGQfmfQWPi66bPa57F4t47NeriSoRf";
+    let signature = "G5I9Sf3/v5Zy/Sa97p2Y129lAYvevTboOFUMk2RhH2JPFWPVtr/t2httLyfG2o7l95p7Y+x1U/BIBpiVsrUB+A==";
+    let public_key = "pica17crtp4ud2a2rsqxwccsy7def9553ydvjhruj0p";
+    let message_hash = Sha256::digest(message);
+    let valid = secp256k1_verify(&message_hash, &signature.as_bytes(), &public_key.as_bytes()).unwrap();
+    assert_eq!(valid, true);
 }
 
 // pub fn verify_polkadot_signature_ecdsa(
