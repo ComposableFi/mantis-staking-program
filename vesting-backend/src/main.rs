@@ -19,7 +19,7 @@ use utoipa::{
     Modify, OpenApi,
 };
 
-#[derive(Serialize, Deserialize, ToSchema)]
+#[derive(Serialize, Deserialize, ToSchema, Clone)]
 pub struct SignatureParams {
     signatures: String,
     pubkey: String,
@@ -75,6 +75,8 @@ pub async fn submit_signature(
         };
         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
     }
+
+
     // let claimant_entity = CsvEntry{
     //     pubkey: post_params.pubkey.clone(),
     //     amount_unlocked: 10000.0,
@@ -176,30 +178,30 @@ pub async fn submit_signature(
     // } 
 
     } else if post_params.network == 1 {
-        let sig_bytes = hex::decode(post_params.signatures);
-        let pub_bytes = hex::decode(post_params.pubkey.clone());
-        if sig_bytes.is_err()  {
-            let ret = VestingResp {
-                is_success: false,
-                error_message: Some("Invalid cosmos signature hex".to_string()),
-                page_index: None,
-                amount_locked: 0,
-                amount_unlocked: 0,
-            };
-            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-        }
-        if pub_bytes.is_err()  {
-            let ret = VestingResp {
-                is_success: false,
-                error_message: Some("Invalid cosmos public key hex".to_string()),
-                page_index: None,
-                amount_locked: 0,
-                amount_unlocked: 0,
-            };
-            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-        }
-        let result = verify::verify_cosmos_signature(post_params.message.as_bytes(), &sig_bytes.unwrap(), &pub_bytes.unwrap());
-        
+        // let sig_bytes = hex::decode(post_params.signatures.clone());
+        // let pub_bytes = hex::decode(post_params.pubkey.clone());
+        // if sig_bytes.is_err()  {
+        //     let ret = VestingResp {
+        //         is_success: false,
+        //         error_message: Some("Invalid cosmos signature hex".to_string()),
+        //         page_index: None,
+        //         amount_locked: 0,
+        //         amount_unlocked: 0,
+        //     };
+        //     return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+        // }
+        // if pub_bytes.is_err()  {
+        //     let ret = VestingResp {
+        //         is_success: false,
+        //         error_message: Some("Invalid cosmos public key hex".to_string()),
+        //         page_index: None,
+        //         amount_locked: 0,
+        //         amount_unlocked: 0,
+        //     };
+        //     return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+        // }
+        // let result = verify::verify_cosmos_signature(post_params.message.as_bytes(), &sig_bytes.unwrap(), &pub_bytes.unwrap());
+        let result = verify::verify_cosmos_signature(post_params.clone().message.as_bytes(), post_params.clone().signatures.as_bytes(), &post_params.clone().pubkey.as_bytes());
 
         if result {
 
