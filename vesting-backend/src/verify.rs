@@ -2,6 +2,7 @@ use std::{panic, str::FromStr};
 
 use cosmos_sdk_proto::tendermint::crypto::public_key;
 use ethers::{signers::{LocalWallet, Signer}, types::{Signature, SignatureError, TransactionRequest}};
+use serde::Serialize;
 use sp_core::H160;
 
 use sp_core::{
@@ -204,7 +205,7 @@ pub fn verify_polkadot_signature_ed25519(
     signature.verify(message, &public_key)
 }
 
-use cosmwasm_crypto::secp256k1_verify;
+use cosmwasm_crypto::{secp256k1_verify, secp256k1_recover_pubkey};
 use cosmwasm_std::Binary;
 
 /// Verifies a secp256k1 signature
@@ -223,13 +224,120 @@ fn verify_signature_cosmos_string(message: &[u8], signature: &str, public_key: &
 
 #[tokio::test]
 pub async fn cosmos_signature() {
+
+    // let encoded_address = "centauri17ak6lczt2c4gxja432enf870lv8y99qvs84g9k";
+	// println!("start: {}", encoded_address);
+	// let (hrp, data, v) = bech32::decode(encoded_address).unwrap();
+	// println!("Decoded Variant: {:?}", v);
+	// assert!(v == bech32::Variant::Bech32);
+
+	// println!("Decoded HRP: {}", hrp);
+	// println!("Decoded Data: {:?}", data);
+	// println!("Decoded Data len: {:?}", data.len());
+	// let mut decoded_data = Vec::new();
+	// for byte in data.clone() {
+	// 	decoded_data.push(u8::try_from(byte).unwrap());
+	// }
+	// print!("Decoded Data: {:?}\n", decoded_data.clone());
+	// let res = bech32::encode(&hrp, data.clone(), bech32::Variant::Bech32).unwrap();
+	// print!("Encided back Data: {:?}\n", res);
+	// assert_eq!(encoded_address, res);
+
     use sha2::{Digest, Sha256};
+    
+    let cosmos_address = "pica1jvv57f7tdlywpywzujpshe35wy648fsh2px94x"; // Replace with your address
+    let cosmos_address = "pica17crtp4ud2a2rsqxwccsy7def9553ydvjhruj0p"; // Replace with your address
+
     let message = "CRQCtdfGrNp4KfMGQfmfQWPi66bPa57F4t47NeriSoRf";
     let signature = "G5I9Sf3/v5Zy/Sa97p2Y129lAYvevTboOFUMk2RhH2JPFWPVtr/t2httLyfG2o7l95p7Y+x1U/BIBpiVsrUB+A==";
     let public_key = "pica17crtp4ud2a2rsqxwccsy7def9553ydvjhruj0p";
+    let signature = base64::decode(signature).expect("failed to decode signature");
     let message_hash = Sha256::digest(message);
-    let valid = secp256k1_verify(&message_hash, &signature.as_bytes(), &public_key.as_bytes()).unwrap();
-    assert_eq!(valid, true);
+
+    let public_key = secp256k1_recover_pubkey(&message_hash, &signature, 0).unwrap();
+    let sss = public_key.clone();
+
+    // assert_eq!(public_key.len(), 33, "Public key must be 33 bytes in compressed format");
+
+    let public_key = account_id_pub(public_key.clone());
+    let data1 = public_key.to_base32();
+    // panic!("public {:?}", public_key.clone());
+    // panic!("len: {:?}", public_key.len());
+
+    let x = crate::tttt::verify_cosmos_signature_2(message, "G5I9Sf3/v5Zy/Sa97p2Y129lAYvevTboOFUMk2RhH2JPFWPVtr/t2httLyfG2o7l95p7Y+x1U/BIBpiVsrUB+A==", "", public_key.clone());
+
+    // Convert the public key to a byte array
+    let pub_key_bytes = x;
+
+    // Here, we're using the `pica` prefix for this example
+    let prefix = "pica";  // Change to the desired network prefix
+    let mut address_data = vec![0u8]; // Start with the version byte (0 for mainnet addresses)
+
+    // The public key is usually 33 bytes long, we take the first 33 bytes
+    // address_data.extend_from_slice(&pub_key_bytes[1..34]);  // Exclude the first byte for secp256k1
+
+    crate::aaaa::ddd(sss);
+
+    // Now encode this into Bech32 format
+    let bech32_address = bech32::encode(prefix, pub_key_bytes.to_base32(), bech32::Variant::Bech32m).unwrap();
+    panic!("bech32_address: {:?}", bech32_address);
+
+
+
+    let result = crate::tttt::verify_cosmos_signature(message, "G5I9Sf3/v5Zy/Sa97p2Y129lAYvevTboOFUMk2RhH2JPFWPVtr/t2httLyfG2o7l95p7Y+x1U/BIBpiVsrUB+A==", "", public_key.clone()).unwrap();
+    
+
+    let name = "pica";
+	// let data1: Vec<bech32::u5> = public_key.clone()
+	// 	.into_iter()
+	// 	.map(|byte| bech32::u5::try_from_u8(byte).unwrap())
+	// 	.collect::<Vec<bech32::u5>>();
+	println!("data1 : {:?}", data1.clone());
+	// println!("data : {:?}", data.clone());
+	let name = String::from_utf8(name.into()).unwrap();
+	let res = bech32::encode(&name, data1.clone(), bech32::Variant::Bech32).unwrap();
+	panic!("res: {:?}", res);
+	
+
+
+    use bech32::{decode, FromBase32};
+    // Decode Bech32 address
+    match decode(&cosmos_address) {
+        Ok((hrp, data, variant)) => {
+            // Ensure the HRP matches "cosmos" or another valid Cosmos-based chain
+            if hrp != "pica" {
+                println!("Error: Unexpected HRP '{}', expected 'cosmos'.", hrp);
+                return;
+            }
+
+            // // Ensure it's a valid Bech32 encoding (not Bech32m)
+            // if variant != Variant::Bech32 {
+            //     println!("Error: Unexpected Bech32 variant.");
+            //     return;
+            // }
+
+            match Vec::from_base32(&data) {
+                Ok(bytes) => {
+                    println!("Human-readable part (HRP): {}", hrp);
+                    panic!("bytes: {:?}", bytes.clone());
+                    // println!("bytes: {:?}", bytes.clone());
+                    // println!("Raw address bytes (Public Key Hash): {}", hex::encode(bytes.clone()));
+                    // let valid = secp256k1_verify(&message_hash, &signature, bytes.as_ref()).unwrap();
+                }
+                Err(e) => println!("Error converting from base32: {}", e),
+            }
+        }
+        Err(e) => println!("Error decoding Bech32 address: {}", e),
+    }
+
+    // let pubkey_hex = "034f04181eeba35391b858633a765c4a0c189697b40d216354d50890d350c70290";
+    // let pubkey_bytes = hex::decode(pubkey_hex).expect("Invalid hex");
+
+    
+
+    let valid = secp256k1_verify(&message_hash, &signature, &public_key.as_ref()).unwrap();
+    assert!(valid);
+    
 }
 
 // pub fn verify_polkadot_signature_ecdsa(
@@ -330,5 +438,79 @@ pub async fn eth_signature_x2() {
     let message = get_signed_message("ELV4LTeSYq79fuz6Q4V5Jog4PJBgueYbfVcRjgEqfrgg".to_string());
     let result = validate_eth_signature("0x468e50d815c157b0ed827d2dedec7d31c0bfffe2f9e7845317d1d6a8171cd1c82ab0183b7f8c0cc217c66c8ada2e3209ce70a97b2b926aa3472d810c85e158cf1c", address_str, &message);
     assert!(result.is_ok());
+}
+
+
+
+
+use bech32::{ToBase32, Variant};
+use bip32::{XPrv as ExtendedPrivateKey, XPub as ExtendedPublicKey};
+use tendermint::account::Id as AccountId;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct KeyEntry {
+	/// Public key
+	pub public_key: ExtendedPublicKey,
+	/// Account Bech32 format
+	pub account: String,
+	/// Address
+	pub address: Vec<u8>,
+}
+
+impl KeyEntry {
+	pub fn new(
+		public_key: ExtendedPublicKey,
+		private_key: ExtendedPrivateKey,
+		account: String,
+		address: Vec<u8>,
+	) -> Self {
+		Self { public_key, account, address }
+	}
+}
+
+// fn account_id(s: KeyEntry) -> String {
+// 		let address = hex::encode(s.address);
+// 		let account = AccountId::from_str(address.as_str())
+// 			.unwrap();
+// 		let bech32 =
+// 			bech32::encode("pica", account.to_base32(), Variant::Bech32)
+// 				.unwrap();
+// 		bech32
+// 			.parse()
+// 			.map_err(|e| Error::from(format!("Could not parse account id {e}")))
+// 			.unwrap()
+//         return bech32;
+// }
+
+fn account_id_pub(s: Vec<u8>) -> Vec<u8> {
+    // panic!("s: {:?}", s);
+    let s = tendermint::public_key::PublicKey::from_raw_secp256k1(&s[..]).unwrap();
+    // let ss = s.to_bech32("pica");
+    // panic!("ss: {:?}", ss);
+    let x = s.to_bytes();
+    
+    // panic!("{}", s.to_bech32(""));
+
+    let prefix = "pica";
+
+    // Bech32 encode the public key (already in compressed form)
+    // let bech32_string = bech32::encode(prefix, x, bech32::Variant::Bech32).expect("Failed to encode to Bech32");
+    // panic!("s: {:?}", );
+    // println!("s: {:?}", s.to_bytes());
+    return x;
+    // let address = hex::encode(s);
+    // let account = AccountId::from_str(address.as_str())
+    //     .unwrap();
+    // let bech32 =
+    //     bech32::encode("pica", account.to_base32(), Variant::Bech32)
+    //         .unwrap();
+
+    // return "".to_string();
+
+    // bech32
+    // 	.parse()
+    // 	.map_err(|e| Error::from(format!("Could not parse account id {e}")))
+    // 	.unwrap()
+    // return bech32;
 }
 
