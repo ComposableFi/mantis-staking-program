@@ -2,6 +2,11 @@ mod verify;
 mod solana_request;
 
 use std::{f64::consts::E, str::FromStr};
+mod try_verify_cosmos_signature;
+mod decoded;
+mod convertor;
+mod cosmrs_verify;
+mod cosmrs_verify_1;
 
 use cosmrs::tendermint::signature;
 use jito_merkle_tree::csv_entry::AirdropCategory;
@@ -200,8 +205,10 @@ pub async fn submit_signature(
         //     };
         //     return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         // }
+        // let message_hash = post_params.message.as_bytes();
+        
         // let result = verify::verify_cosmos_signature(post_params.message.as_bytes(), &sig_bytes.unwrap(), &pub_bytes.unwrap());
-        let result = verify::verify_cosmos_signature(post_params.clone().message.as_bytes(), post_params.clone().signatures.as_bytes(), &post_params.clone().pubkey.as_bytes());
+        let result = verify::verify_cosmos_signature(post_params.clone().message_bytes.unwrap().as_ref(), post_params.clone().signatures.as_bytes(), &post_params.clone().pubkey.as_bytes());
 
         if result {
 

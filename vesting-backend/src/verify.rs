@@ -225,6 +225,12 @@ fn verify_signature_cosmos_string(message: &[u8], signature: &str, public_key: &
 #[tokio::test]
 pub async fn cosmos_signature() {
 
+    // crate::cosmrs_verify_1::cosmrs_verify_1_fn();
+
+    // return;
+
+    // crate::cosmrs_verify::verify();
+
     // let encoded_address = "centauri17ak6lczt2c4gxja432enf870lv8y99qvs84g9k";
 	// println!("start: {}", encoded_address);
 	// let (hrp, data, v) = bech32::decode(encoded_address).unwrap();
@@ -245,26 +251,35 @@ pub async fn cosmos_signature() {
 
     use sha2::{Digest, Sha256};
     
-    let cosmos_address = "pica1jvv57f7tdlywpywzujpshe35wy648fsh2px94x"; // Replace with your address
-    let cosmos_address = "pica17crtp4ud2a2rsqxwccsy7def9553ydvjhruj0p"; // Replace with your address
+    let cosmos_address = "cosmos17crtp4ud2a2rsqxwccsy7def9553ydvjvllhtx"; // Replace with your address
+    let cosmos_address = "cosmos17crtp4ud2a2rsqxwccsy7def9553ydvjvllhtx"; // Replace with your address
 
-    let message = "CRQCtdfGrNp4KfMGQfmfQWPi66bPa57F4t47NeriSoRf";
-    let signature = "G5I9Sf3/v5Zy/Sa97p2Y129lAYvevTboOFUMk2RhH2JPFWPVtr/t2httLyfG2o7l95p7Y+x1U/BIBpiVsrUB+A==";
-    let public_key = "pica17crtp4ud2a2rsqxwccsy7def9553ydvjhruj0p";
+    let message = "HPboPZrTQxX9YCRRH6Bv8SR7KekAzzKRVPFE5rzRHjcY";
+    let signature = "u08PVC5ZPu9Y5AnswyidZAEtgS0Dy0RZM9UaICcuboV+77o2VRC17Hxo2MnhIAbJX4dfUZquwhrNbUS1L8ISBw==";
+    let public_key = "cosmos17crtp4ud2a2rsqxwccsy7def9553ydvjvllhtx";
     let signature = base64::decode(signature).expect("failed to decode signature");
     let message_hash = Sha256::digest(message);
 
     let public_key = secp256k1_recover_pubkey(&message_hash, &signature, 0).unwrap();
     let sss = public_key.clone();
+    
 
-    // assert_eq!(public_key.len(), 33, "Public key must be 33 bytes in compressed format");
 
     let public_key = account_id_pub(public_key.clone());
+    crate::cosmrs_verify_1::cosmrs_verify_1_fn(public_key.clone().as_ref());
+
+    use cosmrs::AccountId;
+    let account = AccountId::new("cosmos", public_key.clone().as_ref()).unwrap();
+    let account = AccountId::from_str(cosmos_address).unwrap();
+    panic!("account: {:?}", account.clone());
+
+    assert_eq!(public_key.len(), 33, "Public key must be 33 bytes in compressed format");
+
     let data1 = public_key.to_base32();
     // panic!("public {:?}", public_key.clone());
     // panic!("len: {:?}", public_key.len());
 
-    let x = crate::tttt::verify_cosmos_signature_2(message, "G5I9Sf3/v5Zy/Sa97p2Y129lAYvevTboOFUMk2RhH2JPFWPVtr/t2httLyfG2o7l95p7Y+x1U/BIBpiVsrUB+A==", "", public_key.clone());
+    let x = crate::try_verify_cosmos_signature::verify_cosmos_signature_2(message, "G5I9Sf3/v5Zy/Sa97p2Y129lAYvevTboOFUMk2RhH2JPFWPVtr/t2httLyfG2o7l95p7Y+x1U/BIBpiVsrUB+A==", "", public_key.clone());
 
     // Convert the public key to a byte array
     let pub_key_bytes = x;
@@ -276,7 +291,7 @@ pub async fn cosmos_signature() {
     // The public key is usually 33 bytes long, we take the first 33 bytes
     // address_data.extend_from_slice(&pub_key_bytes[1..34]);  // Exclude the first byte for secp256k1
 
-    crate::aaaa::ddd(sss);
+    crate::decoded::convert_decoded(sss);
 
     // Now encode this into Bech32 format
     let bech32_address = bech32::encode(prefix, pub_key_bytes.to_base32(), bech32::Variant::Bech32m).unwrap();
@@ -284,7 +299,7 @@ pub async fn cosmos_signature() {
 
 
 
-    let result = crate::tttt::verify_cosmos_signature(message, "G5I9Sf3/v5Zy/Sa97p2Y129lAYvevTboOFUMk2RhH2JPFWPVtr/t2httLyfG2o7l95p7Y+x1U/BIBpiVsrUB+A==", "", public_key.clone()).unwrap();
+    let result = crate::try_verify_cosmos_signature::verify_cosmos_signature(message, "G5I9Sf3/v5Zy/Sa97p2Y129lAYvevTboOFUMk2RhH2JPFWPVtr/t2httLyfG2o7l95p7Y+x1U/BIBpiVsrUB+A==", "", public_key.clone()).unwrap();
     
 
     let name = "pica";

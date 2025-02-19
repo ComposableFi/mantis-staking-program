@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 use bech32::{self, ToBase32, Variant};
 use sha2::{Digest, Sha256};
 use base64::{Engine as _, engine::general_purpose};
@@ -5,7 +7,7 @@ use cosmrs::crypto::PublicKey;
 use cosmrs::tendermint;
 use solana_sdk::pubkey;
 
-pub fn ddd(decoded_bytes: Vec<u8>) {
+pub fn convert_decoded(decoded_bytes: Vec<u8>) {
     // let base64_pubkey = "bDO9bUrbyg0f1pTpmjjZU5cgsweCWdwL6HUVnsKJi7k=";
 
     // // Decode base64 public key
@@ -18,7 +20,8 @@ pub fn ddd(decoded_bytes: Vec<u8>) {
 
     // Convert Tendermint PublicKey to CosmRS PublicKey
     let pubkey = PublicKey::from(tendermint_pubkey);
-    let r = pubkey.account_id("pica").unwrap();
+    // let pubkey = PublicKey::from_str("pica17crtp4ud2a2rsqxwccsy7def9553ydvjhruj0p").unwrap();
+    let r = pubkey.account_id("cosmos").unwrap();
     panic!("r: {}", r);
 
     // Compute the address (SHA-256 hash of the pubkey)
