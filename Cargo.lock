@@ -8067,6 +8067,15 @@ dependencies = [
 
 [[package]]
 name = "secp256k1"
+version = "0.23.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c6ab5e459a2c79d801a1971ec8e1f15d6fced753d269bcd37324d0b8b2fc8f32"
+dependencies = [
+ "secp256k1-sys",
+]
+
+[[package]]
+name = "secp256k1"
 version = "0.24.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6b1629c9c557ef9b293568b338dddfc8208c98a18c59d722a9d53f859d9c9b62"
@@ -9416,7 +9425,7 @@ dependencies = [
  "regex",
  "scale-info",
  "schnorrkel 0.9.1",
- "secp256k1",
+ "secp256k1 0.24.3",
  "secrecy",
  "serde",
  "sp-core-hashing",
@@ -9480,7 +9489,7 @@ dependencies = [
  "log",
  "parity-scale-codec",
  "rustversion",
- "secp256k1",
+ "secp256k1 0.24.3",
  "sp-core",
  "sp-externalities",
  "sp-keystore",
@@ -10562,6 +10571,34 @@ dependencies = [
 
 [[package]]
 name = "tendermint"
+version = "0.28.0"
+source = "git+https://github.com/informalsystems/tendermint-rs?rev=e81f7bf23d63ffbcd242381d1ce5e35da3515ff1#e81f7bf23d63ffbcd242381d1ce5e35da3515ff1"
+dependencies = [
+ "bytes 1.9.0",
+ "digest 0.10.7",
+ "ed25519 1.5.3",
+ "flex-error",
+ "futures",
+ "k256 0.11.6",
+ "num-traits",
+ "once_cell",
+ "prost 0.11.9",
+ "prost-types 0.11.9",
+ "ripemd",
+ "serde",
+ "serde_bytes",
+ "serde_json",
+ "serde_repr",
+ "signature 1.6.4",
+ "subtle",
+ "subtle-encoding",
+ "tendermint-proto 0.28.0",
+ "time 0.3.37",
+ "zeroize",
+]
+
+[[package]]
+name = "tendermint"
 version = "0.34.36"
 source = "git+https://github.com/mina86/tendermint-rs?rev=9f157c06f9053940bd182f4b3e8e958e5731d0c7#9f157c06f9053940bd182f4b3e8e958e5731d0c7"
 dependencies = [
@@ -10625,6 +10662,23 @@ name = "tendermint-proto"
 version = "0.26.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "974d6330a19dfa6720e9f663fc59101d207a817db3f9c730d3f31caaa565b574"
+dependencies = [
+ "bytes 1.9.0",
+ "flex-error",
+ "num-derive 0.3.3",
+ "num-traits",
+ "prost 0.11.9",
+ "prost-types 0.11.9",
+ "serde",
+ "serde_bytes",
+ "subtle-encoding",
+ "time 0.3.37",
+]
+
+[[package]]
+name = "tendermint-proto"
+version = "0.28.0"
+source = "git+https://github.com/informalsystems/tendermint-rs?rev=e81f7bf23d63ffbcd242381d1ce5e35da3515ff1#e81f7bf23d63ffbcd242381d1ce5e35da3515ff1"
 dependencies = [
  "bytes 1.9.0",
  "flex-error",
@@ -11673,6 +11727,8 @@ dependencies = [
  "anchor-spl",
  "anyhow",
  "base64 0.22.1",
+ "bech32",
+ "bip32",
  "borsh 0.10.4",
  "cosmos-sdk-proto 0.11.0",
  "cosmrs",
@@ -11686,10 +11742,13 @@ dependencies = [
  "hyper 0.14.32",
  "jito-merkle-tree",
  "jito-scripts",
+ "k256 0.11.6",
  "lazy_static",
  "merkle-distributor",
  "reqwest 0.11.27",
  "ring 0.17.8",
+ "ripemd",
+ "secp256k1 0.23.5",
  "serde",
  "serde_json",
  "sha2 0.10.8",
@@ -11701,6 +11760,7 @@ dependencies = [
  "sp-runtime",
  "spl-associated-token-account 3.0.4",
  "spl-token 3.5.0",
+ "tendermint 0.28.0",
  "tokio 1.42.0",
  "tokio-tungstenite 0.23.1",
  "utoipa",
