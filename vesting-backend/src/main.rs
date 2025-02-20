@@ -1,19 +1,12 @@
 mod verify;
-mod solana_request;
 
 use std::{f64::consts::E, str::FromStr};
-mod try_verify_cosmos_signature;
-mod decoded;
-mod convertor;
-mod cosmrs_verify;
-mod cosmrs_verify_1;
 
 use cosmrs::tendermint::signature;
 use jito_merkle_tree::csv_entry::AirdropCategory;
 use solana_sdk::pubkey::Pubkey;
 use sp_core::H160;
 use verify::{get_signed_message, validate_eth_signature};
-use solana_request::add_new_vesting_plan_on_solana_mantis;
 
 use actix_web::{web, App, HttpResponse, HttpServer, Responder};
 use serde::{Deserialize, Serialize};
