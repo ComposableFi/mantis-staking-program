@@ -222,6 +222,18 @@ fn verify_signature_cosmos_string(message: &[u8], signature: &str, public_key: &
     verify_cosmos_signature(message, &sig_bytes.unwrap(), &pub_bytes.unwrap())
 }
 
+pub fn cosmos_verify_keplr_sign(cosmos_address_with_prefix: String, pubkey: String, signature: String, message: String) -> bool{
+    let signature = verify_keplr_sign::Signature{
+        pub_key: verify_keplr_sign::PublicKey {
+            sig_type: String::from("tendermint/PubKeySecp256k1"),
+            sig_value: pubkey.clone(),
+        },
+        signature: signature.clone()
+    };
+
+    return verify_keplr_sign::verify_arbitrary(cosmos_address_with_prefix.as_str(), pubkey.as_str(), message.as_bytes(), &signature);
+}
+
 #[tokio::test]
 pub async fn cosmos_signature() {
     let account_address = "cosmos17crtp4ud2a2rsqxwccsy7def9553ydvjvllhtx";
@@ -229,13 +241,17 @@ pub async fn cosmos_signature() {
     let signature = verify_keplr_sign::Signature{
         pub_key: verify_keplr_sign::PublicKey {
             sig_type: String::from("tendermint/PubKeySecp256k1"),
-            sig_value: String::from("Avt8e5UqfoRAh0RBUzHCu9arv7UFEFdfcv657h6TtSZE"),
+            sig_value: String::from("AzMqih2aORv7HGt9oQN+R+Pdr9a6MY4KEhytss1PAGsE"),
         },
         signature: String::from("83WJ08gbGcWSu2Uc+3R9AKImDGKH5SBGdZBRdiJu4NE21Ckw2qJ+xHH1GenWa5EBYKxQKYZyRm/UPger0blGhw==")
     };
-    let messsage = "1ryziZbFQW4fcWck9wW4vU4KD4qxPHKhmAht6pXPFWo".as_bytes();
+    let messsage = "1ryziZbFQW4fcWck9wW4vU4KD4qxPHKhmAht6pXPFWo";
 
-    let is_signature_ok = verify_keplr_sign::verify_arbitrary(account_address, pubkey, messsage, &signature);
+    let result = cosmos_verify_keplr_sign(account_address.to_string(), pubkey.to_string(), signature.signature, messsage.to_string());
+    panic!("result {}", result);
+
+
+    let is_signature_ok = verify_keplr_sign::verify_arbitrary(account_address, pubkey, messsage.as_bytes(), &signature);
     panic!("is_signature_ok {}", is_signature_ok);
 
     // crate::cosmrs_verify_1::cosmrs_verify_1_fn();

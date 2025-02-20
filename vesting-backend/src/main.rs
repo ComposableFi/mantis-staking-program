@@ -32,7 +32,7 @@ pub struct SignatureParams {
     network: u8, //0 eth, 1 cosmos,2 polkadot
     signatures_bytes: Option<Vec<u8>>,
     message_bytes: Option<Vec<u8>>,
-    cosmos_address_with_prefix: Option<String>,
+    cosmos_public_without_prefix: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, ToSchema)]
@@ -184,35 +184,14 @@ pub async fn submit_signature(
     // } 
 
     } else if post_params.network == 1 {
-        // let sig_bytes = hex::decode(post_params.signatures.clone());
-        // let pub_bytes = hex::decode(post_params.pubkey.clone());
-        // if sig_bytes.is_err()  {
-        //     let ret = VestingResp {
-        //         is_success: false,
-        //         error_message: Some("Invalid cosmos signature hex".to_string()),
-        //         page_index: None,
-        //         amount_locked: 0,
-        //         amount_unlocked: 0,
-        //     };
-        //     return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-        // }
-        // if pub_bytes.is_err()  {
-        //     let ret = VestingResp {
-        //         is_success: false,
-        //         error_message: Some("Invalid cosmos public key hex".to_string()),
-        //         page_index: None,
-        //         amount_locked: 0,
-        //         amount_unlocked: 0,
-        //     };
-        //     return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-        // }
-        // let message_hash = post_params.message.as_bytes();
-        
-        // let result = verify::verify_cosmos_signature(post_params.message.as_bytes(), &sig_bytes.unwrap(), &pub_bytes.unwrap());
-        let result = verify::verify_cosmos_signature(post_params.clone().message_bytes.unwrap().as_ref(), post_params.clone().signatures.as_bytes(), &post_params.clone().pubkey.as_bytes());
+        let cosmos_public_without_prefix = post_params.cosmos_public_without_prefix.clone().unwrap();
+        let cosmos_address_with_prefix = post_params.pubkey.clone();
+        let message = post_params.message.clone();
+        let signatures = post_params.signatures.clone();
+
+        let result = verify::cosmos_verify_keplr_sign(cosmos_address_with_prefix, cosmos_public_without_prefix, signatures, message);
 
         if result {
-
             let mut droped_item = DroppedItem{
                 address: post_params.pubkey.clone(),
                 solana_address: post_params.message.clone(),
