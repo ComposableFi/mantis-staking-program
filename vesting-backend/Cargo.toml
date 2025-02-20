@@ -61,7 +61,7 @@ actix-multipart = "0.5.0"
 cli = { path = "../cli", package = "jito-scripts" }
 cosmwasm-crypto = "2.2.1"
 jito-merkle-tree = { path = "../solana/merkle-tree" }
-
+verify-keplr-sign = "0.1.0"
 
 
 bech32 = "0.9"

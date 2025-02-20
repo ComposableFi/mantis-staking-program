@@ -32,6 +32,7 @@ pub struct SignatureParams {
     network: u8, //0 eth, 1 cosmos,2 polkadot
     signatures_bytes: Option<Vec<u8>>,
     message_bytes: Option<Vec<u8>>,
+    cosmos_address_with_prefix: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, ToSchema)]
