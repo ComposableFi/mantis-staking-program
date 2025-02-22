@@ -89,13 +89,24 @@ pub fn handle_admin_new_claim(
     let page = &mut ctx.accounts.page_account_state;
     page.page_index = page_index;
 
-    require!(page.vesting_schedule_200_element.len() < 200, ErrorCode::MaxElementsExceededForVestingSchedule);
-
     //check if already exists
     for i in 0..page.vesting_schedule_200_element.len(){
         if page.vesting_schedule_200_element[i].claimant == claimant{
             return Err(ErrorCode::ClaimAlreadyExists.into());
         }
+    }
+    
+    let page_acc_info = page.to_account_info();
+    let current_data_len = page_acc_info.data_len();
+
+    if page.vesting_schedule_200_element.len() >= 199 {
+        let required_space = current_data_len + 50;
+        allocate_space(
+            page_acc_info,
+            ctx.accounts.admin.to_account_info(),
+            required_space,
+            current_data_len,
+        )?;
     }
 
     page.vesting_schedule_200_element.push(PageVestingItem {
@@ -119,5 +130,32 @@ pub fn handle_admin_new_claim(
         amount_locked,
     });
 
+    Ok(())
+}
+
+
+pub fn allocate_space<'a>(
+    account: AccountInfo<'a>,
+    payer: AccountInfo<'a>,
+    required_data_len: usize,
+    current_data_len: usize,
+) -> Result<()> {
+    let rent = Rent::get()?;
+    if required_data_len > current_data_len {
+        let new_rent = rent.minimum_balance(required_data_len);
+        let existing_lamports = account.lamports();
+        if new_rent > existing_lamports {
+            msg!("Allocating space");
+            anchor_lang::solana_program::program::invoke(
+                &anchor_lang::solana_program::system_instruction::transfer(
+                    &payer.key,
+                    &account.key,
+                    new_rent - existing_lamports,
+                ),
+                &[payer.clone(), account.clone()],
+            )?;
+        }
+        account.realloc(required_data_len, false)?;
+    }
     Ok(())
 }
