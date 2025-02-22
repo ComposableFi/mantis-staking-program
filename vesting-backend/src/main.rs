@@ -1,8 +1,9 @@
 mod verify;
 
-use std::{f64::consts::E, str::FromStr};
+use std::{collections::HashSet, f64::consts::E, str::FromStr};
 
 use cosmrs::tendermint::signature;
+use futures::stream::TryBufferUnordered;
 use jito_merkle_tree::csv_entry::AirdropCategory;
 use solana_sdk::pubkey::Pubkey;
 use sp_core::H160;
@@ -75,15 +76,6 @@ pub async fn submit_signature(
         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
     }
 
-
-    // let claimant_entity = CsvEntry{
-    //     pubkey: post_params.pubkey.clone(),
-    //     amount_unlocked: 10000.0,
-    //     amount_locked: 10000.0,
-    //     category: AirdropCategory::Staker,
-    // };
-    // let claimant_entity = Some(&claimant_entity);
-
     let amount_unlocked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_unlocked);
     let amount_locked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_locked);
 
@@ -91,12 +83,28 @@ pub async fn submit_signature(
     let json_data_from_file = std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
     //deserialize the json data
     let mut dropped_data: Vec<DroppedItem> = serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
-    fn get_data_from_file(path_to_drop_file: &str, search: String) -> DroppedItem{
+    //validate that no dublicate claimant is in the dropped list
+    //better to use hashmap for this but already started with vector so need to validate that no dublicate claimant is in the dropped list
+    let mut seen = HashSet::new();
+    for item in dropped_data.iter() {
+        if !seen.insert(item.address.clone()) {
+            println!("Dublicate entry: {:?}", item);
+            let ret = VestingResp {
+                is_success: false,
+                error_message: Some("Dublicate entry".to_string()),
+                page_index: None,
+                amount_locked: 0,
+                amount_unlocked: 0,
+            };
+            return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
+        }
+    }
+    fn exists_data_in_file(path_to_drop_file: &str, search: String) -> bool{
         let json_data_from_file = std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
         //deserialize the json data
-        let mut dropped_data: Vec<DroppedItem> = serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
-        let dropped_entity = dropped_data.iter().find(|x| x.address == search).unwrap().clone();
-        return dropped_entity;
+        let dropped_data: Vec<DroppedItem> = serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
+        let dropped_entity = dropped_data.iter().any(|x| x.address == search);
+        dropped_entity
     }
     fn update_data_in_file(path_to_drop_file: &str, updated_item: DroppedItem){
         let json_data_from_file = std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
@@ -110,7 +118,8 @@ pub async fn submit_signature(
     }
     //find the claimant in the dropped list
     let dropped_entity = dropped_data.iter().find(|x| x.address == post_params.pubkey);
-    if dropped_entity.is_some(){
+    if dropped_entity.is_some() && (dropped_entity.unwrap().success || dropped_entity.unwrap().signature.is_some() ){
+        println!("Claimant already recieved airdrop: {:?}", dropped_entity.unwrap());
         let ret = VestingResp {
             is_success: false,
             error_message: Some("Claimant already recieved airdrop".to_string()),
@@ -141,17 +150,18 @@ pub async fn submit_signature(
         let mut dropped_item = DroppedItem{
             address: post_params.pubkey.clone(),
             solana_address: post_params.message.clone(),
-            page_index: (dropped_data.len() / 200) as u8 + 1,
+            // page_index: (dropped_data.len() / 200) as u8 + 1,
+            page_index: 1,
             success: false,
             signature: None,
             // page_index: dropped_data.len() as u8 % 200 + 1,
         };
-        
-        dropped_data.push(dropped_item.clone());
-        //store the updated dropped list
-        let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
-        std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
 
+        if !exists_data_in_file(path_to_drop_file, dropped_item.address.clone()){
+            dropped_data.push(dropped_item.clone());
+            let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
+            std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
+        }
         let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, dropped_item.page_index);
         if !result.0{
             let ret = VestingResp {
@@ -188,16 +198,17 @@ pub async fn submit_signature(
             let mut droped_item = DroppedItem{
                 address: post_params.pubkey.clone(),
                 solana_address: post_params.message.clone(),
-                page_index: (dropped_data.len() / 200) as u8 + 1,
+                // page_index: (dropped_data.len() / 200) as u8 + 1,
+                page_index: 1,
                 success: false,
                 signature: None,
             };
 
-            dropped_data.push(droped_item.clone());
-            //store the updated dropped list
-            let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
-            
-            std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
+            if !exists_data_in_file(path_to_drop_file, droped_item.address.clone()){
+                dropped_data.push(droped_item.clone());
+                let json_data = serde_json::to_string(&droped_item).expect("Unable to serialize");
+                std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
+            }
 
             use cli::call_process_admin_claim;
             let claimant = Pubkey::from_str(&post_params.message).unwrap();
@@ -241,16 +252,18 @@ pub async fn submit_signature(
             let mut dropped_item = DroppedItem{
                 address: post_params.pubkey.clone(),
                 solana_address: post_params.message.clone(),
-                page_index: (dropped_data.len() / 200) as u8 + 1,
+                // page_index: (dropped_data.len() / 200) as u8 + 1,
+                page_index: 1,
                 success: false,
                 signature: None,
             };
 
-            dropped_data.push(dropped_item.clone());
-            //store the updated dropped list
-            let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
-            
-            std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
+            if !exists_data_in_file(path_to_drop_file, dropped_item.address.clone()){
+                dropped_data.push(dropped_item.clone());
+                let json_data = serde_json::to_string(&dropped_item).expect("Unable to serialize");
+                std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
+            }
+
             use cli::call_process_admin_claim;
             let claimant = Pubkey::from_str(&post_params.message).unwrap();
             let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, dropped_item.page_index);
@@ -297,9 +310,9 @@ pub async fn submit_signature(
     return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
 }
 
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct DroppedItem{
-    pub address: String,
+    pub address: String, //cosmos/eth/polkadot address
     pub solana_address: String,
     pub success: bool,
     pub signature: Option<String>,
