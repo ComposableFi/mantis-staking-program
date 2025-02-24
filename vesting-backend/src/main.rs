@@ -260,7 +260,7 @@ pub async fn submit_signature(
 
             if !exists_data_in_file(path_to_drop_file, dropped_item.address.clone()){
                 dropped_data.push(dropped_item.clone());
-                let json_data = serde_json::to_string(&dropped_item).expect("Unable to serialize");
+                let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
                 std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
             }
 
