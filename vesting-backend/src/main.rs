@@ -123,7 +123,7 @@ pub async fn submit_signature(
         let ret = VestingResp {
             is_success: false,
             error_message: Some("Claimant already recieved airdrop".to_string()),
-            page_index: Some(dropped_entity.unwrap().page_index),
+            page_index: Some(1),
             amount_locked: amount_locked,
             amount_unlocked: amount_unlocked,
         };
@@ -176,7 +176,7 @@ pub async fn submit_signature(
         let ret = VestingResp {
             is_success: true,
             error_message: None,
-            page_index: Some(dropped_item.page_index),
+            page_index: Some(1),
             amount_locked: amount_locked,
             amount_unlocked: amount_unlocked,
         };
@@ -226,7 +226,7 @@ pub async fn submit_signature(
             let ret = VestingResp {
                 is_success: true,
                 error_message: None,
-                page_index: Some(droped_item.page_index),
+                page_index: Some(1),
                 amount_locked: amount_locked,
                 amount_unlocked: amount_unlocked,
             };
@@ -280,7 +280,7 @@ pub async fn submit_signature(
             let ret = VestingResp {
                 is_success: true,
                 error_message: None,
-                page_index: Some(dropped_item.page_index),
+                page_index: Some(1),
                 amount_locked: amount_locked,
                 amount_unlocked: amount_unlocked,
             };
