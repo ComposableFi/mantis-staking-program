@@ -4,3 +4,5 @@ target/
 cli/.env_prod
 
 solana/staking/script/.env_dev
+
+cli/.env_dev
