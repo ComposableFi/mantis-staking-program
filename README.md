@@ -34,6 +34,25 @@
 - User/UI/FE submit signature with a message(solana address string) to link to specific cosmos/eth/polkadot wallet and recieve allocation on the contract (vesting WITH staking) where admin account via API will call admin_new_claim to set allocation for this solana wallet with a corresponding ammount from csv file.
 - csv file: https://github.com/ComposableFi/mantis-indexer/blob/main/mantis-indexer/ethcosmosclaimprod.csv
 
+# Program id and escrow account.
+double check via cli
+
+name                        program id                                   escrow account (program id + distributor)
+seriesaangular	            Fcgm5ZKCJX43JbeJa9HZdPhgnSSV8WdBHLWCzprqN5L	 3jZJC8ma5hcpjRo4gDfiys2fq71hjss6DC7xnRkWdCd1
+merkle_distributor staking	A7rDhNV2tVn5gS7g3yWeZAFpsixKXmRdjqHtLXLnYy41 5TD847Crbu4wake1qQRYY4CTKnALdP7PBZkHSHNkCXfa
+staking	                    FaX6Aqph9zpER3HQ3LRmp67z6uu1QWH7dK3XgbydAeYV	
+angels	                    92UfwcTMbd1SJVdSFQnWMRLjqpPG3vtbDhcWQ3GkhASj 32rsuGN4rqZGJVXsJPTjiMg3ShDDD6AWFigQjBjFWUdk
+latest advisors	            HZgU97aM4kvTehjqqXqnvSZL74jHEJaD6QYafkVPPM7G GkuwfYkXr6bowjezNKDemuugs6fYJfTbZdAhxkqdN525
+vesting with staking	    A7rDhNV2tVn5gS7g3yWeZAFpsixKXmRdjqHtLXLnYy41 5TD847Crbu4wake1qQRYY4CTKnALdP7PBZkHSHNkCXfa
+cliff	                    8xt5d3DeVB7HM7LsGzjrkh9ucdVDtrr4EwGNfvDiShqi Eo8PKzo7VDRBCif2dEzx7NsthBjXq5HNXMrJ2yqMuu6V
+angel actual 	            57FXFvcgAYxvoWK7TyjtYjNx3sTG6vRFpoEUqs1Tj6Qu	
+solvers	                    HnCv1EJJ2sMN55TUDMLGJgSRf4MKvorQn8s1QGdpTqZy 7AMvDzPzsueog2gjSbrod8GMGs5PJ5jTvYVLxJwfuRwb
+single_advisor	            6GpDXicm2iZC54sebWxsbTDgXNbJYpeDGgG5y81FpuFu 5yTA1p6i5aFfhD9vfDKk3URVXKgjPqrWs1Txb7Z3o7o9
+polychain	                HjqbidrN7JqZ5QmPWKdpsmvFbpzEdmPAdgGYzcsv4wMG 9tdcu6gQVV4iA9fE3XWz9uNGpEyqMyB5KFPdQX1zBcEn
+liquidity_round	            CMoUiyecW72BiVZbwJy28n3TfvdHzt7gvYyUctgbgrWv BTXRnk6uXQtTSYFaPJfnz5kpnCUBR3JMPXSteDS22oBf
+6_month_lock_24_month_vest	9uidrokj5upY5Mg4xfPHAn4H6iysg7kNm1g1ZrfuAM6P D6RHJMa2NZDEU526qPJyWeqKxS3K3127PJnk8x8nDtom
+angular_single	            2WRYAASVRboqxg9TdpeEZm3NAYQdMz2PX6bgeHoPeA27 78gLGWFPsH656nrgjB9LuBWfWGttHRrUwcQUmbviQbnz
+
 
 
 # Question?
