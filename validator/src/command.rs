@@ -2,9 +2,7 @@ use std::fmt::{Debug, Display};
 use std::fs;
 use std::str::FromStr;
 
-use anchor_client::solana_sdk::signature::{
-    read_keypair_file, Keypair, Signer,
-};
+use anchor_client::solana_sdk::signature::{read_keypair_file, Keypair, Signer};
 use anchor_lang::solana_program::pubkey::Pubkey;
 use clap::{arg, command, Args, Parser, Subcommand};
 use dialoguer::theme::ColorfulTheme;
@@ -207,8 +205,7 @@ pub fn process_command() {
             );
             let default_config: Config = toml::from_str(&config_data).unwrap();
             let keypair = if let Some(keypair_path) = cmd.keypair_path {
-                let keypair = read_keypair_file(keypair_path)
-                    .expect("Unable to read keypair file");
+                let keypair = read_keypair_file(keypair_path).expect("Unable to read keypair file");
                 keypair.into()
             } else {
                 default_config.keypair
@@ -219,10 +216,7 @@ pub fn process_command() {
                 program_id: cmd.program_id.unwrap_or(default_config.program_id),
                 keypair,
                 priority_fees: cmd.priority_fees.unwrap_or(0),
-                log_level: cmd
-                    .log_level
-                    .unwrap_or(LevelFilter::Info)
-                    .to_string(),
+                log_level: cmd.log_level.unwrap_or(LevelFilter::Info).to_string(),
             };
             setup_logging(LevelFilter::from_str(&config.log_level).unwrap());
             run_validator(config)
@@ -240,8 +234,8 @@ pub fn process_command() {
                 }
                 log::info!("Overwriting config file");
             }
-            let keypair = read_keypair_file(&cmd.keypair_path)
-                .expect("Unable to read keypair file");
+            let keypair =
+                read_keypair_file(&cmd.keypair_path).expect("Unable to read keypair file");
             // let keypair = keypair.to_bytes().to_vec();
             let config = Config {
                 rpc_url: cmd.rpc_url,
@@ -249,10 +243,7 @@ pub fn process_command() {
                 program_id: cmd.program_id,
                 keypair: keypair.into(),
                 priority_fees: cmd.priority_fees.unwrap_or(0),
-                log_level: cmd
-                    .log_level
-                    .unwrap_or(LevelFilter::Info)
-                    .to_string(),
+                log_level: cmd.log_level.unwrap_or(LevelFilter::Info).to_string(),
             };
             let toml_in_string = toml::to_string(&config).unwrap();
             fs::write(config_file, toml_in_string).unwrap();
@@ -266,8 +257,7 @@ pub fn process_command() {
             );
             let default_config: Config = toml::from_str(&config_data).unwrap();
             let keypair = if let Some(keypair_path) = cmd.keypair_path {
-                let keypair = read_keypair_file(keypair_path)
-                    .expect("Unable to read keypair file");
+                let keypair = read_keypair_file(keypair_path).expect("Unable to read keypair file");
                 keypair.into()
             } else {
                 default_config.keypair
@@ -278,10 +268,7 @@ pub fn process_command() {
                 program_id: cmd.program_id.unwrap_or(default_config.program_id),
                 keypair,
                 priority_fees: cmd.priority_fees.unwrap_or(0),
-                log_level: cmd
-                    .log_level
-                    .unwrap_or(LevelFilter::Info)
-                    .to_string(),
+                log_level: cmd.log_level.unwrap_or(LevelFilter::Info).to_string(),
             };
             setup_logging(LevelFilter::from_str(&config.log_level).unwrap());
             let token_mint = Pubkey::from_str(&cmd.token_mint).unwrap();

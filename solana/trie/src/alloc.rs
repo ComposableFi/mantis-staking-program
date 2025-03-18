@@ -33,7 +33,11 @@ impl<D: DataRef> Allocator<D> {
         let hdr = Header::decode(&data)?;
         let next_block = Addr::new(hdr.next_block)?;
         let first_free = Addr::new(hdr.first_free);
-        let alloc = Self { data, next_block, first_free };
+        let alloc = Self {
+            data,
+            next_block,
+            first_free,
+        };
         let root = (hdr.root_ptr, hdr.root_hash);
         Some((alloc, root))
     }
@@ -62,7 +66,6 @@ impl<D: DataRef> Allocator<D> {
     }
 }
 
-
 /// Address within the trie data.
 ///
 /// The value is never zero and when converting from [`Ptr`] always aligned to
@@ -71,20 +74,29 @@ impl<D: DataRef> Allocator<D> {
 pub(crate) struct Addr(NonZeroU32);
 
 impl Addr {
-    fn new(addr: u32) -> Option<Self> { NonZeroU32::new(addr).map(Self) }
+    fn new(addr: u32) -> Option<Self> {
+        NonZeroU32::new(addr).map(Self)
+    }
 
     /// Returns next properly aligned block or `None` if next address would
     /// overflow.
     pub fn succ(self) -> Option<Self> {
-        self.0.get().checked_add(RawNode::SIZE as u32).and_then(Self::new)
+        self.0
+            .get()
+            .checked_add(RawNode::SIZE as u32)
+            .and_then(Self::new)
     }
 
     /// Cast address to `usize` or retuns `None` if the value doesn’t fit.  The
     /// latter only happens on 16-bit systems.
-    pub fn usize(self) -> Option<usize> { usize::try_from(self.0.get()).ok() }
+    pub fn usize(self) -> Option<usize> {
+        usize::try_from(self.0.get()).ok()
+    }
 
     /// Returns wrapped `u32` value.
-    pub fn u32(self) -> u32 { self.0.get() }
+    pub fn u32(self) -> u32 {
+        self.0.get()
+    }
 
     /// Returns range of addresses covered by block this address points at.
     fn range(self) -> core::ops::Range<usize> {
@@ -96,7 +108,10 @@ impl Addr {
 
 impl From<Ptr> for Addr {
     fn from(ptr: Ptr) -> Self {
-        ptr.get().checked_mul(RawNode::SIZE as u32).and_then(Self::new).unwrap()
+        ptr.get()
+            .checked_mul(RawNode::SIZE as u32)
+            .and_then(Self::new)
+            .unwrap()
     }
 }
 
@@ -108,11 +123,7 @@ impl From<Addr> for Ptr {
     /// is guaranteed to be properly aligned.
     fn from(addr: Addr) -> Self {
         let addr = addr.0.get();
-        debug_assert_eq!(
-            0,
-            addr % RawNode::SIZE as u32,
-            "Misaligned address: {addr}"
-        );
+        debug_assert_eq!(0, addr % RawNode::SIZE as u32, "Misaligned address: {addr}");
         // The first unwrap handles Result.  It never fails since the only
         // possible error condition is value passed to Ptr::new being too large.
         // However, we’re dividing u32 by 72 which will never exceed Ptr::MAX.
@@ -153,10 +164,7 @@ struct FreeRawNode {
 impl<D: DataRef + Sized> memory::Allocator for Allocator<D> {
     type Value = RawNode;
 
-    fn alloc(
-        &mut self,
-        value: Self::Value,
-    ) -> Result<Ptr, memory::OutOfMemory> {
+    fn alloc(&mut self, value: Self::Value) -> Result<Ptr, memory::OutOfMemory> {
         let ptr = self
             .alloc_from_freelist()
             .or_else(|| self.alloc_next_block())
@@ -186,8 +194,10 @@ impl<D: DataRef + Sized> memory::Allocator for Allocator<D> {
     /// zero; if they are, this is a double-free; if they aren’t, the allocator
     /// will zero them.
     fn free(&mut self, ptr: Ptr) {
-        let next_free =
-            self.first_free.map_or(0u32, |addr| addr.0.get()).to_ne_bytes();
+        let next_free = self
+            .first_free
+            .map_or(0u32, |addr| addr.0.get())
+            .to_ne_bytes();
         let bytes = bytemuck::TransparentWrapper::peel_mut(self.get_mut(ptr));
         let bytes: &mut FreeRawNode = bytemuck::must_cast_mut(bytes);
         assert_ne!([0; 32], bytes.marker, "Double-free detected at {ptr}");

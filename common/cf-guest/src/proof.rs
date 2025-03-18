@@ -23,17 +23,20 @@ pub struct IbcProof {
 
 impl IbcProof {
     /// Returns commitment prefix to use during verification.
-    pub fn prefix(&self) -> ibc::CommitmentPrefix { Default::default() }
+    pub fn prefix(&self) -> ibc::CommitmentPrefix {
+        Default::default()
+    }
 
     /// Returns commitment root.
-    pub fn root(&self) -> ibc::CommitmentRoot { self.root.to_vec().into() }
+    pub fn root(&self) -> ibc::CommitmentRoot {
+        self.root.to_vec().into()
+    }
 
     /// Consumes object and returns commitment proof.
     pub fn proof(self) -> ibc::CommitmentProofBytes {
         self.proof.try_into().unwrap()
     }
 }
-
 
 #[derive(Clone, Debug, PartialEq, Eq, derive_more::From)]
 pub enum GenerateError {
@@ -104,10 +107,7 @@ pub fn generate<A: sealable_trie::Allocator>(
     Ok(IbcProof { proof, root, value })
 }
 
-
-#[derive(
-    Clone, Debug, PartialEq, Eq, derive_more::From, derive_more::Display,
-)]
+#[derive(Clone, Debug, PartialEq, Eq, derive_more::From, derive_more::Display)]
 pub enum VerifyError {
     /// Invalid commitment prefix (expected empty).
     BadPrefix,
@@ -182,13 +182,10 @@ pub fn verify(
     if !prefix.is_empty() {
         return Err(VerifyError::BadPrefix);
     }
-    let root =
-        <&CryptoHash>::try_from(root).map_err(|_| VerifyError::BadRoot)?;
+    let root = <&CryptoHash>::try_from(root).map_err(|_| VerifyError::BadRoot)?;
     let is_packet_commitment = matches!(
         path,
-        ibc::path::Path::Commitment(_) |
-            ibc::path::Path::Receipt(_) |
-            ibc::path::Path::Ack(_)
+        ibc::path::Path::Commitment(_) | ibc::path::Path::Receipt(_) | ibc::path::Path::Ack(_)
     );
     let path = trie_ids::PathInfo::try_from(path)?;
 
@@ -212,11 +209,7 @@ pub fn verify(
             // big-endian.  We’re keeping sequence numbers together and we
             // need all of them to figure out the hash kept in the trie.
             let (head, tail) = stdx::split_at::<16, u8>(proof_bytes)
-                .ok_or_else(|| {
-                    VerifyError::ProofDecodingFailure(
-                        "Missing sequences".into(),
-                    )
-                })?;
+                .ok_or_else(|| VerifyError::ProofDecodingFailure("Missing sequences".into()))?;
             let (a, b) = stdx::split_array_ref(head);
             proof_bytes = tail;
 
@@ -234,8 +227,7 @@ pub fn verify(
         } else if is_packet_commitment {
             // If this is packet commitment than the value is already a hash and
             // we don’t hash it again.
-            CryptoHash::try_from(value)
-                .map_err(|_| VerifyError::BadPacketCommitment)?
+            CryptoHash::try_from(value).map_err(|_| VerifyError::BadPacketCommitment)?
         } else {
             // Otherwise, simply hash the value.
             CryptoHash::digest(value)
@@ -252,7 +244,6 @@ pub fn verify(
         Err(VerifyError::VerificationFailed)
     }
 }
-
 
 #[test]
 fn test_proofs() {
@@ -273,14 +264,13 @@ fn test_proofs() {
             self.header.state_root = self.trie.hash().clone();
         }
 
-        fn root(&self) -> &CryptoHash { self.trie.hash() }
+        fn root(&self) -> &CryptoHash {
+            self.trie.hash()
+        }
     }
 
     /// Takes a proof and substitutes the block header encoded in it.
-    fn substitute_state_root(
-        proof: &IbcProof,
-        state_root: &CryptoHash,
-    ) -> IbcProof {
+    fn substitute_state_root(proof: &IbcProof, state_root: &CryptoHash) -> IbcProof {
         let mut bytes = proof.proof.as_slice();
         let mut hdr = BlockHeader::deserialize_reader(&mut bytes).unwrap();
         hdr.state_root = state_root.clone();
@@ -294,14 +284,8 @@ fn test_proofs() {
     }
 
     #[track_caller]
-    fn assert_path_proof(
-        path: ibc::path::Path,
-        value: &[u8],
-        stored_hash: &CryptoHash,
-    ) {
-        let trie = sealable_trie::Trie::new(
-            memory::test_utils::TestAllocator::new(100),
-        );
+    fn assert_path_proof(path: ibc::path::Path, value: &[u8], stored_hash: &CryptoHash) {
+        let trie = sealable_trie::Trie::new(memory::test_utils::TestAllocator::new(100));
         let mut trie = Trie {
             header: BlockHeader::generate_genesis(
                 guestchain::BlockHeight::from(0),
@@ -317,8 +301,7 @@ fn test_proofs() {
 
         let proof = generate(&trie.header, &trie.trie, path.clone()).unwrap();
         assert!(proof.value.is_none());
-        verify(&[], &proof.proof, proof.root.as_slice(), path.clone(), None)
-            .unwrap();
+        verify(&[], &proof.proof, proof.root.as_slice(), path.clone(), None).unwrap();
 
         // Verify non-membership fails if value is inserted.
         let key = trie_ids::PathInfo::try_from(path.clone()).unwrap().key;
@@ -464,7 +447,10 @@ fn test_proofs() {
     }; having client);
 
     check!(ibc::path::ConnectionPath(connection_id));
-    check!(ibc::path::ChannelEndPath(port_id.clone(), channel_id.clone()));
+    check!(ibc::path::ChannelEndPath(
+        port_id.clone(),
+        channel_id.clone()
+    ));
 
     check!(
         ibc::path::SeqSendPath(port_id.clone(), channel_id.clone()),

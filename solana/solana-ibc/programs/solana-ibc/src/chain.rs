@@ -96,8 +96,10 @@ impl ChainData {
         let inner = self.inner.insert(Box::new(inner));
         let (finalised, head) = inner.manager.head();
         assert!(finalised);
-        events::emit(events::Initialised { genesis: events::header(head) })
-            .map_err(ProgramError::BorshIoError)?;
+        events::emit(events::Initialised {
+            genesis: events::header(head),
+        })
+        .map_err(ProgramError::BorshIoError)?;
         Ok(())
     }
 
@@ -122,10 +124,7 @@ impl ChainData {
     /// block wasn’t generated because conditions for creating it weren’t met.
     /// This is intended to create a new block opportunistically at the
     /// beginning of handling any smart contract request.
-    pub fn maybe_generate_block(
-        &mut self,
-        trie: &storage::TrieAccount,
-    ) -> Result {
+    pub fn maybe_generate_block(&mut self, trie: &storage::TrieAccount) -> Result {
         self.get_mut()?.generate_block(trie, false)
     }
 
@@ -179,10 +178,7 @@ impl ChainData {
     /// Fails when trying to remove stake from a non-existent validator,
     /// removing more stake than a validator holds or if as a result configured
     /// block minimums won’t be held.
-    pub fn update_stake(
-        &mut self,
-        stake_changes: Vec<(PubKey, i128)>,
-    ) -> Result<()> {
+    pub fn update_stake(&mut self, stake_changes: Vec<(PubKey, i128)>) -> Result<()> {
         #[derive(derive_more::From)]
         enum InnerError {
             Update(guestchain::manager::UpdateCandidateError),
@@ -221,10 +217,7 @@ impl ChainData {
     }
 
     /// Returns the validator data with stake and rewards
-    pub fn validator(
-        &self,
-        validator: Pubkey,
-    ) -> Result<Option<Validator>, ChainNotInitialised> {
+    pub fn validator(&self, validator: Pubkey) -> Result<Option<Validator>, ChainNotInitialised> {
         let inner = self.get()?;
         Ok(inner
             .manager
@@ -241,10 +234,7 @@ impl ChainData {
     }
 
     /// Returns the Candidate data with stake
-    pub fn candidate(
-        &self,
-        candidate: Pubkey,
-    ) -> Result<Option<Candidate>, ChainNotInitialised> {
+    pub fn candidate(&self, candidate: Pubkey) -> Result<Option<Candidate>, ChainNotInitialised> {
         let inner = self.get()?;
         Ok(inner
             .manager
@@ -261,9 +251,7 @@ impl ChainData {
     }
 
     // Returns a pending block if present
-    pub fn pending_block(
-        &self,
-    ) -> Result<Option<&PendingBlock<PubKey>>, ChainNotInitialised> {
+    pub fn pending_block(&self) -> Result<Option<&PendingBlock<PubKey>>, ChainNotInitialised> {
         let inner = self.get()?;
         Ok(inner.manager.pending_block())
     }
@@ -307,7 +295,10 @@ impl ChainData {
     }
 
     pub fn update_chain_config(&mut self, config: UpdateConfig) -> Result {
-        self.get_mut()?.manager.update_config(config).map_err(into_error)
+        self.get_mut()?
+            .manager
+            .update_config(config)
+            .map_err(into_error)
     }
 
     /// Returns a shared reference the inner chain data if it has been
@@ -347,11 +338,7 @@ impl ChainInner {
     /// new block is not generated, returns an error.  Otherwise, failure to
     /// generate a new block (e.g. because there’s one pending or state hasn’t
     /// changed) is silently ignored.
-    fn generate_block(
-        &mut self,
-        trie: &storage::TrieAccount,
-        force: bool,
-    ) -> Result {
+    fn generate_block(&mut self, trie: &storage::TrieAccount, force: bool) -> Result {
         let (host_height, host_timestamp) = get_host_head()?;
 
         // We attempt generating guest blocks only once per host block.  This
@@ -368,19 +355,20 @@ impl ChainInner {
             };
         }
         self.last_check_height = host_height;
-        let res = self.manager.generate_next(
-            host_height,
-            host_timestamp,
-            trie.hash().clone(),
-        );
+        let res = self
+            .manager
+            .generate_next(host_height, host_timestamp, trie.hash().clone());
         match res {
             Ok(_) => {
                 let (finalised, head) = self.manager.head();
                 assert!(!finalised);
                 let block_header = events::header(head);
                 let epoch = self.manager.pending_epoch().map(events::epoch);
-                events::emit(events::NewBlock { block_header, epoch })
-                    .map_err(ProgramError::BorshIoError)?;
+                events::emit(events::NewBlock {
+                    block_header,
+                    epoch,
+                })
+                .map_err(ProgramError::BorshIoError)?;
                 Ok(())
             }
             Err(err) if force => Err(into_error(err)),
@@ -427,20 +415,28 @@ fn get_host_head() -> Result<(guestchain::HostHeight, NonZeroU64)> {
 }
 
 impl From<ChainNotInitialised> for Error {
-    fn from(_: ChainNotInitialised) -> Self { Error::ChainNotInitialised }
+    fn from(_: ChainNotInitialised) -> Self {
+        Error::ChainNotInitialised
+    }
 }
 
 impl From<ChainNotInitialised> for anchor_lang::error::AnchorError {
-    fn from(err: ChainNotInitialised) -> Self { Error::from(err).into() }
+    fn from(err: ChainNotInitialised) -> Self {
+        Error::from(err).into()
+    }
 }
 
 impl From<ChainNotInitialised> for anchor_lang::error::Error {
-    fn from(err: ChainNotInitialised) -> Self { Error::from(err).into() }
+    fn from(err: ChainNotInitialised) -> Self {
+        Error::from(err).into()
+    }
 }
 
 impl From<ChainNotInitialised> for ibc::ClientError {
     fn from(_: ChainNotInitialised) -> Self {
-        ibc::ClientError::Other { description: "ChainNotInitialised".into() }
+        ibc::ClientError::Other {
+            description: "ChainNotInitialised".into(),
+        }
     }
 }
 

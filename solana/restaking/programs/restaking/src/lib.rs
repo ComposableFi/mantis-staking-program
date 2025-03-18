@@ -12,8 +12,8 @@ mod token;
 mod validation;
 
 use constants::{
-    ESCROW_RECEIPT_SEED, REWARDS_SEED, STAKING_PARAMS_SEED, TEST_SEED,
-    VAULT_PARAMS_SEED, VAULT_SEED,
+    ESCROW_RECEIPT_SEED, REWARDS_SEED, STAKING_PARAMS_SEED, TEST_SEED, VAULT_PARAMS_SEED,
+    VAULT_SEED,
 };
 
 declare_id!("8n3FHwYxFgQCQc2FNFkwDUf9mcqupxXcCvgfHbApMLv3");
@@ -37,8 +37,7 @@ pub mod restaking {
         staking_params.whitelisted_tokens = whitelisted_tokens;
         staking_params.guest_chain_program_id = None;
         staking_params.staking_cap = staking_cap;
-        staking_params.rewards_token_mint =
-            ctx.accounts.rewards_token_mint.key();
+        staking_params.rewards_token_mint = ctx.accounts.rewards_token_mint.key();
 
         Ok(())
     }
@@ -82,8 +81,7 @@ pub mod restaking {
         let current_time = Clock::get()?.unix_timestamp;
         let guest_chain_program_id = staking_params.guest_chain_program_id;
 
-        vault_params.service =
-            guest_chain_program_id.is_some().then_some(service);
+        vault_params.service = guest_chain_program_id.is_some().then_some(service);
         vault_params.stake_timestamp_sec = current_time;
         vault_params.stake_amount = amount;
         vault_params.stake_mint = ctx.accounts.token_mint.key();
@@ -106,22 +104,16 @@ pub mod restaking {
         let validator_key = match service {
             Service::GuestChain { validator } => validator,
         };
-        let borrowed_chain_data =
-            ctx.remaining_accounts[0].data.try_borrow().unwrap();
+        let borrowed_chain_data = ctx.remaining_accounts[0].data.try_borrow().unwrap();
         let mut chain_data: &[u8] = &borrowed_chain_data;
-        let chain =
-            solana_ibc::chain::ChainData::try_deserialize(&mut chain_data)
-                .unwrap();
+        let chain = solana_ibc::chain::ChainData::try_deserialize(&mut chain_data).unwrap();
         let validator = chain
             .validator(validator_key)
             .map_err(|_| ErrorCodes::OperationNotAllowed)?;
         let amount = validator.map_or(u128::from(amount), |val| {
             u128::from(val.stake) + u128::from(amount)
         });
-        validation::validate_remaining_accounts(
-            ctx.remaining_accounts,
-            &guest_chain_program_id,
-        )?;
+        validation::validate_remaining_accounts(ctx.remaining_accounts, &guest_chain_program_id)?;
         core::mem::drop(borrowed_chain_data);
         let cpi_accounts = SetStake {
             sender: ctx.accounts.depositor.to_account_info(),
@@ -185,8 +177,7 @@ pub mod restaking {
         vault_params.last_received_rewards_height = current_height;
 
         let bump = ctx.bumps.staking_params;
-        let seeds =
-            [STAKING_PARAMS_SEED, TEST_SEED, core::slice::from_ref(&bump)];
+        let seeds = [STAKING_PARAMS_SEED, TEST_SEED, core::slice::from_ref(&bump)];
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
 
@@ -230,9 +221,7 @@ pub mod restaking {
     /// Even if the unbonding period is over and the withdraw is pending,
     /// this method would cancel the withdrawal request and return back the
     /// receipt NFT
-    pub fn cancel_withdrawal_request(
-        ctx: Context<CancelWithdrawalRequest>,
-    ) -> Result<()> {
+    pub fn cancel_withdrawal_request(ctx: Context<CancelWithdrawalRequest>) -> Result<()> {
         let vault_params = &mut ctx.accounts.vault_params;
 
         vault_params
@@ -247,8 +236,7 @@ pub mod restaking {
         // and cancels the request, it should pass.
 
         let bump = ctx.bumps.staking_params;
-        let seeds =
-            [STAKING_PARAMS_SEED, TEST_SEED, core::slice::from_ref(&bump)];
+        let seeds = [STAKING_PARAMS_SEED, TEST_SEED, core::slice::from_ref(&bump)];
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
 
@@ -256,10 +244,7 @@ pub mod restaking {
         token::transfer(ctx.accounts.into(), seeds, 1)?;
 
         let close_instruction = CloseAccount {
-            account: ctx
-                .accounts
-                .escrow_receipt_token_account
-                .to_account_info(),
+            account: ctx.accounts.escrow_receipt_token_account.to_account_info(),
             destination: ctx.accounts.withdrawer.to_account_info(),
             authority: ctx.accounts.staking_params.to_account_info(),
         };
@@ -305,14 +290,11 @@ pub mod restaking {
             return Err(error!(ErrorCodes::InvalidWithdrawer));
         }
 
-        if ctx.accounts.withdrawer_token_account.key() !=
-            withdrawal_request_params.token_account
-        {
+        if ctx.accounts.withdrawer_token_account.key() != withdrawal_request_params.token_account {
             return Err(error!(ErrorCodes::InvalidTokenAccount));
         };
 
-        let unbonding_period = withdrawal_request_params.timestamp_in_sec +
-            UNBONDING_PERIOD_IN_SEC;
+        let unbonding_period = withdrawal_request_params.timestamp_in_sec + UNBONDING_PERIOD_IN_SEC;
 
         let current_timestamp = Clock::get()?.unix_timestamp as u64;
         msg!(
@@ -323,9 +305,7 @@ pub mod restaking {
             withdrawal_request_params.timestamp_in_sec
         );
         if current_timestamp < unbonding_period {
-            return Err(error!(
-                ErrorCodes::CannotWithdrawDuringUnbondingPeriod
-            ));
+            return Err(error!(ErrorCodes::CannotWithdrawDuringUnbondingPeriod));
         }
 
         let chain = &ctx.accounts.guest_chain;
@@ -339,8 +319,7 @@ pub mod restaking {
         staking_params.total_deposited_amount -= amount as u128;
 
         let bump = ctx.bumps.staking_params;
-        let seeds =
-            [STAKING_PARAMS_SEED, TEST_SEED, core::slice::from_ref(&bump)];
+        let seeds = [STAKING_PARAMS_SEED, TEST_SEED, core::slice::from_ref(&bump)];
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
 
@@ -360,9 +339,7 @@ pub mod restaking {
             chain: chain.to_account_info(),
             trie: ctx.accounts.trie.to_account_info(),
             system_program: ctx.accounts.system_program.to_account_info(),
-            instruction: validation::check_instructions_sysvar(
-                &ctx.accounts.instruction,
-            )?,
+            instruction: validation::check_instructions_sysvar(&ctx.accounts.instruction)?,
         };
         let cpi_program = ctx.accounts.guest_chain_program.to_account_info();
         let cpi_ctx = CpiContext::new(cpi_program, cpi_accounts);
@@ -380,14 +357,8 @@ pub mod restaking {
                     owner: ctx.accounts.staking_params.to_account_info(),
                     spl_token: ctx.accounts.token_program.to_account_info(),
                     mint: ctx.accounts.receipt_token_mint.to_account_info(),
-                    token: ctx
-                        .accounts
-                        .escrow_receipt_token_account
-                        .to_account_info(),
-                    edition: ctx
-                        .accounts
-                        .master_edition_account
-                        .to_account_info(),
+                    token: ctx.accounts.escrow_receipt_token_account.to_account_info(),
+                    edition: ctx.accounts.master_edition_account.to_account_info(),
                 },
                 seeds,
             ),
@@ -406,9 +377,9 @@ pub mod restaking {
     ) -> Result<()> {
         let staking_params = &mut ctx.accounts.staking_params;
 
-        let contains_mint = new_token_mints.iter().any(|token_mint| {
-            staking_params.whitelisted_tokens.contains(token_mint)
-        });
+        let contains_mint = new_token_mints
+            .iter()
+            .any(|token_mint| staking_params.whitelisted_tokens.contains(token_mint));
 
         if contains_mint {
             return Err(error!(ErrorCodes::TokenAlreadyWhitelisted));
@@ -501,18 +472,14 @@ pub mod restaking {
             Service::GuestChain { validator } => validator,
         };
         let stake_amount = vault_params.stake_amount;
-        let last_received_rewards_height =
-            vault_params.last_received_rewards_height;
+        let last_received_rewards_height = vault_params.last_received_rewards_height;
 
         /*
          * Get the rewards from guest blockchain.
          */
 
-        let (rewards, current_height) = chain.calculate_rewards(
-            last_received_rewards_height,
-            *validator_key,
-            stake_amount,
-        )?;
+        let (rewards, current_height) =
+            chain.calculate_rewards(last_received_rewards_height, *validator_key, stake_amount)?;
 
         msg!(
             "Current height {}, last claimed height {}",
@@ -526,8 +493,7 @@ pub mod restaking {
          */
 
         let bump = ctx.bumps.staking_params;
-        let seeds =
-            [STAKING_PARAMS_SEED, TEST_SEED, core::slice::from_ref(&bump)];
+        let seeds = [STAKING_PARAMS_SEED, TEST_SEED, core::slice::from_ref(&bump)];
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
 
@@ -556,8 +522,7 @@ pub mod restaking {
         if token_account.amount < 1 {
             return Err(error!(ErrorCodes::InsufficientReceiptTokenBalance));
         }
-        let guest_chain_program_id = match staking_params.guest_chain_program_id
-        {
+        let guest_chain_program_id = match staking_params.guest_chain_program_id {
             Some(id) => id,
             None => return Err(error!(ErrorCodes::OperationNotAllowed)),
         };
@@ -569,19 +534,14 @@ pub mod restaking {
 
         let amount = vault_params.stake_amount;
 
-        validation::validate_remaining_accounts(
-            ctx.remaining_accounts,
-            &guest_chain_program_id,
-        )?;
+        validation::validate_remaining_accounts(ctx.remaining_accounts, &guest_chain_program_id)?;
 
         let validator_key = match service {
             Service::GuestChain { validator } => validator,
         };
         let borrowed_chain_data = guest_chain.data.try_borrow().unwrap();
         let mut chain_data: &[u8] = &borrowed_chain_data;
-        let chain =
-            solana_ibc::chain::ChainData::try_deserialize(&mut chain_data)
-                .unwrap();
+        let chain = solana_ibc::chain::ChainData::try_deserialize(&mut chain_data).unwrap();
         let validator = chain
             .validator(validator_key)
             .map_err(|_| ErrorCodes::OperationNotAllowed)?;
@@ -596,9 +556,7 @@ pub mod restaking {
             chain: guest_chain.to_account_info(),
             trie: ctx.remaining_accounts[1].clone(),
             system_program: ctx.accounts.system_program.to_account_info(),
-            instruction: validation::check_instructions_sysvar(
-                &ctx.accounts.instruction,
-            )?,
+            instruction: validation::check_instructions_sysvar(&ctx.accounts.instruction)?,
         };
         let cpi_program = ctx.remaining_accounts[2].clone();
         let cpi_ctx = CpiContext::new(cpi_program, cpi_accounts);
@@ -609,9 +567,7 @@ pub mod restaking {
     ///
     /// This would usually be called when a wrong amount of funds are transferred in the rewards account.
     /// This is a safety measure and should only be called on emergency.
-    pub fn withdraw_reward_funds(
-        ctx: Context<WithdrawRewardFunds>,
-    ) -> Result<()> {
+    pub fn withdraw_reward_funds(ctx: Context<WithdrawRewardFunds>) -> Result<()> {
         msg!(
             "Transferring all the funds from rewards token account to admin \
              account"
@@ -620,8 +576,7 @@ pub mod restaking {
         let rewards_balance = ctx.accounts.rewards_token_account.amount;
 
         let bump = ctx.bumps.staking_params;
-        let seeds =
-            [STAKING_PARAMS_SEED, TEST_SEED, core::slice::from_ref(&bump)];
+        let seeds = [STAKING_PARAMS_SEED, TEST_SEED, core::slice::from_ref(&bump)];
         let seeds = seeds.as_ref();
         let seeds = core::slice::from_ref(&seeds);
 
@@ -635,9 +590,7 @@ pub mod restaking {
         let staking_params = &mut ctx.accounts.staking_params;
 
         if staking_params.staking_cap >= new_staking_cap {
-            return Err(error!(
-                ErrorCodes::NewStakingCapShouldBeMoreThanExistingOne
-            ));
+            return Err(error!(ErrorCodes::NewStakingCapShouldBeMoreThanExistingOne));
         }
 
         staking_params.staking_cap = new_staking_cap;
@@ -1069,9 +1022,7 @@ pub enum ErrorCodes {
     TokenAlreadyWhitelisted,
     #[msg("Can only stake whitelisted tokens")]
     TokenNotWhitelisted,
-    #[msg(
-        "This operation is not allowed until the guest chain is initialized"
-    )]
+    #[msg("This operation is not allowed until the guest chain is initialized")]
     OperationNotAllowed,
     #[msg("Subtraction overflow")]
     SubtractionOverflow,

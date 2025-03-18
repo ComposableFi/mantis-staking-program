@@ -21,8 +21,9 @@ pub fn run_validator(config: Config) {
         validator.clone(),
         CommitmentConfig::processed(),
     );
-    let program =
-        client.program(Pubkey::from_str(&config.program_id).unwrap()).unwrap();
+    let program = client
+        .program(Pubkey::from_str(&config.program_id).unwrap())
+        .unwrap();
 
     let trie = Pubkey::find_program_address(
         &[solana_ibc::TRIE_SEED],
@@ -43,9 +44,7 @@ pub fn run_validator(config: Config) {
         sleep(Duration::from_secs(5));
         let chain_account: ChainData = program.account(chain).unwrap();
         if chain_account.pending_block().unwrap().is_some() {
-            if let Some(pending_block) =
-                chain_account.pending_block().unwrap().as_ref()
-            {
+            if let Some(pending_block) = chain_account.pending_block().unwrap().as_ref() {
                 if pending_block
                     .signers
                     .get(&validator.pubkey().into())
@@ -58,11 +57,7 @@ pub fn run_validator(config: Config) {
                     "Found block {:?}",
                     chain_account.pending_block().unwrap().unwrap()
                 );
-                let fingerprint = &chain_account
-                    .pending_block()
-                    .unwrap()
-                    .unwrap()
-                    .fingerprint;
+                let fingerprint = &chain_account.pending_block().unwrap().unwrap().fingerprint;
                 let signature = validator.sign_message(fingerprint.as_slice());
                 log::info!(
                     "This is the signature of signed block {:?}",
@@ -93,18 +88,13 @@ pub fn run_validator(config: Config) {
             let rpc_client = program.rpc();
             // Check if you can generate a new block
             let host_height = rpc_client.get_slot().unwrap();
-            let host_timestamp =
-                rpc_client.get_block_time(host_height).unwrap() as u64;
+            let host_timestamp = rpc_client.get_block_time(host_height).unwrap() as u64;
             let trie_account = rpc_client
-                .get_account_with_commitment(
-                    &trie,
-                    CommitmentConfig::processed(),
-                )
+                .get_account_with_commitment(&trie, CommitmentConfig::processed())
                 .unwrap()
                 .value
                 .unwrap();
-            let trie_data =
-                solana_trie::TrieAccount::new(trie_account.data).unwrap();
+            let trie_data = solana_trie::TrieAccount::new(trie_account.data).unwrap();
             let result = chain_account.check_generate_block(
                 host_height.into(),
                 NonZeroU64::new(host_timestamp).unwrap(),

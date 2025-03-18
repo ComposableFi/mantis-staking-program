@@ -32,7 +32,10 @@ impl<'a, A: memory::Allocator<Value = super::Value>> Context<'a, A> {
         if *root_hash == super::EMPTY_TRIE_ROOT {
             return Err(Error::NotFound);
         };
-        let action = self.handle(NodeRef { ptr: root_ptr, hash: root_hash })?;
+        let action = self.handle(NodeRef {
+            ptr: root_ptr,
+            hash: root_hash,
+        })?;
         let res = self.ref_from_action(action)?.map(|child| match child {
             OwnedRef::Node(ptr, hash) => (ptr, hash),
             _ => unreachable!(),
@@ -66,18 +69,12 @@ impl<'a, A: memory::Allocator<Value = super::Value>> Context<'a, A> {
 
         match node {
             Node::Branch { children } => self.handle_branch(ptr, children),
-            Node::Extension { key, child } => {
-                self.handle_extension(ptr, key, child)
-            }
+            Node::Extension { key, child } => self.handle_extension(ptr, key, child),
         }
     }
 
     /// Processes a Branch node.
-    fn handle_branch(
-        &mut self,
-        ptr: Ptr,
-        children: [Reference; 2],
-    ) -> Result<Action> {
+    fn handle_branch(&mut self, ptr: Ptr, children: [Reference; 2]) -> Result<Action> {
         let key_offset = self.key.offset;
 
         let side = usize::from(self.key.pop_front().ok_or(Error::NotFound)?);
@@ -128,12 +125,9 @@ impl<'a, A: memory::Allocator<Value = super::Value>> Context<'a, A> {
         self.del_node(ptr);
         Ok(match self.handle_reference(child)? {
             Action::Drop => Action::Drop,
-            Action::Ref(child) => {
-                Action::Ext(bits::Slice::from(key).into(), child)
-            }
+            Action::Ref(child) => Action::Ext(bits::Slice::from(key).into(), child),
             Action::Ext(suffix, child) => {
-                let key =
-                    bits::Owned::concat(key.into_slice(), suffix.as_slice());
+                let key = bits::Owned::concat(key.into_slice(), suffix.as_slice());
                 Action::Ext(key.unwrap(), child)
             }
         })
@@ -146,7 +140,11 @@ impl<'a, A: memory::Allocator<Value = super::Value>> Context<'a, A> {
         child: Reference,
         make_key: &dyn Fn(bits::ExtKey) -> bits::Owned,
     ) -> Result<Option<Action>> {
-        if let Reference::Node(NodeRef { ptr: Some(ptr), hash }) = child {
+        if let Reference::Node(NodeRef {
+            ptr: Some(ptr),
+            hash,
+        }) = child
+        {
             let node = *self.wlog.allocator().get(ptr);
             let node = node.decode()?;
             debug_assert_eq!(*hash, node.hash());
@@ -170,7 +168,9 @@ impl<'a, A: memory::Allocator<Value = super::Value>> Context<'a, A> {
     }
 
     /// Frees a node.
-    fn del_node(&mut self, ptr: Ptr) { self.wlog.free(ptr); }
+    fn del_node(&mut self, ptr: Ptr) {
+        self.wlog.free(ptr);
+    }
 
     /// Converts an [`Action`] into an [`OwnedRef`] if it’s not a `Drop` action.
     ///

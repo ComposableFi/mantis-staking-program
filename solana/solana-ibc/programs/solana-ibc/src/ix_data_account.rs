@@ -73,7 +73,9 @@ use solana_program::pubkey::Pubkey;
 pub struct Accounts<T>(T, Pubkey);
 
 impl<T> Accounts<T> {
-    pub fn new(accounts: T, ix_data: Pubkey) -> Self { Self(accounts, ix_data) }
+    pub fn new(accounts: T, ix_data: Pubkey) -> Self {
+        Self(accounts, ix_data)
+    }
 }
 
 /// An ‘instruction’ which instructs smart contract to read the data from an
@@ -85,9 +87,7 @@ impl<T> Accounts<T> {
 /// method panics.
 pub struct Instruction;
 
-impl<T: anchor_lang::ToAccountMetas> anchor_lang::ToAccountMetas
-    for Accounts<T>
-{
+impl<T: anchor_lang::ToAccountMetas> anchor_lang::ToAccountMetas for Accounts<T> {
     fn to_account_metas(&self, is_signer: Option<bool>) -> Vec<AccountMeta> {
         let mut accounts = self.0.to_account_metas(is_signer);
         accounts.push(AccountMeta {
@@ -106,29 +106,34 @@ pub(crate) fn get_ix_data<'a>(
 ) -> Result<&'a [u8], ProgramError> {
     let account = accounts.pop().ok_or(ProgramError::NotEnoughAccountKeys)?;
     let data = alloc::rc::Rc::try_unwrap(account.data).ok().unwrap();
-    let (len, data) = stdx::split_at::<4, _>(data.into_inner())
-        .ok_or(ProgramError::InvalidInstructionData)?;
-    let len = usize::try_from(u32::from_le_bytes(*len))
-        .map_err(|_| ProgramError::ArithmeticOverflow)?;
+    let (len, data) =
+        stdx::split_at::<4, _>(data.into_inner()).ok_or(ProgramError::InvalidInstructionData)?;
+    let len =
+        usize::try_from(u32::from_le_bytes(*len)).map_err(|_| ProgramError::ArithmeticOverflow)?;
     data.get(..len).ok_or(ProgramError::InvalidInstructionData)
 }
 
 impl anchor_lang::Discriminator for Instruction {
     const DISCRIMINATOR: [u8; 8] = [0; 8];
-    fn discriminator() -> [u8; 8] { panic!() }
+    fn discriminator() -> [u8; 8] {
+        panic!()
+    }
 }
 
 impl borsh::BorshSerialize for Instruction {
     fn serialize<W: io::Write>(&self, _writer: &mut W) -> io::Result<()> {
         Ok(())
     }
-    fn try_to_vec(&self) -> io::Result<Vec<u8>> { Ok(Vec::new()) }
+    fn try_to_vec(&self) -> io::Result<Vec<u8>> {
+        Ok(Vec::new())
+    }
 }
 
 impl anchor_lang::InstructionData for Instruction {
-    fn data(&self) -> Vec<u8> { Vec::new() }
+    fn data(&self) -> Vec<u8> {
+        Vec::new()
+    }
 }
-
 
 #[test]
 fn test_get_ix_data() {

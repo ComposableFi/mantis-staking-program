@@ -39,11 +39,13 @@ pub(super) fn get_entries<A: memory::Allocator<Value = super::Value>>(
 ) -> Result<Vec<Entry>> {
     let key = bits::Slice::from_bytes(key).ok_or(Error::KeyTooLong)?;
     match get_subtrie_root(alloc, root_ptr, key) {
-        GetSubtrieRootResult::Root(prefix, node_ptr) => {
-            Context { alloc, prefix, entries: Vec::new() }
-                .get(node_ptr)
-                .map_err(Error::from)
+        GetSubtrieRootResult::Root(prefix, node_ptr) => Context {
+            alloc,
+            prefix,
+            entries: Vec::new(),
         }
+        .get(node_ptr)
+        .map_err(Error::from),
         GetSubtrieRootResult::Empty => Ok(Vec::new()),
         GetSubtrieRootResult::Single(entry) => Ok(alloc::vec![entry]),
         GetSubtrieRootResult::Err(err) => Err(err.into()),
@@ -88,11 +90,12 @@ fn get_subtrie_root<A: memory::Allocator<Value = super::Value>>(
         };
 
         let child = match node {
-            Node::Branch { children } => {
-                children[usize::from(key.pop_front().unwrap())]
-            }
+            Node::Branch { children } => children[usize::from(key.pop_front().unwrap())],
 
-            Node::Extension { key: ext_key, child } => {
+            Node::Extension {
+                key: ext_key,
+                child,
+            } => {
                 let mut ext_key = ext_key.into();
                 if key.strip_prefix(ext_key) {
                     // ext_key is a prefix of a key.  We continue traversing
@@ -155,11 +158,7 @@ impl<'a, A: memory::Allocator<Value = super::Value>> Context<'a, A> {
         Ok(self.entries)
     }
 
-    fn handle_node(
-        &mut self,
-        node_ptr: Option<Ptr>,
-        len: u16,
-    ) -> Result<(), DecodeError> {
+    fn handle_node(&mut self, node_ptr: Option<Ptr>, len: u16) -> Result<(), DecodeError> {
         debug_assert!(len <= self.prefix.len());
 
         let ptr = if let Some(ptr) = node_ptr {
@@ -189,11 +188,7 @@ impl<'a, A: memory::Allocator<Value = super::Value>> Context<'a, A> {
         }
     }
 
-    fn handle_ref(
-        &mut self,
-        nref: Reference<'a>,
-        len: u16,
-    ) -> Result<(), DecodeError> {
+    fn handle_ref(&mut self, nref: Reference<'a>, len: u16) -> Result<(), DecodeError> {
         debug_assert!(len <= self.prefix.len());
         match nref {
             Reference::Node(node) => self.handle_node(node.ptr, len),
@@ -204,12 +199,7 @@ impl<'a, A: memory::Allocator<Value = super::Value>> Context<'a, A> {
         }
     }
 
-    fn handle_value(
-        &mut self,
-        is_sealed: bool,
-        hash: &'a CryptoHash,
-        len: u16,
-    ) {
+    fn handle_value(&mut self, is_sealed: bool, hash: &'a CryptoHash, len: u16) {
         debug_assert!(len <= self.prefix.len());
         self.entries.push(Entry {
             is_sealed,

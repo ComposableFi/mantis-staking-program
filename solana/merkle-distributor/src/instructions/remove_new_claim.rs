@@ -11,7 +11,7 @@ use jito_merkle_verify::verify;
 use crate::{
     error::ErrorCode,
     state::{
-        claim_status::ClaimStatus, claimed_event::{RemoveNewClaimEvent},
+        claim_status::ClaimStatus, claimed_event::RemoveNewClaimEvent,
         merkle_distributor::MerkleDistributor,
     },
 };
@@ -134,7 +134,9 @@ pub fn handle_remove_new_claim(
         &[ctx.accounts.distributor.bump],
     ];
 
-    let total_back_amount = amount_locked.checked_add(amount_unlocked).ok_or(ErrorCode::ArithmeticError)?;
+    let total_back_amount = amount_locked
+        .checked_add(amount_unlocked)
+        .ok_or(ErrorCode::ArithmeticError)?;
 
     token::transfer(
         CpiContext::new(
@@ -150,7 +152,10 @@ pub fn handle_remove_new_claim(
     )?;
 
     let distributor = &mut ctx.accounts.distributor;
-    distributor.max_total_claim =  distributor.max_total_claim.checked_sub(total_back_amount).ok_or(ErrorCode::ArithmeticError)?;
+    distributor.max_total_claim = distributor
+        .max_total_claim
+        .checked_sub(total_back_amount)
+        .ok_or(ErrorCode::ArithmeticError)?;
 
     require!(
         distributor.total_amount_claimed <= distributor.max_total_claim,

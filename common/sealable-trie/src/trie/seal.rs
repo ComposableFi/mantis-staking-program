@@ -48,10 +48,7 @@ impl<'a, A: memory::Allocator<Value = super::Value>> Context<'a, A> {
         }
     }
 
-    fn seal_branch(
-        &mut self,
-        mut children: [Reference; 2],
-    ) -> Result<SealResult> {
+    fn seal_branch(&mut self, mut children: [Reference; 2]) -> Result<SealResult> {
         let side = usize::from(self.key.pop_front().ok_or(Error::NotFound)?);
         match self.seal_child(children[side])? {
             None => Ok(SealResult::Done),
@@ -64,11 +61,7 @@ impl<'a, A: memory::Allocator<Value = super::Value>> Context<'a, A> {
         }
     }
 
-    fn seal_extension(
-        &mut self,
-        ext_key: bits::ExtKey,
-        child: Reference,
-    ) -> Result<SealResult> {
+    fn seal_extension(&mut self, ext_key: bits::ExtKey, child: Reference) -> Result<SealResult> {
         if !self.key.strip_prefix(ext_key.into()) {
             Err(Error::NotFound)
         } else if let Some(child) = self.seal_child(child)? {
@@ -78,10 +71,7 @@ impl<'a, A: memory::Allocator<Value = super::Value>> Context<'a, A> {
         }
     }
 
-    fn seal_child<'b>(
-        &mut self,
-        child: Reference<'b>,
-    ) -> Result<Option<Reference<'b>>> {
+    fn seal_child<'b>(&mut self, child: Reference<'b>) -> Result<Option<Reference<'b>>> {
         match child {
             Reference::Node(node) => Ok(if self.seal(node)? {
                 Some(NodeRef::new(None, node.hash).into())

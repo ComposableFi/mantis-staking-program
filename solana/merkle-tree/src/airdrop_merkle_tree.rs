@@ -51,10 +51,7 @@ impl AirdropMerkleTree {
                         .total_unlocked
                         .checked_add(tree_node.total_unlocked)
                         .unwrap();
-                    n.total_locked = n
-                        .total_locked
-                        .checked_add(tree_node.total_locked)
-                        .unwrap();
+                    n.total_locked = n.total_locked.checked_add(tree_node.total_locked).unwrap();
                 })
                 .or_insert_with(|| tree_node); // If not exists, insert a new entry
         }
@@ -284,7 +281,6 @@ mod tests {
                 proof: None,
                 total_unlocked: 100 * u64::pow(10, 9),
                 total_locked: (100 * u64::pow(10, 9)),
-                
             },
             TreeNode {
                 claimant: pubkey!("EDGARWktv3nDxRYjufjdbZmryqGXceaFPoPpbUzdpqEH"),
@@ -321,7 +317,6 @@ mod tests {
                 proof: None,
                 total_unlocked: 10,
                 total_locked: 20,
-                
             },
             TreeNode {
                 claimant: duplicate_pubkey,

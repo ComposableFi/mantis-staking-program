@@ -41,9 +41,7 @@ pub fn split_at<const L: usize, T>(xs: &[T]) -> Option<(&[T; L], &[T])> {
 
 /// Splits `&mut [T]` into `(&mut [T; L], &mut [T])`.  Returns `None` if input is too
 /// shorter.
-pub fn split_at_mut<const L: usize, T>(
-    xs: &mut [T],
-) -> Option<(&mut [T; L], &mut [T])> {
+pub fn split_at_mut<const L: usize, T>(xs: &mut [T]) -> Option<(&mut [T; L], &mut [T])> {
     if xs.len() < L {
         return None;
     }
@@ -73,9 +71,7 @@ pub fn as_chunks<const N: usize, T>(slice: &[T]) -> (&[[T; N]], &[T]) {
 }
 
 /// Splits a slice into a slice of N-element arrays.
-pub fn as_chunks_mut<const N: usize, T>(
-    slice: &mut [T],
-) -> (&mut [[T; N]], &mut [T]) {
+pub fn as_chunks_mut<const N: usize, T>(slice: &mut [T]) -> (&mut [[T; N]], &mut [T]) {
     let () = AssertNonZero::<N>::OK;
 
     let len = slice.len() / N;
@@ -83,9 +79,7 @@ pub fn as_chunks_mut<const N: usize, T>(
 
     // SAFETY: We cast a slice of `len * N` elements into a slice of `len` many
     // `N` elements chunks.
-    let head = unsafe {
-        std::slice::from_raw_parts_mut(head.as_mut_ptr().cast(), len)
-    };
+    let head = unsafe { std::slice::from_raw_parts_mut(head.as_mut_ptr().cast(), len) };
     (head, tail)
 }
 

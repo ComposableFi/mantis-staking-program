@@ -7,15 +7,7 @@ use core::num::NonZeroU32;
 
 /// A pointer value.  The value is 30-bit and always non-zero.
 #[derive(
-    Copy,
-    Clone,
-    PartialEq,
-    Eq,
-    Hash,
-    PartialOrd,
-    Ord,
-    derive_more::Into,
-    derive_more::Deref,
+    Copy, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, derive_more::Into, derive_more::Deref,
 )]
 #[into(owned, ref, ref_mut)]
 #[repr(transparent)]
@@ -193,7 +185,9 @@ impl<'a, A: Allocator> WriteLog<'a, A> {
     }
 
     /// Returns underlying allocator.
-    pub fn allocator(&self) -> &A { &*self.alloc }
+    pub fn allocator(&self) -> &A {
+        &*self.alloc
+    }
 
     pub fn alloc(&mut self, value: A::Value) -> Result<Ptr, OutOfMemory> {
         Ok(if let Some(ptr) = self.freed.pop() {
@@ -210,7 +204,9 @@ impl<'a, A: Allocator> WriteLog<'a, A> {
         self.write_log.push((ptr, value))
     }
 
-    pub fn free(&mut self, ptr: Ptr) { self.freed.push(ptr); }
+    pub fn free(&mut self, ptr: Ptr) {
+        self.freed.push(ptr);
+    }
 }
 
 impl<'a, A: Allocator> core::ops::Drop for WriteLog<'a, A> {
@@ -238,10 +234,16 @@ pub mod test_utils {
             let max_cap = usize::try_from(Ptr::MAX - 1).unwrap_or(usize::MAX);
             let capacity = capacity.min(max_cap);
             let pool = Vec::with_capacity(capacity);
-            Self { count: 0, pool, free_list: Default::default() }
+            Self {
+                count: 0,
+                pool,
+                free_list: Default::default(),
+            }
         }
 
-        pub fn count(&self) -> usize { self.count }
+        pub fn count(&self) -> usize {
+            self.count
+        }
 
         /// Gets index in the memory pool for the given pointer.
         ///
@@ -257,7 +259,9 @@ pub mod test_utils {
         /// Panics if the resulting pointer’s value would be higher than
         /// [`Ptr::MAX`].
         fn ptr_from_index(index: usize) -> Ptr {
-            Ptr::new(u32::try_from(index + 1).unwrap()).unwrap().unwrap()
+            Ptr::new(u32::try_from(index + 1).unwrap())
+                .unwrap()
+                .unwrap()
         }
 
         /// Verifies that block has been allocated.  Panics if it hasn’t.
@@ -332,8 +336,9 @@ mod test_write_log {
 
     fn make_allocator() -> (test_utils::TestAllocator<usize>, Vec<Ptr>) {
         let mut alloc = test_utils::TestAllocator::new(100);
-        let ptrs =
-            (0..10).map(|num| alloc.alloc(num).unwrap()).collect::<Vec<Ptr>>();
+        let ptrs = (0..10)
+            .map(|num| alloc.alloc(num).unwrap())
+            .collect::<Vec<Ptr>>();
         assert_nodes(10, &alloc, &ptrs, 0);
         (alloc, ptrs)
     }
@@ -384,8 +389,9 @@ mod test_write_log {
     fn test_alloc_commit() {
         let (mut alloc, ptrs) = make_allocator();
         let mut wlog = WriteLog::new(&mut alloc);
-        let new_ptrs =
-            (10..20).map(|num| wlog.alloc(num).unwrap()).collect::<Vec<Ptr>>();
+        let new_ptrs = (10..20)
+            .map(|num| wlog.alloc(num).unwrap())
+            .collect::<Vec<Ptr>>();
         assert_nodes(20, &wlog.allocator(), &ptrs, 0);
         assert_nodes(20, &wlog.allocator(), &new_ptrs, 10);
         wlog.commit();
@@ -397,8 +403,9 @@ mod test_write_log {
     fn test_alloc_rollback() {
         let (mut alloc, ptrs) = make_allocator();
         let mut wlog = WriteLog::new(&mut alloc);
-        let new_ptrs =
-            (10..20).map(|num| wlog.alloc(num).unwrap()).collect::<Vec<Ptr>>();
+        let new_ptrs = (10..20)
+            .map(|num| wlog.alloc(num).unwrap())
+            .collect::<Vec<Ptr>>();
         assert_nodes(20, &wlog.allocator(), &ptrs, 0);
         assert_nodes(20, &wlog.allocator(), &new_ptrs, 10);
         core::mem::drop(wlog);

@@ -28,15 +28,11 @@ impl ibc::ClientExecutionContext for IbcStorage<'_, '_> {
         path: ibc::path::ClientConsensusStatePath,
         state: Self::AnyConsensusState,
     ) -> Result {
-        let height =
-            ibc::Height::new(path.revision_number, path.revision_height)?;
+        let height = ibc::Height::new(path.revision_number, path.revision_height)?;
         Ok(self.store_consensus_state_impl(&path.client_id, height, state)?)
     }
 
-    fn delete_consensus_state(
-        &mut self,
-        path: ibc::path::ClientConsensusStatePath,
-    ) -> Result {
+    fn delete_consensus_state(&mut self, path: ibc::path::ClientConsensusStatePath) -> Result {
         Ok(self.delete_consensus_state_impl(
             &path.client_id,
             ibc::Height::new(path.revision_number, path.revision_height)?,
@@ -47,11 +43,7 @@ impl ibc::ClientExecutionContext for IbcStorage<'_, '_> {
     ///
     /// Instead, the update timestamp and height are deleted when consensus
     /// state at given height is deleted.
-    fn delete_update_meta(
-        &mut self,
-        _client_id: ibc::ClientId,
-        _height: ibc::Height,
-    ) -> Result {
+    fn delete_update_meta(&mut self, _client_id: ibc::ClientId, _height: ibc::Height) -> Result {
         Ok(())
     }
 
@@ -87,20 +79,12 @@ impl IbcStorage<'_, '_> {
         };
 
         let encoded_state = state.clone().encode_vec();
-        let hash = cf_guest::digest_with_client_id(
-            client_id,
-            encoded_state.as_slice(),
-        );
+        let hash = cf_guest::digest_with_client_id(client_id, encoded_state.as_slice());
         let mut client = store.private.client_mut(client_id, false)?;
-        let state = storage::ClientConsensusState::new(
-            processed_time,
-            processed_height,
-            &state,
-        )?;
+        let state = storage::ClientConsensusState::new(processed_time, processed_height, &state)?;
         client.insert_consensus_state(height, state);
 
-        let trie_key =
-            trie_ids::TrieKey::for_consensus_state(client.index, height);
+        let trie_key = trie_ids::TrieKey::for_consensus_state(client.index, height);
         store.provable.set(&trie_key, &hash).map_err(client_error)
     }
 
@@ -118,13 +102,14 @@ impl IbcStorage<'_, '_> {
     }
 }
 
-
 impl ibc::ExecutionContext for IbcStorage<'_, '_> {
     /// Does nothing in the current implementation.
     ///
     /// The clients are stored in the vector so we can easily find how many
     /// clients were created. So thats why this method doesnt do anything.
-    fn increase_client_counter(&mut self) -> Result { Ok(()) }
+    fn increase_client_counter(&mut self) -> Result {
+        Ok(())
+    }
 
     fn store_connection(
         &mut self,
@@ -177,7 +162,9 @@ impl ibc::ExecutionContext for IbcStorage<'_, '_> {
     ///
     /// Connections are stored in a vector in an order, so the length of the
     /// array specifies the number of connections.
-    fn increase_connection_counter(&mut self) -> Result { Ok(()) }
+    fn increase_connection_counter(&mut self) -> Result {
+        Ok(())
+    }
 
     fn store_packet_commitment(
         &mut self,
@@ -186,16 +173,10 @@ impl ibc::ExecutionContext for IbcStorage<'_, '_> {
     ) -> Result {
         msg!("store_packet_commitment({}, {:?})", path, commitment);
         // Note: ibc::PacketCommitment is always 32-byte long.
-        self.store_commitment(
-            trie_ids::TrieKey::try_from(path)?,
-            commitment.as_ref(),
-        )
+        self.store_commitment(trie_ids::TrieKey::try_from(path)?, commitment.as_ref())
     }
 
-    fn delete_packet_commitment(
-        &mut self,
-        path: &ibc::path::CommitmentPath,
-    ) -> Result {
+    fn delete_packet_commitment(&mut self, path: &ibc::path::CommitmentPath) -> Result {
         msg!("delete_packet_commitment({})", path);
         self.delete_commitment(trie_ids::TrieKey::try_from(path)?)
     }
@@ -216,16 +197,10 @@ impl ibc::ExecutionContext for IbcStorage<'_, '_> {
     ) -> Result {
         msg!("store_packet_acknowledgement({}, {:?})", path, commitment);
         // Note: ibc::AcknowledgementCommitment is always 32-byte long.
-        self.store_commitment(
-            trie_ids::TrieKey::try_from(path)?,
-            commitment.as_ref(),
-        )
+        self.store_commitment(trie_ids::TrieKey::try_from(path)?, commitment.as_ref())
     }
 
-    fn delete_packet_acknowledgement(
-        &mut self,
-        path: &ibc::path::AckPath,
-    ) -> Result {
+    fn delete_packet_acknowledgement(&mut self, path: &ibc::path::AckPath) -> Result {
         msg!("delete_packet_acknowledgement({})", path);
         self.delete_commitment(trie_ids::TrieKey::try_from(path)?)
     }
@@ -297,7 +272,9 @@ impl ibc::ExecutionContext for IbcStorage<'_, '_> {
         Ok(())
     }
 
-    fn get_client_execution_context(&mut self) -> &mut Self::E { self }
+    fn get_client_execution_context(&mut self) -> &mut Self::E {
+        self
+    }
 }
 
 impl storage::IbcStorage<'_, '_> {
@@ -319,24 +296,26 @@ impl storage::IbcStorage<'_, '_> {
         .map_err(client_error)?;
 
         let state_any = state.encode_vec();
-        let hash =
-            cf_guest::digest_with_client_id(client_id, state_any.as_slice());
+        let hash = cf_guest::digest_with_client_id(client_id, state_any.as_slice());
         let key = trie_ids::TrieKey::for_client_state(client.index);
         store.provable.set(&key, &hash).map_err(client_error)
     }
 
-    fn store_commitment(
-        &mut self,
-        key: trie_ids::TrieKey,
-        commitment: &[u8],
-    ) -> Result {
+    fn store_commitment(&mut self, key: trie_ids::TrieKey, commitment: &[u8]) -> Result {
         // Caller promises that commitment is always 32 bytes.
         let commitment = <&CryptoHash>::try_from(commitment).unwrap();
-        self.borrow_mut().provable.set(&key, commitment).map_err(ctx_error)
+        self.borrow_mut()
+            .provable
+            .set(&key, commitment)
+            .map_err(ctx_error)
     }
 
     fn delete_commitment(&mut self, key: trie_ids::TrieKey) -> Result {
-        self.borrow_mut().provable.del(&key).map(|_| ()).map_err(ctx_error)
+        self.borrow_mut()
+            .provable
+            .del(&key)
+            .map(|_| ())
+            .map_err(ctx_error)
     }
 
     fn store_next_sequence(
@@ -345,8 +324,7 @@ impl storage::IbcStorage<'_, '_> {
         index: storage::SequenceKind,
         seq: ibc::Sequence,
     ) -> Result {
-        let key =
-            trie_ids::PortChannelPK::try_from(path.port_id, path.channel_id)?;
+        let key = trie_ids::PortChannelPK::try_from(path.port_id, path.channel_id)?;
         let trie_key = trie_ids::TrieKey::for_next_sequence(&key);
         let mut store = self.borrow_mut();
         let hash = {
@@ -364,7 +342,9 @@ impl storage::IbcStorage<'_, '_> {
 }
 
 fn client_error(description: impl ToString) -> ibc::ClientError {
-    ibc::ClientError::Other { description: description.to_string() }
+    ibc::ClientError::Other {
+        description: description.to_string(),
+    }
 }
 
 fn ctx_error(description: impl ToString) -> ibc::ContextError {

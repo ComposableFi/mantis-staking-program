@@ -10,17 +10,14 @@ use jito_merkle_verify::verify;
 
 use crate::{
     error::ErrorCode,
-    state::{
-        claimed_event::AdminNewClaimEvent,
-        merkle_distributor::MerkleDistributor,
-    },
+    state::{claimed_event::AdminNewClaimEvent, merkle_distributor::MerkleDistributor},
 };
 
 pub const PAGE_SEED: &[u8] = b"pages";
 
 /// [merkle_distributor::new_claim] accounts.
 #[derive(Accounts)]
-#[instruction(amount_unlocked: u64, amount_locked: u64, page_index: u8, claimant: Pubkey)]  //starting from 0
+#[instruction(amount_unlocked: u64, amount_locked: u64, page_index: u8, claimant: Pubkey)] //starting from 0
 pub struct AdminNewClaim<'info> {
     /// The [MerkleDistributor].
     #[account(mut)]
@@ -80,8 +77,13 @@ pub fn handle_admin_new_claim(
 ) -> Result<()> {
     let distributor = &mut ctx.accounts.distributor;
 
-    let total_new_claim = amount_unlocked.checked_add(amount_locked).ok_or(ErrorCode::ArithmeticError)?;
-    distributor.max_total_claim = distributor.max_total_claim.checked_add(total_new_claim).ok_or(ErrorCode::ArithmeticError)?;
+    let total_new_claim = amount_unlocked
+        .checked_add(amount_locked)
+        .ok_or(ErrorCode::ArithmeticError)?;
+    distributor.max_total_claim = distributor
+        .max_total_claim
+        .checked_add(total_new_claim)
+        .ok_or(ErrorCode::ArithmeticError)?;
 
     let curr_ts = Clock::get()?.unix_timestamp;
     require!(!distributor.clawed_back, ErrorCode::ClaimExpired);
@@ -90,12 +92,12 @@ pub fn handle_admin_new_claim(
     page.page_index = page_index;
 
     //check if already exists
-    for i in 0..page.vesting_schedule_200_element.len(){
-        if page.vesting_schedule_200_element[i].claimant == claimant{
+    for i in 0..page.vesting_schedule_200_element.len() {
+        if page.vesting_schedule_200_element[i].claimant == claimant {
             return Err(ErrorCode::ClaimAlreadyExists.into());
         }
     }
-    
+
     let page_acc_info = page.to_account_info();
     let current_data_len = page_acc_info.data_len();
 
@@ -132,7 +134,6 @@ pub fn handle_admin_new_claim(
 
     Ok(())
 }
-
 
 pub fn allocate_space<'a>(
     account: AccountInfo<'a>,

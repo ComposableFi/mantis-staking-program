@@ -4,14 +4,7 @@ use anchor_lang::prelude::borsh::maybestd::io;
 
 use crate::ibc::{self, Protobuf};
 
-#[derive(
-    Clone,
-    Debug,
-    PartialEq,
-    derive_more::From,
-    derive_more::TryInto,
-    ConsensusState,
-)]
+#[derive(Clone, Debug, PartialEq, derive_more::From, derive_more::TryInto, ConsensusState)]
 pub enum AnyConsensusState {
     Tendermint(ibc::tm::ConsensusState),
     Wasm(ibc::wasm::ConsensusState),
@@ -45,8 +38,7 @@ impl AnyConsensusStateTag {
 
 impl AnyConsensusState {
     /// Protobuf type URL for Tendermint client state used in Any message.
-    const TENDERMINT_TYPE: &'static str =
-        ibc::tm::TENDERMINT_CONSENSUS_STATE_TYPE_URL;
+    const TENDERMINT_TYPE: &'static str = ibc::tm::TENDERMINT_CONSENSUS_STATE_TYPE_URL;
     /// Protobuf type URL for WASM client state used in Any message.
     const WASM_TYPE: &'static str = ibc::wasm::WASM_CONSENSUS_STATE_TYPE_URL;
     #[cfg(any(test, feature = "mocks"))]
@@ -87,10 +79,7 @@ impl AnyConsensusState {
     }
 
     /// Decodes protobuf corresponding to specified enum variant.
-    fn from_tagged(
-        tag: AnyConsensusStateTag,
-        value: Vec<u8>,
-    ) -> Result<Self, String> {
+    fn from_tagged(tag: AnyConsensusStateTag, value: Vec<u8>) -> Result<Self, String> {
         match tag {
             AnyConsensusStateTag::Tendermint => {
                 Protobuf::<ibc::tm::ConsensusStatePB>::decode_vec(&value)
@@ -112,7 +101,6 @@ impl AnyConsensusState {
     }
 }
 
-
 impl From<ibc::tm::types::ConsensusState> for AnyConsensusState {
     fn from(state: ibc::tm::types::ConsensusState) -> Self {
         Self::Tendermint(state.into())
@@ -122,9 +110,7 @@ impl From<ibc::tm::types::ConsensusState> for AnyConsensusState {
 impl From<cf_guest::ConsensusState> for AnyConsensusState {
     fn from(state: cf_guest::ConsensusState) -> Self {
         Self::from(ibc::wasm::ConsensusState {
-            data: prost::Message::encode_to_vec(&cf_guest::proto::Any::from(
-                &state,
-            )),
+            data: prost::Message::encode_to_vec(&cf_guest::proto::Any::from(&state)),
             timestamp_ns: state.timestamp_ns.get(),
         })
     }
@@ -147,20 +133,23 @@ impl TryFrom<ibc::Any> for AnyConsensusState {
     type Error = ibc::ClientError;
 
     fn try_from(value: ibc::Any) -> Result<Self, Self::Error> {
-        let tag = AnyConsensusStateTag::from_type_url(value.type_url.as_str())
-            .ok_or(ibc::ClientError::UnknownConsensusStateType {
+        let tag = AnyConsensusStateTag::from_type_url(value.type_url.as_str()).ok_or(
+            ibc::ClientError::UnknownConsensusStateType {
                 consensus_state_type: value.type_url,
-            })?;
-        Self::from_tagged(tag, value.value).map_err(|description| {
-            ibc::ClientError::ClientSpecific { description }
-        })
+            },
+        )?;
+        Self::from_tagged(tag, value.value)
+            .map_err(|description| ibc::ClientError::ClientSpecific { description })
     }
 }
 
 impl From<AnyConsensusState> for ibc::Any {
     fn from(value: AnyConsensusState) -> Self {
         let (_, type_url, value) = value.into_any();
-        ibc::Any { type_url: type_url.into(), value }
+        ibc::Any {
+            type_url: type_url.into(),
+            value,
+        }
     }
 }
 impl borsh::BorshSerialize for AnyConsensusState {
@@ -173,13 +162,10 @@ impl borsh::BorshSerialize for AnyConsensusState {
 impl borsh::BorshDeserialize for AnyConsensusState {
     fn deserialize_reader<R: io::Read>(rd: &mut R) -> io::Result<Self> {
         let (tag, value) = <(u8, Vec<u8>)>::deserialize_reader(rd)?;
-        let res = AnyConsensusStateTag::from_repr(tag)
-            .map(|tag| Self::from_tagged(tag, value));
+        let res = AnyConsensusStateTag::from_repr(tag).map(|tag| Self::from_tagged(tag, value));
         match res {
             None => Err(format!("invalid AnyConsensusState tag: {tag}")),
-            Some(Err(err)) => {
-                Err(format!("unable to decode AnyConsensusState: {err}"))
-            }
+            Some(Err(err)) => Err(format!("unable to decode AnyConsensusState: {err}")),
             Some(Ok(value)) => Ok(value),
         }
         .map_err(|msg| io::Error::new(io::ErrorKind::InvalidData, msg))

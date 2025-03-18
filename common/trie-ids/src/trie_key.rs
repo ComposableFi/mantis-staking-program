@@ -1,7 +1,6 @@
 use super::path::SequencePath;
 use super::{ibc, ids};
 
-
 /// A key used for indexing entries in the provable storage.
 ///
 /// The key is built from IBC storage paths.  The first byte is a tag (see
@@ -50,7 +49,9 @@ pub enum Tag {
 }
 
 impl From<Tag> for u8 {
-    fn from(tag: Tag) -> u8 { tag as u8 }
+    fn from(tag: Tag) -> u8 {
+        tag as u8
+    }
 }
 
 /// A discriminant used to distinguish client state and consensus state upgrade
@@ -63,7 +64,9 @@ enum UpgradeType {
 }
 
 impl From<UpgradeType> for u8 {
-    fn from(ty: UpgradeType) -> u8 { ty as u8 }
+    fn from(ty: UpgradeType) -> u8 {
+        ty as u8
+    }
 }
 
 impl TrieKey {
@@ -82,10 +85,7 @@ impl TrieKey {
     ///
     /// The hash stored under the key is `hash(borsh(consensus_state))`.
     #[inline]
-    pub fn for_consensus_state(
-        client: ids::ClientIdx,
-        height: ibc::Height,
-    ) -> Self {
+    pub fn for_consensus_state(client: ids::ClientIdx, height: ibc::Height) -> Self {
         Self::new(Tag::ConsensusState, (client, height))
     }
 
@@ -157,7 +157,10 @@ impl TrieKey {
     /// For keys consisting of a multiple components, a tuple component can be
     /// used.
     pub fn new(tag: Tag, component: impl AsComponent) -> Self {
-        let mut key = TrieKey { bytes: [0; 22], len: 1 };
+        let mut key = TrieKey {
+            bytes: [0; 22],
+            len: 1,
+        };
         key.bytes[0] = tag.into();
         component.append_into(&mut key);
         key
@@ -166,7 +169,10 @@ impl TrieKey {
     /// Creates a new key from given bytes.  Intended for tests only.
     #[cfg(test)]
     pub(crate) fn from_bytes(bytes: &[u8]) -> Self {
-        let mut this = TrieKey { bytes: [0; 22], len: 0 };
+        let mut this = TrieKey {
+            bytes: [0; 22],
+            len: 0,
+        };
         this.extend(bytes);
         this
     }
@@ -183,7 +189,9 @@ impl TrieKey {
 
 impl core::ops::Deref for TrieKey {
     type Target = [u8];
-    fn deref(&self) -> &[u8] { &self.bytes[..usize::from(self.len)] }
+    fn deref(&self) -> &[u8] {
+        &self.bytes[..usize::from(self.len)]
+    }
 }
 
 impl core::fmt::Display for TrieKey {
@@ -220,8 +228,7 @@ fn test_display() {
 impl TryFrom<SequencePath<'_>> for TrieKey {
     type Error = ibc::ChannelError;
     fn try_from(path: SequencePath<'_>) -> Result<Self, Self::Error> {
-        let port_channel =
-            ids::PortChannelPK::try_from(path.port_id, path.channel_id)?;
+        let port_channel = ids::PortChannelPK::try_from(path.port_id, path.channel_id)?;
         Ok(Self::for_channel_path(Tag::NextSequence, &port_channel))
     }
 }
@@ -241,24 +248,14 @@ impl TryFrom<&ibc::path::CommitmentPath> for TrieKey {
 impl TryFrom<&ibc::path::ReceiptPath> for TrieKey {
     type Error = ibc::ChannelError;
     fn try_from(path: &ibc::path::ReceiptPath) -> Result<Self, Self::Error> {
-        Self::try_for_sequence_path(
-            Tag::Receipt,
-            &path.port_id,
-            &path.channel_id,
-            path.sequence,
-        )
+        Self::try_for_sequence_path(Tag::Receipt, &path.port_id, &path.channel_id, path.sequence)
     }
 }
 
 impl TryFrom<&ibc::path::AckPath> for TrieKey {
     type Error = ibc::ChannelError;
     fn try_from(path: &ibc::path::AckPath) -> Result<Self, Self::Error> {
-        Self::try_for_sequence_path(
-            Tag::Ack,
-            &path.port_id,
-            &path.channel_id,
-            path.sequence,
-        )
+        Self::try_for_sequence_path(Tag::Ack, &path.port_id, &path.channel_id, path.sequence)
     }
 }
 
@@ -266,9 +263,7 @@ impl From<ibc::path::UpgradeClientPath> for TrieKey {
     fn from(path: ibc::path::UpgradeClientPath) -> Self {
         use ibc::path::UpgradeClientPath;
         let (height, ty) = match path {
-            UpgradeClientPath::UpgradedClientState(height) => {
-                (height, UpgradeType::ClientState)
-            }
+            UpgradeClientPath::UpgradedClientState(height) => (height, UpgradeType::ClientState),
             UpgradeClientPath::UpgradedClientConsensusState(height) => {
                 (height, UpgradeType::ConsensusState)
             }
@@ -276,7 +271,6 @@ impl From<ibc::path::UpgradeClientPath> for TrieKey {
         Self::new(Tag::UpgradeClient, (height, ty))
     }
 }
-
 
 /// Component of a [`TrieKey`].
 ///
@@ -352,12 +346,16 @@ impl AsComponent for UpgradeType {
 
 impl<const N: usize> AsComponent for [u8; N] {
     #[inline]
-    fn append_into(&self, dest: &mut TrieKey) { dest.extend(self); }
+    fn append_into(&self, dest: &mut TrieKey) {
+        dest.extend(self);
+    }
 }
 
 impl<T: AsComponent> AsComponent for &T {
     #[inline]
-    fn append_into(&self, dest: &mut TrieKey) { (*self).append_into(dest) }
+    fn append_into(&self, dest: &mut TrieKey) {
+        (*self).append_into(dest)
+    }
 }
 
 impl<T: AsComponent, U: AsComponent> AsComponent for (T, U) {
@@ -367,7 +365,6 @@ impl<T: AsComponent, U: AsComponent> AsComponent for (T, U) {
         self.1.append_into(dest);
     }
 }
-
 
 #[test]
 fn test_encoding() {
@@ -382,16 +379,12 @@ fn test_encoding() {
         };
     }
 
-    let client =
-        ids::ClientIdx::try_from(ibc::ClientId::from_str("foo-bar-1").unwrap())
-            .unwrap();
+    let client = ids::ClientIdx::try_from(ibc::ClientId::from_str("foo-bar-1").unwrap()).unwrap();
     let height = ibc::Height::new(2, 3).unwrap();
-    let connection =
-        ids::ConnectionIdx::try_from(ibc::ConnectionId::new(4)).unwrap();
+    let connection = ids::ConnectionIdx::try_from(ibc::ConnectionId::new(4)).unwrap();
     let port_id = ibc::PortId::transfer();
     let channel_id = ibc::ChannelId::new(5);
-    let port_channel =
-        ids::PortChannelPK::try_from(&port_id, &channel_id).unwrap();
+    let port_channel = ids::PortChannelPK::try_from(&port_id, &channel_id).unwrap();
     let sequence = ibc::Sequence::from(6);
 
     check!("00 00000001", TrieKey::for_client_state(client));
@@ -431,9 +424,6 @@ fn test_encoding() {
     check!("01 00000001", TrieKey::new(Tag::ConsensusState, client));
     check!(
         "03 b6b6a7b1f7abffffff",
-        TrieKey::new(
-            Tag::ChannelEnd,
-            ids::PortKey::try_from(&port_id).unwrap()
-        )
+        TrieKey::new(Tag::ChannelEnd, ids::PortKey::try_from(&port_id).unwrap())
     );
 }

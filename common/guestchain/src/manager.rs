@@ -81,9 +81,7 @@ pub struct PendingBlock<PK> {
 pub struct BadGenesis;
 
 /// Error while generating a new block.
-#[derive(
-    Clone, Debug, PartialEq, Eq, derive_more::From, strum::IntoStaticStr,
-)]
+#[derive(Clone, Debug, PartialEq, Eq, derive_more::From, strum::IntoStaticStr)]
 pub enum GenerateError {
     /// Last block hasn’t been signed by enough validators yet.
     HasPendingBlock,
@@ -120,24 +118,22 @@ pub enum AddSignatureEffect {
 }
 
 impl AddSignatureEffect {
-    pub fn got_new_signature(self) -> bool { self != Self::Duplicate }
-    pub fn got_quorum(self) -> bool { self == Self::GotQuorum }
+    pub fn got_new_signature(self) -> bool {
+        self != Self::Duplicate
+    }
+    pub fn got_quorum(self) -> bool {
+        self == Self::GotQuorum
+    }
 }
 
 impl<PK: crate::PubKey> ChainManager<PK> {
-    pub fn new(
-        config: crate::Config,
-        genesis: crate::Block<PK>,
-    ) -> Result<Self, BadGenesis> {
+    pub fn new(config: crate::Config, genesis: crate::Block<PK>) -> Result<Self, BadGenesis> {
         if !genesis.is_genesis() {
             return Err(BadGenesis);
         }
         let header = genesis.header;
         let next_epoch = genesis.next_epoch.ok_or(BadGenesis)?;
-        let candidates = crate::Candidates::new(
-            config.max_validators,
-            next_epoch.validators(),
-        );
+        let candidates = crate::Candidates::new(config.max_validators, next_epoch.validators());
         Ok(Self {
             config,
             genesis: header.calc_hash(),
@@ -169,10 +165,7 @@ impl<PK: crate::PubKey> ChainManager<PK> {
         self.pending_block.as_ref()
     }
 
-    pub fn update_config(
-        &mut self,
-        config_payload: UpdateConfig,
-    ) -> Result<(), UpdateConfigError> {
+    pub fn update_config(&mut self, config_payload: UpdateConfig) -> Result<(), UpdateConfigError> {
         self.config.update(
             self.candidates.current_head_stake(),
             self.validators().len(),
@@ -199,20 +192,12 @@ impl<PK: crate::PubKey> ChainManager<PK> {
         host_timestamp: NonZeroU64,
         state_root: CryptoHash,
     ) -> Result<bool, GenerateError> {
-        let next_epoch = self.validate_generate_next(
-            host_height,
-            host_timestamp,
-            &state_root,
-        )?;
+        let next_epoch = self.validate_generate_next(host_height, host_timestamp, &state_root)?;
         let epoch_ends = self.header.next_epoch_commitment.is_some();
-        let next_block = self.header.generate_next(
-            host_height,
-            host_timestamp,
-            state_root,
-            next_epoch,
-        )?;
-        let fingerprint =
-            crate::block::Fingerprint::new(&self.genesis, &next_block);
+        let next_block =
+            self.header
+                .generate_next(host_height, host_timestamp, state_root, next_epoch)?;
+        let fingerprint = crate::block::Fingerprint::new(&self.genesis, &next_block);
         if self.consensus_states.len() == MAX_CONSENSUS_STATES {
             self.consensus_states.pop_front();
         }
@@ -241,19 +226,17 @@ impl<PK: crate::PubKey> ChainManager<PK> {
         if self.pending_block.is_some() {
             return Err(GenerateError::HasPendingBlock);
         }
-        if !host_height.check_delta_from(
-            self.header.host_height,
-            self.config.min_block_length,
-        ) {
+        if !host_height.check_delta_from(self.header.host_height, self.config.min_block_length) {
             return Err(GenerateError::BlockTooYoung);
         }
 
         let next_epoch = self.maybe_generate_next_epoch(host_height);
-        let age =
-            host_timestamp.get().saturating_sub(self.header.timestamp_ns.get());
-        if next_epoch.is_none() &&
-            state_root == &self.header.state_root &&
-            age < self.config.max_block_age_ns
+        let age = host_timestamp
+            .get()
+            .saturating_sub(self.header.timestamp_ns.get());
+        if next_epoch.is_none()
+            && state_root == &self.header.state_root
+            && age < self.config.max_block_age_ns
         {
             return Err(GenerateError::UnchangedState);
         };
@@ -277,9 +260,7 @@ impl<PK: crate::PubKey> ChainManager<PK> {
         &self,
         host_height: crate::HostHeight,
     ) -> Option<crate::Epoch<PK>> {
-        if !host_height
-            .check_delta_from(self.epoch_height, self.config.min_epoch_length)
-        {
+        if !host_height.check_delta_from(self.epoch_height, self.config.min_epoch_length) {
             return None;
         }
         crate::Epoch::new_with(self.candidates.maybe_get_head()?, |total| {
@@ -336,11 +317,7 @@ impl<PK: crate::PubKey> ChainManager<PK> {
     /// candidate with given `pubkey` doesn’t exist) as the argument and returns
     /// the new stake for that candidate (or for a new candidate).  If the new
     /// stake is zero, the candidate is removed.
-    pub fn update_candidate<F, E>(
-        &mut self,
-        pubkey: PK,
-        new_stake_fn: F,
-    ) -> Result<(), E>
+    pub fn update_candidate<F, E>(&mut self, pubkey: PK, new_stake_fn: F) -> Result<(), E>
     where
         F: FnOnce(Option<&Candidate<PK>>) -> Result<u128, E>,
         E: From<UpdateCandidateError>,
@@ -356,9 +333,13 @@ impl<PK: crate::PubKey> ChainManager<PK> {
         self.candidates.candidates.as_slice()
     }
 
-    pub fn epoch_height(&self) -> crate::HostHeight { self.epoch_height }
+    pub fn epoch_height(&self) -> crate::HostHeight {
+        self.epoch_height
+    }
 
-    pub fn genesis(&self) -> &CryptoHash { &self.genesis }
+    pub fn genesis(&self) -> &CryptoHash {
+        &self.genesis
+    }
 }
 
 #[test]
@@ -424,20 +405,23 @@ fn test_generate() {
         mgr: &mut ChainManager<MockPubKey>,
         validator: &crate::validators::Validator<MockPubKey>,
     ) -> Result<AddSignatureEffect, AddSignatureError> {
-        let signature =
-            crate::block::Fingerprint::new(&mgr.genesis, mgr.head().1)
-                .sign(&validator.pubkey().make_signer());
+        let signature = crate::block::Fingerprint::new(&mgr.genesis, mgr.head().1)
+            .sign(&validator.pubkey().make_signer());
         mgr.add_signature(validator.pubkey().clone(), &signature, &())
     }
 
-    mgr.generate_next(5.into(), two, CryptoHash::test(1)).unwrap();
+    mgr.generate_next(5.into(), two, CryptoHash::test(1))
+        .unwrap();
     // The head hasn’t been fully signed yet.
     assert_eq!(
         Err(GenerateError::HasPendingBlock),
         mgr.generate_next(10.into(), three, CryptoHash::test(2))
     );
 
-    assert_eq!(Ok(AddSignatureEffect::NoQuorumYet), sign_head(&mut mgr, &ali));
+    assert_eq!(
+        Ok(AddSignatureEffect::NoQuorumYet),
+        sign_head(&mut mgr, &ali)
+    );
     assert_eq!(
         Err(GenerateError::HasPendingBlock),
         mgr.generate_next(10.into(), three, CryptoHash::test(2))
@@ -450,8 +434,8 @@ fn test_generate() {
 
     // Signatures are verified
     let pubkey = MockPubKey(42);
-    let signature = crate::block::Fingerprint::new(&mgr.genesis, mgr.head().1)
-        .sign(&pubkey.make_signer());
+    let signature =
+        crate::block::Fingerprint::new(&mgr.genesis, mgr.head().1).sign(&pubkey.make_signer());
     assert_eq!(
         Err(AddSignatureError::BadValidator),
         mgr.add_signature(pubkey, &signature, &())
@@ -467,9 +451,13 @@ fn test_generate() {
     );
 
     assert_eq!(Ok(AddSignatureEffect::GotQuorum), sign_head(&mut mgr, &bob));
-    mgr.generate_next(10.into(), three, CryptoHash::test(2)).unwrap();
+    mgr.generate_next(10.into(), three, CryptoHash::test(2))
+        .unwrap();
 
-    assert_eq!(Ok(AddSignatureEffect::NoQuorumYet), sign_head(&mut mgr, &ali));
+    assert_eq!(
+        Ok(AddSignatureEffect::NoQuorumYet),
+        sign_head(&mut mgr, &ali)
+    );
     assert_eq!(Ok(AddSignatureEffect::GotQuorum), sign_head(&mut mgr, &bob));
 
     // State hasn’t changed, no need for new block.  However, changing epoch can
@@ -482,8 +470,12 @@ fn test_generate() {
         Result::<u128, UpdateCandidateError>::Ok(1)
     })
     .unwrap();
-    mgr.generate_next(15.into(), four, CryptoHash::test(2)).unwrap();
-    assert_eq!(Ok(AddSignatureEffect::NoQuorumYet), sign_head(&mut mgr, &ali));
+    mgr.generate_next(15.into(), four, CryptoHash::test(2))
+        .unwrap();
+    assert_eq!(
+        Ok(AddSignatureEffect::NoQuorumYet),
+        sign_head(&mut mgr, &ali)
+    );
     assert_eq!(Ok(AddSignatureEffect::GotQuorum), sign_head(&mut mgr, &bob));
 
     // Epoch has minimum length.  Even if the head of candidates changes but not
@@ -496,8 +488,12 @@ fn test_generate() {
         Err(GenerateError::UnchangedState),
         mgr.generate_next(20.into(), five, CryptoHash::test(2))
     );
-    mgr.generate_next(30.into(), five, CryptoHash::test(2)).unwrap();
-    assert_eq!(Ok(AddSignatureEffect::NoQuorumYet), sign_head(&mut mgr, &ali));
+    mgr.generate_next(30.into(), five, CryptoHash::test(2))
+        .unwrap();
+    assert_eq!(
+        Ok(AddSignatureEffect::NoQuorumYet),
+        sign_head(&mut mgr, &ali)
+    );
     assert_eq!(Ok(AddSignatureEffect::GotQuorum), sign_head(&mut mgr, &bob));
 
     //Adding candidates past the head (i.e. in a way which wouldn’t affect the
@@ -514,19 +510,19 @@ fn test_generate() {
         Result::<u128, UpdateCandidateError>::Ok(0)
     })
     .unwrap();
-    mgr.generate_next(40.into(), six, CryptoHash::test(2)).unwrap();
-    assert_eq!(Ok(AddSignatureEffect::NoQuorumYet), sign_head(&mut mgr, &ali));
+    mgr.generate_next(40.into(), six, CryptoHash::test(2))
+        .unwrap();
+    assert_eq!(
+        Ok(AddSignatureEffect::NoQuorumYet),
+        sign_head(&mut mgr, &ali)
+    );
     assert_eq!(Ok(AddSignatureEffect::GotQuorum), sign_head(&mut mgr, &bob));
 
     // Even if nothing changed, block may be generate if the current one is too
     // old.
     assert_eq!(
         Err(GenerateError::UnchangedState),
-        mgr.generate_next(
-            50.into(),
-            NonZeroU64::new(7).unwrap(),
-            CryptoHash::test(2),
-        )
+        mgr.generate_next(50.into(), NonZeroU64::new(7).unwrap(), CryptoHash::test(2),)
     );
     mgr.generate_next(
         50.into(),

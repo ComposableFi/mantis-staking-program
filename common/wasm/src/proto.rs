@@ -16,21 +16,10 @@ impl prost::Name for ConsensusState {
     const NAME: &'static str = "ConsensusState";
 
     fn full_name() -> alloc::string::String {
-        const_format::concatcp!(
-            ConsensusState::PACKAGE,
-            ".",
-            ConsensusState::NAME
-        )
-        .into()
+        const_format::concatcp!(ConsensusState::PACKAGE, ".", ConsensusState::NAME).into()
     }
     fn type_url() -> alloc::string::String {
-        const_format::concatcp!(
-            "/",
-            ConsensusState::PACKAGE,
-            ".",
-            ConsensusState::NAME
-        )
-        .into()
+        const_format::concatcp!("/", ConsensusState::PACKAGE, ".", ConsensusState::NAME).into()
     }
 }
 

@@ -19,14 +19,7 @@ use crate::storage::IbcStorage;
 use crate::{ibc, MINT_ESCROW_SEED};
 
 /// Account identifier on Solana, i.e. account’s public key.
-#[derive(
-    Clone,
-    PartialEq,
-    Eq,
-    derive_more::Display,
-    derive_more::From,
-    derive_more::Into,
-)]
+#[derive(Clone, PartialEq, Eq, derive_more::Display, derive_more::From, derive_more::Into)]
 #[display(fmt = "{}", _0)]
 pub struct AccountId(Pubkey);
 
@@ -45,17 +38,18 @@ fn get_escrow_account(denom: &PrefixedDenom) -> Pubkey {
     Pubkey::find_program_address(&seeds, &crate::ID).0
 }
 
-pub fn get_token_mint(
-    denom: &PrefixedDenom,
-) -> Result<Pubkey, TokenTransferError> {
+pub fn get_token_mint(denom: &PrefixedDenom) -> Result<Pubkey, TokenTransferError> {
     let hashed_full_denom = CryptoHash::digest(denom.to_string().as_bytes());
     let seeds = [crate::MINT, hashed_full_denom.as_slice()];
     Ok(Pubkey::find_program_address(&seeds, &crate::ID).0)
 }
 
 fn get_token_account(owner: &Pubkey, token_mint: &Pubkey) -> Pubkey {
-    let seeds =
-        [owner.as_ref(), anchor_spl::token::ID.as_ref(), token_mint.as_ref()];
+    let seeds = [
+        owner.as_ref(),
+        anchor_spl::token::ID.as_ref(),
+        token_mint.as_ref(),
+    ];
     Pubkey::find_program_address(&seeds, &anchor_spl::associated_token::ID).0
 }
 
@@ -102,8 +96,7 @@ impl TokenTransferExecutionContext for IbcStorage<'_, '_> {
 
         let private_storage = &store.private;
 
-        let hashed_full_denom =
-            CryptoHash::digest(amt.denom.to_string().as_bytes());
+        let hashed_full_denom = CryptoHash::digest(amt.denom.to_string().as_bytes());
 
         let asset = private_storage
             .assets
@@ -185,8 +178,7 @@ impl TokenTransferExecutionContext for IbcStorage<'_, '_> {
         let store = self.borrow();
         let private_storage = &store.private;
 
-        let hashed_full_denom =
-            CryptoHash::digest(amt.denom.to_string().as_bytes());
+        let hashed_full_denom = CryptoHash::digest(amt.denom.to_string().as_bytes());
 
         let asset = private_storage
             .assets
@@ -227,8 +219,11 @@ impl TokenTransferExecutionContext for IbcStorage<'_, '_> {
         let seeds = core::slice::from_ref(&seeds);
 
         // Below is the actual instruction that we are going to send to the Token program.
-        let transfer_instruction =
-            Burn { mint: token_mint.clone(), from: burner.clone(), authority };
+        let transfer_instruction = Burn {
+            mint: token_mint.clone(),
+            from: burner.clone(),
+            authority,
+        };
         let cpi_ctx = CpiContext::new_with_signer(
             token_program.clone(),
             transfer_instruction,
@@ -265,13 +260,7 @@ impl TokenTransferValidationContext for IbcStorage<'_, '_> {
         coin: &PrefixedCoin,
         _memo: &Memo,
     ) -> Result<(), TokenTransferError> {
-        self.escrow_coins_validate_impl(
-            EscrowOp::Escrow,
-            from_account,
-            port_id,
-            channel_id,
-            coin,
-        )
+        self.escrow_coins_validate_impl(EscrowOp::Escrow, from_account, port_id, channel_id, coin)
     }
 
     fn unescrow_coins_validate(
@@ -281,13 +270,7 @@ impl TokenTransferValidationContext for IbcStorage<'_, '_> {
         channel_id: &ChannelId,
         coin: &PrefixedCoin,
     ) -> Result<(), TokenTransferError> {
-        self.escrow_coins_validate_impl(
-            EscrowOp::Unescrow,
-            to_account,
-            port_id,
-            channel_id,
-            coin,
-        )
+        self.escrow_coins_validate_impl(EscrowOp::Unescrow, to_account, port_id, channel_id, coin)
     }
 
     fn mint_coins_validate(
@@ -306,9 +289,9 @@ impl TokenTransferValidationContext for IbcStorage<'_, '_> {
 
         let store = self.borrow();
         let accounts = &store.accounts;
-        if accounts.token_program.is_none() ||
-            accounts.token_mint.is_none() ||
-            accounts.mint_authority.is_none()
+        if accounts.token_program.is_none()
+            || accounts.token_mint.is_none()
+            || accounts.mint_authority.is_none()
         {
             return Err(TokenTransferError::ParseAccountFailure);
         }
@@ -369,9 +352,9 @@ impl TokenTransferValidationContext for IbcStorage<'_, '_> {
         let token_mint = get_token_mint(&coin.denom)?;
         let store = self.borrow();
         let accounts = &store.accounts;
-        if accounts.token_program.is_none() ||
-            accounts.token_mint.is_none() ||
-            accounts.mint_authority.is_none()
+        if accounts.token_program.is_none()
+            || accounts.token_mint.is_none()
+            || accounts.mint_authority.is_none()
         {
             return Err(TokenTransferError::ParseAccountFailure);
         }
@@ -467,9 +450,7 @@ impl IbcStorage<'_, '_> {
         // is always derived from the token mint so if sender/receiver are right,
         // the token account would be right as well.
         match op {
-            EscrowOp::Escrow => {
-                accounts.sender.as_ref().filter(|sender| sender.is_signer)
-            }
+            EscrowOp::Escrow => accounts.sender.as_ref().filter(|sender| sender.is_signer),
             EscrowOp::Unescrow => accounts
                 .receiver
                 .as_ref()
@@ -507,8 +488,7 @@ impl IbcStorage<'_, '_> {
             .ok_or(TokenTransferError::ParseAccountFailure)?;
 
         let rent = Rent::get().unwrap();
-        let escrow_account_rent =
-            rent.minimum_balance(escrow_account.data_len());
+        let escrow_account_rent = rent.minimum_balance(escrow_account.data_len());
 
         let (sender, receiver, authority) = match op {
             EscrowOp::Escrow => {
@@ -534,8 +514,7 @@ impl IbcStorage<'_, '_> {
         // Close the wsol account so that the receiver gets the amount in native SOL
         // instead of wrapped SOL which is unusable if the wallet doesnt have any
         // SOL to pay for the fees.
-        if matches!(op, EscrowOp::Unescrow) &&
-            coin.denom.base_denom.as_str() == crate::WSOL_ADDRESS
+        if matches!(op, EscrowOp::Unescrow) && coin.denom.base_denom.as_str() == crate::WSOL_ADDRESS
         {
             let receiver = accounts
                 .receiver
@@ -566,9 +545,7 @@ impl IbcStorage<'_, '_> {
         // Closing the wsol account after transferring the amount to the escrow
         // so that the escrow account holds the wsol deposits in native SOL which
         // can be transferred to the receiver instead of sending wrapped sol.
-        if matches!(op, EscrowOp::Escrow) &&
-            coin.denom.base_denom.as_str() == crate::WSOL_ADDRESS
-        {
+        if matches!(op, EscrowOp::Escrow) && coin.denom.base_denom.as_str() == crate::WSOL_ADDRESS {
             let mint_authority = accounts
                 .mint_authority
                 .as_ref()
@@ -582,11 +559,8 @@ impl IbcStorage<'_, '_> {
                 destination: mint_authority.clone(),
                 authority: mint_authority.clone(),
             };
-            let cpi_ctx = CpiContext::new_with_signer(
-                token_program.clone(),
-                close_account_ix_accs,
-                seeds,
-            );
+            let cpi_ctx =
+                CpiContext::new_with_signer(token_program.clone(), close_account_ix_accs, seeds);
             msg!(
                 "Mint authority {} sender {} and rent {}",
                 mint_authority.key,
@@ -598,8 +572,7 @@ impl IbcStorage<'_, '_> {
             // destination account including the initial rent paid
             // for creation of the account by the sender. So we need
             // to transfer the rent back to the sender.
-            **mint_authority.try_borrow_mut_lamports().unwrap() -=
-                escrow_account_rent;
+            **mint_authority.try_borrow_mut_lamports().unwrap() -= escrow_account_rent;
             **sender.try_borrow_mut_lamports().unwrap() += escrow_account_rent;
         }
 
@@ -613,9 +586,8 @@ impl IbcStorage<'_, '_> {
 /// whether the token transfer amount overflows that type. If it does it returns
 /// an error or otherwise returns the amount downcast to `u64`.
 fn check_amount_overflow(amount: Amount) -> Result<u64, TokenTransferError> {
-    u64::try_from(primitive_types::U256::from(amount)).map_err(|_| {
-        TokenTransferError::InvalidAmount(uint::FromDecStrErr::InvalidLength)
-    })
+    u64::try_from(primitive_types::U256::from(amount))
+        .map_err(|_| TokenTransferError::InvalidAmount(uint::FromDecStrErr::InvalidLength))
 }
 
 fn convert_decimals(
@@ -625,16 +597,12 @@ fn convert_decimals(
 ) -> Option<Amount> {
     match original_decimals.cmp(&effective_decimals_on_sol) {
         Ordering::Greater => {
-            let shift = U256::exp10(
-                (original_decimals - effective_decimals_on_sol).into(),
-            );
+            let shift = U256::exp10((original_decimals - effective_decimals_on_sol).into());
             (*amount.as_ref()).checked_div(shift).map(Amount::from)
         }
         Ordering::Equal => Some(*amount),
         Ordering::Less => {
-            let shift = U256::exp10(
-                (effective_decimals_on_sol - original_decimals).into(),
-            );
+            let shift = U256::exp10((effective_decimals_on_sol - original_decimals).into());
             (*amount.as_ref()).checked_mul(shift).map(Amount::from)
         }
     }
@@ -651,9 +619,8 @@ mod tests {
     fn ok(src: &str, input_decimals: u8, output_decimals: u8, dst: &str) {
         let src = src.chars().filter(|chr| *chr != '_').collect::<String>();
         let src = Amount::from_str(&src).unwrap();
-        let want =
-            Some(dst.chars().filter(|chr| *chr != '_').collect::<String>())
-                .map(|val| val.parse::<u64>().ok());
+        let want = Some(dst.chars().filter(|chr| *chr != '_').collect::<String>())
+            .map(|val| val.parse::<u64>().ok());
         let got = convert_decimals(&src, input_decimals, output_decimals);
         let got = got.and_then(|val| Some(check_amount_overflow(val).ok()));
         assert_eq!(

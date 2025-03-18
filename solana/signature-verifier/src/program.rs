@@ -91,13 +91,8 @@ fn process_instruction<'a>(
     }
 }
 
-
 /// Handles the Update operation.
-fn handle_update(
-    ctx: Context,
-    accounts: &[AccountInfo],
-    instruction: &[u8],
-) -> Result {
+fn handle_update(ctx: Context, accounts: &[AccountInfo], instruction: &[u8]) -> Result {
     // Read `truncate` from instruction data.  If given, discard any signatures
     // stored in the Signatures account past given number.  The number may be larger
     // than the available count.
@@ -115,17 +110,17 @@ fn handle_update(
 
     // Get the previous instruction.  We expect it to be a call to Ed25519
     // native program.
-    let ix_sysvar =
-        accounts.first().ok_or(ProgramError::NotEnoughAccountKeys)?;
+    let ix_sysvar = accounts.first().ok_or(ProgramError::NotEnoughAccountKeys)?;
     let prev_ix = instructions::get_instruction_relative(-1, ix_sysvar)?;
 
     // Parse signatures from the call to the Ed25519 signature verification
     // native program and copy them to the Signatures account.
     process_ed25519_instruction(prev_ix, |signature| {
-        ctx.signatures.write_signature(count, &signature, || {
-            ctx.enlarge_signatures_account()
-        })?;
-        count = count.checked_add(1).ok_or(ProgramError::ArithmeticOverflow)?;
+        ctx.signatures
+            .write_signature(count, &signature, || ctx.enlarge_signatures_account())?;
+        count = count
+            .checked_add(1)
+            .ok_or(ProgramError::ArithmeticOverflow)?;
         Ok::<(), ProgramError>(())
     })?;
 
@@ -133,7 +128,6 @@ fn handle_update(
     // the entries.
     ctx.signatures.write_count_and_sort(count)
 }
-
 
 /// Extracts signatures from a call to Ed25519 native program.
 ///
@@ -198,8 +192,8 @@ impl<'a, 'info> Context<'a, 'info> {
         accounts: &mut &'a [AccountInfo<'info>],
         instruction: &mut &'a [u8],
     ) -> Result<Self> {
-        let ([payer, signatures], remaining) = stdx::split_at::<2, _>(accounts)
-            .ok_or(ProgramError::NotEnoughAccountKeys)?;
+        let ([payer, signatures], remaining) =
+            stdx::split_at::<2, _>(accounts).ok_or(ProgramError::NotEnoughAccountKeys)?;
         *accounts = remaining;
 
         // Payer.  Must be signer and writable.
@@ -216,7 +210,12 @@ impl<'a, 'info> Context<'a, 'info> {
         let signatures = SignaturesAccount(signatures);
         let seed_len = read(instruction, u8::from_le_bytes)?;
         let seed_and_bump = read_slice(instruction, seed_len as usize + 1)?;
-        let this = Self { program_id, payer, signatures, seed_and_bump };
+        let this = Self {
+            program_id,
+            payer,
+            signatures,
+            seed_and_bump,
+        };
 
         match Pubkey::create_program_address(&this.write_seeds(), program_id) {
             Ok(pda) if &pda == this.signatures.key => Ok(this),
@@ -272,8 +271,8 @@ impl<'a, 'info> Context<'a, 'info> {
     /// Enlarges the Signatures account by 10 KiB (or to maximum allowable size).
     fn enlarge_signatures_account(&self) -> Result {
         let current_size = self.signatures.try_data_len()?;
-        let size = (current_size + MAX_PERMITTED_DATA_INCREASE)
-            .min(MAX_PERMITTED_DATA_LENGTH as usize);
+        let size =
+            (current_size + MAX_PERMITTED_DATA_INCREASE).min(MAX_PERMITTED_DATA_LENGTH as usize);
 
         // Do nothing if account is already maximum size.  We don’t report
         // error.  Instead caller will fail trying to access data past account’s
@@ -289,11 +288,7 @@ impl<'a, 'info> Context<'a, 'info> {
         let lamports = required_lamports.saturating_sub(lamports);
         if lamports > 0 {
             solana_program::program::invoke(
-                &system_instruction::transfer(
-                    self.payer.key,
-                    self.signatures.key,
-                    lamports,
-                ),
+                &system_instruction::transfer(self.payer.key, self.signatures.key, lamports),
                 &[self.payer.clone(), (*self.signatures).clone()],
             )?;
         }
@@ -307,14 +302,10 @@ impl<'a, 'info> Context<'a, 'info> {
     }
 }
 
-
 /// Reads given object from the start of the slice advancing it.
 ///
 /// Returns an error if slice is too short.
-fn read<const N: usize, T>(
-    bytes: &mut &[u8],
-    convert: impl FnOnce([u8; N]) -> T,
-) -> Result<T> {
+fn read<const N: usize, T>(bytes: &mut &[u8], convert: impl FnOnce([u8; N]) -> T) -> Result<T> {
     if let Some((head, tail)) = stdx::split_at::<N, u8>(bytes) {
         *bytes = tail;
         Ok(convert(*head))

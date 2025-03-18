@@ -4,21 +4,15 @@ use alloc::vec::Vec;
 use guestchain::PubKey;
 
 use crate::proto::Any;
-use crate::{
-    proof, ClientMessage, ClientState, ConsensusState, Header, Misbehaviour,
-};
+use crate::{proof, ClientMessage, ClientState, ConsensusState, Header, Misbehaviour};
 
 mod ibc {
     pub use ibc_core_client_context::client_state::{
         ClientStateCommon, ClientStateExecution, ClientStateValidation,
     };
-    pub use ibc_core_client_context::types::error::{
-        ClientError, UpgradeClientError,
-    };
+    pub use ibc_core_client_context::types::error::{ClientError, UpgradeClientError};
     pub use ibc_core_client_context::types::{Height, Status};
-    pub use ibc_core_client_context::{
-        ClientExecutionContext, ClientValidationContext,
-    };
+    pub use ibc_core_client_context::{ClientExecutionContext, ClientValidationContext};
     pub use ibc_core_commitment_types::commitment::{
         CommitmentPrefix, CommitmentProofBytes, CommitmentRoot,
     };
@@ -43,7 +37,9 @@ pub enum Neighbourhood<T> {
 }
 
 impl<T> Default for Neighbourhood<T> {
-    fn default() -> Self { Self::Neighbours(None, None) }
+    fn default() -> Self {
+        Self::Neighbours(None, None)
+    }
 }
 
 impl<T> Neighbourhood<T> {
@@ -65,10 +61,9 @@ impl<T> Neighbourhood<T> {
     pub fn map<O>(self, mut func: impl FnMut(T) -> O) -> Neighbourhood<O> {
         match self {
             Self::This(it) => Neighbourhood::This(func(it)),
-            Self::Neighbours(prev, next) => Neighbourhood::Neighbours(
-                prev.map(&mut func),
-                next.map(&mut func),
-            ),
+            Self::Neighbours(prev, next) => {
+                Neighbourhood::Neighbours(prev.map(&mut func), next.map(&mut func))
+            }
         }
     }
 
@@ -237,7 +232,6 @@ impl<PK: PubKey> ibc::ClientStateCommon for ClientState<PK> {
     }
 }
 
-
 impl From<proof::VerifyError> for ibc::ClientError {
     fn from(err: proof::VerifyError) -> Self {
         use ibc::CommitmentError::EncodingFailure;
@@ -257,12 +251,7 @@ where
     <E as ibc::ClientExecutionContext>::AnyClientState: From<ClientState<PK>>,
     <E as ibc::ClientExecutionContext>::AnyConsensusState: From<ConsensusState>,
 {
-    fn initialise(
-        &self,
-        ctx: &mut E,
-        client_id: &ibc::ClientId,
-        consensus_state: Any,
-    ) -> Result {
+    fn initialise(&self, ctx: &mut E, client_id: &ibc::ClientId, consensus_state: Any) -> Result {
         parse_client_id(client_id)?;
         let consensus_state = crate::ConsensusState::try_from(consensus_state)?;
 
@@ -367,11 +356,7 @@ where
         unimplemented!("only supported for tendermint clients");
     }
 
-    fn status(
-        &self,
-        ctx: &V,
-        client_id: &ibc::ClientId,
-    ) -> Result<ibc::Status> {
+    fn status(&self, ctx: &V, client_id: &ibc::ClientId) -> Result<ibc::Status> {
         if self.is_frozen {
             return Ok(ibc::Status::Frozen);
         }
@@ -396,7 +381,6 @@ where
     }
 }
 
-
 impl<PK: PubKey> ClientState<PK> {
     pub fn do_update_state(
         &self,
@@ -404,8 +388,7 @@ impl<PK: PubKey> ClientState<PK> {
         client_id: &ibc::ClientId,
         header: Header<PK>,
     ) -> Result<Vec<ibc::Height>> {
-        let header_height =
-            ibc::Height::new(1, header.block_header.block_height.into())?;
+        let header_height = ibc::Height::new(1, header.block_header.block_height.into())?;
 
         let (host_timestamp, host_height) = CommonContext::host_metadata(ctx)?;
         self.prune_oldest_consensus_state(ctx, client_id, host_timestamp)?;
@@ -462,26 +445,19 @@ impl<PK: PubKey> ClientState<PK> {
             ClientMessage::Header(header) => {
                 self.check_for_misbehaviour_in_header(ctx, client_id, header)
             }
-            ClientMessage::Misbehaviour(misbehaviour) => self
-                .check_for_misbehaviour_in_misbehavior(
-                    ctx,
-                    client_id,
-                    misbehaviour,
-                ),
+            ClientMessage::Misbehaviour(misbehaviour) => {
+                self.check_for_misbehaviour_in_misbehavior(ctx, client_id, misbehaviour)
+            }
         }
     }
 
-    fn verify_header(
-        &self,
-        ctx: &impl guestchain::Verifier<PK>,
-        header: Header<PK>,
-    ) -> Result<()> {
+    fn verify_header(&self, ctx: &impl guestchain::Verifier<PK>, header: Header<PK>) -> Result<()> {
         (|| {
             if header.genesis_hash != self.genesis_hash {
                 return Err("Unexpected genesis hash");
             }
-            if header.epoch_commitment != self.epoch_commitment &&
-                header.epoch_commitment != self.prev_epoch_commitment
+            if header.epoch_commitment != self.epoch_commitment
+                && header.epoch_commitment != self.prev_epoch_commitment
             {
                 return Err("Unexpected epoch");
             }
@@ -556,34 +532,36 @@ impl<PK: PubKey> ClientState<PK> {
         let height = header.block_header.block_height;
         let height = ibc::Height::new(1, height.into())?;
 
-        Ok(match ctx.consensus_state_neighbourhood(client_id, height)? {
-            Neighbourhood::This(state) => {
-                // If we already have existing consensus for given height, check
-                // that what we’ve been sent is the same thing we have.  If it
-                // isn’t, that’s evidence of misbehaviour.
-                let existing_state = state.try_into().map_err(error)?;
-                let header_state = ConsensusState::from(&header);
-                existing_state != header_state
-            }
+        Ok(
+            match ctx.consensus_state_neighbourhood(client_id, height)? {
+                Neighbourhood::This(state) => {
+                    // If we already have existing consensus for given height, check
+                    // that what we’ve been sent is the same thing we have.  If it
+                    // isn’t, that’s evidence of misbehaviour.
+                    let existing_state = state.try_into().map_err(error)?;
+                    let header_state = ConsensusState::from(&header);
+                    existing_state != header_state
+                }
 
-            Neighbourhood::Neighbours(prev, next) => {
-                // Otherwise, make sure that timestamp of each consensus is
-                // strictly increasing.  If it isn’t, that’s evidence of
-                // misbehaviour.
-                let header_time_ns = header.block_header.timestamp_ns.get();
-                if let Some(prev_time_ns) = get_timestamp_ns(prev)? {
-                    if header_time_ns <= prev_time_ns {
-                        return Ok(true);
+                Neighbourhood::Neighbours(prev, next) => {
+                    // Otherwise, make sure that timestamp of each consensus is
+                    // strictly increasing.  If it isn’t, that’s evidence of
+                    // misbehaviour.
+                    let header_time_ns = header.block_header.timestamp_ns.get();
+                    if let Some(prev_time_ns) = get_timestamp_ns(prev)? {
+                        if header_time_ns <= prev_time_ns {
+                            return Ok(true);
+                        }
                     }
-                }
-                if let Some(next_time_ns) = get_timestamp_ns(next)? {
-                    if header_time_ns >= next_time_ns {
-                        return Ok(true);
+                    if let Some(next_time_ns) = get_timestamp_ns(next)? {
+                        if header_time_ns >= next_time_ns {
+                            return Ok(true);
+                        }
                     }
+                    false
                 }
-                false
-            }
-        })
+            },
+        )
     }
 
     fn check_for_misbehaviour_in_misbehavior(
@@ -629,9 +607,7 @@ impl<PK: PubKey> ClientState<PK> {
         client_id: &ibc::ClientId,
         host_timestamp: ibc::Timestamp,
     ) -> Result {
-        if let Some((height, state)) =
-            ctx.earliest_consensus_state(client_id)?
-        {
+        if let Some((height, state)) = ctx.earliest_consensus_state(client_id)? {
             let state = state.try_into().map_err(error)?;
             if self.consensus_has_expired(&state, host_timestamp) {
                 ctx.delete_consensus_state_and_metadata(client_id, height)?;
@@ -641,11 +617,11 @@ impl<PK: PubKey> ClientState<PK> {
     }
 }
 
-
 fn error(msg: impl ToString) -> ibc::ClientError {
-    ibc::ClientError::Other { description: msg.to_string() }
+    ibc::ClientError::Other {
+        description: msg.to_string(),
+    }
 }
-
 
 /// Checks client id’s client type is what’s expected and then parses the id as
 /// `ClientIdx`.
@@ -665,7 +641,6 @@ fn parse_client_id(client_id: &ibc::ClientId) -> Result<trie_ids::ClientIdx> {
     let description = alloc::format!("invalid client {what}: {value}");
     Err(ibc::ClientError::ClientSpecific { description })
 }
-
 
 #[test]
 fn test_verify_client_type() {

@@ -19,20 +19,20 @@ pub struct ConsensusState {
 impl ConsensusState {
     pub fn new(block_hash: &CryptoHash, timestamp_ns: NonZeroU64) -> Self {
         let block_hash = block_hash.as_array().to_vec().into();
-        Self { block_hash, timestamp_ns }
+        Self {
+            block_hash,
+            timestamp_ns,
+        }
     }
 }
 
-impl ibc_core_client_context::consensus_state::ConsensusState
-    for ConsensusState
-{
+impl ibc_core_client_context::consensus_state::ConsensusState for ConsensusState {
     fn root(&self) -> &ibc_core_commitment_types::commitment::CommitmentRoot {
         &self.block_hash
     }
 
     fn timestamp(&self) -> ibc_primitives::Timestamp {
-        ibc_primitives::Timestamp::from_nanoseconds(self.timestamp_ns.get())
-            .unwrap()
+        ibc_primitives::Timestamp::from_nanoseconds(self.timestamp_ns.get()).unwrap()
     }
 
     fn encode_vec(self) -> alloc::vec::Vec<u8> {
@@ -72,11 +72,12 @@ impl From<&ConsensusState> for proto::ConsensusState {
 impl TryFrom<proto::ConsensusState> for ConsensusState {
     type Error = proto::BadMessage;
     fn try_from(msg: proto::ConsensusState) -> Result<Self, Self::Error> {
-        <&CryptoHash>::try_from(msg.block_hash.as_slice())
-            .map_err(|_| proto::BadMessage)?;
-        let timestamp_ns =
-            NonZeroU64::new(msg.timestamp_ns).ok_or(proto::BadMessage)?;
-        Ok(ConsensusState { block_hash: msg.block_hash.into(), timestamp_ns })
+        <&CryptoHash>::try_from(msg.block_hash.as_slice()).map_err(|_| proto::BadMessage)?;
+        let timestamp_ns = NonZeroU64::new(msg.timestamp_ns).ok_or(proto::BadMessage)?;
+        Ok(ConsensusState {
+            block_hash: msg.block_hash.into(),
+            timestamp_ns,
+        })
     }
 }
 
@@ -86,9 +87,11 @@ impl TryFrom<&proto::ConsensusState> for ConsensusState {
         let block_hash = <&CryptoHash>::try_from(msg.block_hash.as_slice())
             .map_err(|_| proto::BadMessage)?
             .to_vec();
-        let timestamp_ns =
-            NonZeroU64::new(msg.timestamp_ns).ok_or(proto::BadMessage)?;
-        Ok(ConsensusState { block_hash: block_hash.into(), timestamp_ns })
+        let timestamp_ns = NonZeroU64::new(msg.timestamp_ns).ok_or(proto::BadMessage)?;
+        Ok(ConsensusState {
+            block_hash: block_hash.into(),
+            timestamp_ns,
+        })
     }
 }
 

@@ -4,13 +4,9 @@ pub use ibc::apps;
 pub use ibc::apps::transfer::types::error::TokenTransferError;
 pub use ibc::apps::transfer::types::msgs::transfer::MsgTransfer;
 pub use ibc::core::channel::context::SendPacketValidationContext;
-pub use ibc::core::channel::types::acknowledgement::{
-    Acknowledgement, AcknowledgementStatus,
-};
+pub use ibc::core::channel::types::acknowledgement::{Acknowledgement, AcknowledgementStatus};
 pub use ibc::core::channel::types::channel::ChannelEnd;
-pub use ibc::core::channel::types::commitment::{
-    AcknowledgementCommitment, PacketCommitment,
-};
+pub use ibc::core::channel::types::commitment::{AcknowledgementCommitment, PacketCommitment};
 pub use ibc::core::channel::types::error::{ChannelError, PacketError};
 pub use ibc::core::channel::types::msgs::{MsgRecvPacket, PacketMsg};
 pub use ibc::core::channel::types::packet::{Packet, Receipt};
@@ -23,21 +19,15 @@ pub use ibc::core::client::context::consensus_state::ConsensusState;
 pub use ibc::core::client::context::types::error::ClientError;
 #[cfg(test)]
 pub use ibc::core::client::context::types::msgs::{ClientMsg, MsgCreateClient};
-pub use ibc::core::client::context::{
-    ClientExecutionContext, ClientValidationContext,
-};
+pub use ibc::core::client::context::{ClientExecutionContext, ClientValidationContext};
 pub use ibc::core::client::types::{Height, Status, UpdateKind};
 pub use ibc::core::commitment_types::commitment::{
     CommitmentPrefix, CommitmentProofBytes, CommitmentRoot,
 };
-pub use ibc::core::commitment_types::proto::ics23::{
-    HostFunctionsManager, HostFunctionsProvider,
-};
+pub use ibc::core::commitment_types::proto::ics23::{HostFunctionsManager, HostFunctionsProvider};
 pub use ibc::core::connection::types::error::ConnectionError;
 #[cfg(test)]
-pub use ibc::core::connection::types::msgs::{
-    ConnectionMsg, MsgConnectionOpenInit,
-};
+pub use ibc::core::connection::types::msgs::{ConnectionMsg, MsgConnectionOpenInit};
 pub use ibc::core::connection::types::ConnectionEnd;
 pub use ibc::core::handler::types::error::ContextError;
 pub use ibc::core::handler::types::events::IbcEvent;
@@ -69,22 +59,17 @@ pub mod chan {
 pub mod tm {
     pub use ibc::clients::tendermint::client_state::{self, ClientState};
     pub use ibc::clients::tendermint::consensus_state::ConsensusState;
-    pub use ibc::clients::tendermint::context::{
-        CommonContext, TmVerifier, ValidationContext,
-    };
+    pub use ibc::clients::tendermint::context::{CommonContext, TmVerifier, ValidationContext};
     pub use ibc::clients::tendermint::types::proto::v1::{
         ClientState as ClientStatePB, ConsensusState as ConsensusStatePB,
     };
     pub use ibc::clients::tendermint::types::{
-        self, TENDERMINT_CLIENT_STATE_TYPE_URL,
-        TENDERMINT_CONSENSUS_STATE_TYPE_URL,
+        self, TENDERMINT_CLIENT_STATE_TYPE_URL, TENDERMINT_CONSENSUS_STATE_TYPE_URL,
     };
 }
 
 pub mod wasm {
-    pub use ibc::clients::wasm_types::client_state::{
-        ClientState, WASM_CLIENT_STATE_TYPE_URL,
-    };
+    pub use ibc::clients::wasm_types::client_state::{ClientState, WASM_CLIENT_STATE_TYPE_URL};
     pub use ibc::clients::wasm_types::consensus_state::WASM_CONSENSUS_STATE_TYPE_URL;
     pub use ibc::clients::wasm_types::proto::v1::ClientState as ClientStatePB;
     // ConsensusState in the new IBC is different than in the old version used

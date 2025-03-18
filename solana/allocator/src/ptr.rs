@@ -26,7 +26,6 @@ pub(super) fn range(start: *mut u8, size: usize) -> core::ops::Range<*mut u8> {
     start..start.wrapping_add(size)
 }
 
-
 /// Copies `size` bytes from `src` to `dst`.
 ///
 /// # Safety
@@ -42,12 +41,7 @@ pub(super) unsafe fn memcpy(dst: *mut u8, src: *const u8, size: usize) {
 }
 
 #[track_caller]
-pub(super) fn assert_no_overlap(
-    a: *const u8,
-    a_size: usize,
-    b: *const u8,
-    b_size: usize,
-) {
+pub(super) fn assert_no_overlap(a: *const u8, a_size: usize, b: *const u8, b_size: usize) {
     let a = range(a as *mut u8, a_size);
     let b = range(b as *mut u8, b_size);
     assert!(

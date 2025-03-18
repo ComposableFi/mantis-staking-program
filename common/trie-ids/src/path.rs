@@ -12,18 +12,27 @@ pub struct SequencePath<'a> {
 
 impl<'a> From<&'a ibc::path::SeqSendPath> for SequencePath<'a> {
     fn from(path: &'a ibc::path::SeqSendPath) -> Self {
-        Self { port_id: &path.0, channel_id: &path.1 }
+        Self {
+            port_id: &path.0,
+            channel_id: &path.1,
+        }
     }
 }
 
 impl<'a> From<&'a ibc::path::SeqRecvPath> for SequencePath<'a> {
     fn from(path: &'a ibc::path::SeqRecvPath) -> Self {
-        Self { port_id: &path.0, channel_id: &path.1 }
+        Self {
+            port_id: &path.0,
+            channel_id: &path.1,
+        }
     }
 }
 
 impl<'a> From<&'a ibc::path::SeqAckPath> for SequencePath<'a> {
     fn from(path: &'a ibc::path::SeqAckPath) -> Self {
-        Self { port_id: &path.0, channel_id: &path.1 }
+        Self {
+            port_id: &path.0,
+            channel_id: &path.1,
+        }
     }
 }

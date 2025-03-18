@@ -25,15 +25,7 @@ const MAX_CONSENSUS_STATES: usize = 64;
 /// This is effectively a triple of `Option<Sequence>` values.  They are kept
 /// together so that they can be encoded in a single entry in the trie rather
 /// than having three separate locations for each of the values.
-#[derive(
-    Clone,
-    Debug,
-    Default,
-    PartialEq,
-    Eq,
-    borsh::BorshSerialize,
-    borsh::BorshDeserialize,
-)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize)]
 pub struct SequenceTriple {
     sequences: [Option<NonZeroU64>; 3],
 }
@@ -57,9 +49,7 @@ impl SequenceTriple {
     /// Encodes the object as a `CryptoHash` so it can be stored in the trie
     /// directly.
     pub(crate) fn to_hash(&self) -> CryptoHash {
-        let get = |idx: usize| {
-            self.sequences[idx].map_or(0, NonZeroU64::get).to_be_bytes()
-        };
+        let get = |idx: usize| self.sequences[idx].map_or(0, NonZeroU64::get).to_be_bytes();
         CryptoHash(bytemuck::must_cast([get(0), get(1), get(2), [0u8; 8]]))
     }
 }
@@ -193,14 +183,9 @@ impl ClientConsensusState {
     /// the id together with the serialised state to get the final hash.
     ///
     /// Specifically, calculates `digest(client_id || b'0' || serialised)`.
-    pub fn digest(
-        &self,
-        client_id: &ibc::ClientId,
-    ) -> Result<CryptoHash, ibc::ClientError> {
+    pub fn digest(&self, client_id: &ibc::ClientId) -> Result<CryptoHash, ibc::ClientError> {
         match self.0.as_bytes().get(16..) {
-            Some(serialised) => {
-                Ok(cf_guest::digest_with_client_id(client_id, serialised))
-            }
+            Some(serialised) => Ok(cf_guest::digest_with_client_id(client_id, serialised)),
             None => Err(ibc::ClientError::ClientSpecific {
                 description: "Internal: Bad AnyConsensusState".into(),
             }),
@@ -217,7 +202,9 @@ pub struct ClientRef<'a> {
 
 impl<'a> core::ops::Deref for ClientRef<'a> {
     type Target = ClientStore;
-    fn deref(&self) -> &ClientStore { self.store }
+    fn deref(&self) -> &ClientStore {
+        self.store
+    }
 }
 
 /// An exclusive reference to a [`ClientStore`] together with its index.
@@ -228,13 +215,16 @@ pub struct ClientMut<'a> {
 
 impl<'a> core::ops::Deref for ClientMut<'a> {
     type Target = ClientStore;
-    fn deref(&self) -> &ClientStore { self.store }
+    fn deref(&self) -> &ClientStore {
+        self.store
+    }
 }
 
 impl<'a> core::ops::DerefMut for ClientMut<'a> {
-    fn deref_mut(&mut self) -> &mut ClientStore { self.store }
+    fn deref_mut(&mut self) -> &mut ClientStore {
+        self.store
+    }
 }
-
 
 #[derive(Clone, Debug, borsh::BorshSerialize, borsh::BorshDeserialize)]
 /// Information about a specific `(port, channel)`.
@@ -253,9 +243,7 @@ pub struct PortChannelStore {
 impl PortChannelStore {
     /// Returns channel end information or `None` if the object hasn’t been
     /// stored.
-    pub fn channel_end(
-        &self,
-    ) -> Result<Option<ibc::ChannelEnd>, ibc::ClientError> {
+    pub fn channel_end(&self) -> Result<Option<ibc::ChannelEnd>, ibc::ClientError> {
         if self.channel_end.is_empty() {
             Ok(None)
         } else {
@@ -265,10 +253,7 @@ impl PortChannelStore {
 
     /// Sets channel end information for this channel; returns hash of the
     /// serialised value.
-    pub fn set_channel_end(
-        &mut self,
-        end: &ibc::ChannelEnd,
-    ) -> Result<(), ibc::ClientError> {
+    pub fn set_channel_end(&mut self, end: &ibc::ChannelEnd) -> Result<(), ibc::ClientError> {
         self.channel_end.set(end)?;
         Ok(())
     }
@@ -321,7 +306,6 @@ pub struct Asset {
     pub effective_decimals_on_sol: u8,
 }
 
-
 impl PrivateStorage {
     /// Returns number of known clients; or counter for the next client.
     pub fn client_counter(&self) -> u64 {
@@ -333,10 +317,7 @@ impl PrivateStorage {
     /// Client ids use `<client-type>-<counter>` format where `<counter>` is
     /// sequential.  We take advantage of that by extracting the `<counter>` and
     /// using it as index in client states.
-    pub fn client(
-        &self,
-        client_id: &ibc::ClientId,
-    ) -> Result<ClientRef<'_>, ibc::ClientError> {
+    pub fn client(&self, client_id: &ibc::ClientId) -> Result<ClientRef<'_>, ibc::ClientError> {
         trie_ids::ClientIdx::try_from(client_id)
             .ok()
             .and_then(|index| {
@@ -390,8 +371,7 @@ impl PrivateStorage {
 }
 
 /// Provable storage, i.e. the trie, held in an account.
-pub type TrieAccount<'a, 'b> =
-    solana_trie::TrieAccount<solana_trie::ResizableAccount<'a, 'b>>;
+pub type TrieAccount<'a, 'b> = solana_trie::TrieAccount<solana_trie::ResizableAccount<'a, 'b>>;
 
 /// Checks contents of given unchecked account and returns a trie if it’s valid.
 ///
@@ -406,18 +386,16 @@ pub fn get_provable_from<'a, 'info>(
     info: &'a UncheckedAccount<'info>,
     payer: &'a Signer<'info>,
 ) -> Result<TrieAccount<'a, 'info>> {
-    TrieAccount::from_account_with_payer(info, &crate::ID, payer).map_err(
-        |err| {
-            let bad_owner = matches!(err, ProgramError::InvalidAccountOwner);
-            let err = Error::from(err);
-            let err = if bad_owner {
-                err.with_pubkeys((*info.owner, crate::ID))
-            } else {
-                err
-            };
-            err.with_account_name("trie")
-        },
-    )
+    TrieAccount::from_account_with_payer(info, &crate::ID, payer).map_err(|err| {
+        let bad_owner = matches!(err, ProgramError::InvalidAccountOwner);
+        let err = Error::from(err);
+        let err = if bad_owner {
+            err.with_pubkeys((*info.owner, crate::ID))
+        } else {
+            err
+        };
+        err.with_account_name("trie")
+    })
 }
 
 /// Used for finding the account info from the keys.
@@ -475,9 +453,7 @@ impl<'a, 'b> IbcStorage<'a, 'b> {
     /// # Panics
     ///
     /// Panics if the value is currently mutably borrowed.
-    pub fn borrow<'s>(
-        &'s self,
-    ) -> core::cell::Ref<'s, IbcStorageInner<'a, 'b>> {
+    pub fn borrow<'s>(&'s self) -> core::cell::Ref<'s, IbcStorageInner<'a, 'b>> {
         self.0.borrow()
     }
 
@@ -486,9 +462,7 @@ impl<'a, 'b> IbcStorage<'a, 'b> {
     /// # Panics
     ///
     /// Panics if the value is currently borrowed.
-    pub fn borrow_mut<'s>(
-        &'s self,
-    ) -> core::cell::RefMut<'s, IbcStorageInner<'a, 'b>> {
+    pub fn borrow_mut<'s>(&'s self) -> core::cell::RefMut<'s, IbcStorageInner<'a, 'b>> {
         self.0.borrow_mut()
     }
 }
@@ -541,8 +515,8 @@ macro_rules! from_ctx {
         $crate::storage::from_ctx!($ctx, accounts = accounts)
     }};
     ($ctx:expr, accounts = $accounts:expr) => {{
-        let provable = $crate::storage::get_provable_from(
-            &$ctx.accounts.trie, &$ctx.accounts.sender)?;
+        let provable =
+            $crate::storage::get_provable_from(&$ctx.accounts.trie, &$ctx.accounts.sender)?;
         let chain = &mut $ctx.accounts.chain;
 
         // Before anything else, try generating a new guest block.  However, if
@@ -576,15 +550,21 @@ pub(crate) use from_ctx;
 pub struct Serialised<T>(Vec<u8>, core::marker::PhantomData<T>);
 
 impl<T> Serialised<T> {
-    pub fn empty() -> Self { Self(Vec::new(), core::marker::PhantomData) }
+    pub fn empty() -> Self {
+        Self(Vec::new(), core::marker::PhantomData)
+    }
 
-    pub fn is_empty(&self) -> bool { self.0.is_empty() }
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
 
     pub fn transmute<U>(self) -> Serialised<U> {
         Serialised(self.0, core::marker::PhantomData)
     }
 
-    pub fn as_bytes(&self) -> &[u8] { self.0.as_slice() }
+    pub fn as_bytes(&self) -> &[u8] {
+        self.0.as_slice()
+    }
 }
 
 impl<T: borsh::BorshSerialize> Serialised<T> {
@@ -625,7 +605,9 @@ impl<T> borsh::BorshDeserialize for Serialised<T> {
 }
 
 fn make_err(err: io::Error) -> ibc::ClientError {
-    ibc::ClientError::ClientSpecific { description: err.to_string() }
+    ibc::ClientError::ClientSpecific {
+        description: err.to_string(),
+    }
 }
 
 #[test]
