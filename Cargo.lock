@@ -40,7 +40,7 @@ dependencies = [
  "futures-sink",
  "memchr",
  "pin-project-lite 0.2.16",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tokio-util 0.7.13",
  "tracing",
 ]
@@ -155,7 +155,7 @@ dependencies = [
  "rand 0.8.5",
  "sha1 0.10.6",
  "smallvec",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tokio-util 0.7.13",
  "tracing",
 ]
@@ -247,7 +247,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "24eda4e2a6e042aa4e55ac438a2ae052d3b5da0ecf83d7411e1a368946925208"
 dependencies = [
  "futures-core",
- "tokio 1.42.0",
+ "tokio 1.43.1",
 ]
 
 [[package]]
@@ -283,7 +283,7 @@ dependencies = [
  "futures-util",
  "mio 1.0.3",
  "socket2 0.5.8",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tracing",
 ]
 
@@ -751,7 +751,7 @@ dependencies = [
  "solana-client",
  "solana-sdk",
  "thiserror",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "url",
 ]
 
@@ -1154,7 +1154,7 @@ dependencies = [
  "futures-core",
  "memchr",
  "pin-project-lite 0.2.16",
- "tokio 1.42.0",
+ "tokio 1.43.1",
 ]
 
 [[package]]
@@ -3311,7 +3311,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tracing",
  "tracing-futures",
  "url",
@@ -3344,7 +3344,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tokio-tungstenite 0.20.1",
  "tracing",
  "tracing-futures",
@@ -3400,7 +3400,7 @@ dependencies = [
  "svm-rs",
  "thiserror",
  "tiny-keccak",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tracing",
  "walkdir",
  "yansi 0.5.1",
@@ -3911,7 +3911,7 @@ dependencies = [
  "http 0.2.12",
  "indexmap 2.7.0",
  "slab",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tokio-util 0.7.13",
  "tracing",
 ]
@@ -3930,7 +3930,7 @@ dependencies = [
  "http 1.2.0",
  "indexmap 2.7.0",
  "slab",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tokio-util 0.7.13",
  "tracing",
 ]
@@ -4225,7 +4225,7 @@ dependencies = [
  "itoa 1.0.14",
  "pin-project-lite 0.2.16",
  "socket2 0.5.8",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tower-service",
  "tracing",
  "want",
@@ -4247,7 +4247,7 @@ dependencies = [
  "itoa 1.0.14",
  "pin-project-lite 0.2.16",
  "smallvec",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "want",
 ]
 
@@ -4261,7 +4261,7 @@ dependencies = [
  "http 0.2.12",
  "hyper 0.14.32",
  "rustls",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tokio-rustls",
 ]
 
@@ -4274,7 +4274,7 @@ dependencies = [
  "bytes 1.9.0",
  "hyper 0.14.32",
  "native-tls",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tokio-native-tls",
 ]
 
@@ -4289,7 +4289,7 @@ dependencies = [
  "hyper 1.5.2",
  "hyper-util",
  "native-tls",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tokio-native-tls",
  "tower-service",
 ]
@@ -4308,7 +4308,7 @@ dependencies = [
  "hyper 1.5.2",
  "pin-project-lite 0.2.16",
  "socket2 0.5.8",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tower-service",
  "tracing",
 ]
@@ -6936,7 +6936,7 @@ dependencies = [
  "rustc-hash",
  "rustls",
  "thiserror",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tracing",
 ]
 
@@ -7239,7 +7239,7 @@ dependencies = [
  "serde_urlencoded",
  "sync_wrapper",
  "system-configuration",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tokio-native-tls",
  "tokio-rustls",
  "tokio-util 0.7.13",
@@ -7285,7 +7285,7 @@ dependencies = [
  "serde_urlencoded",
  "sync_wrapper",
  "system-configuration",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tokio-native-tls",
  "tower-service",
  "url",
@@ -8381,7 +8381,7 @@ dependencies = [
  "solana-tpu-client",
  "solana-udp-client",
  "thiserror",
- "tokio 1.42.0",
+ "tokio 1.43.1",
 ]
 
 [[package]]
@@ -8417,7 +8417,7 @@ dependencies = [
  "solana-metrics",
  "solana-sdk",
  "thiserror",
- "tokio 1.42.0",
+ "tokio 1.43.1",
 ]
 
 [[package]]
@@ -8553,7 +8553,7 @@ dependencies = [
  "solana-logger",
  "solana-sdk",
  "solana-version",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "url",
 ]
 
@@ -8687,7 +8687,7 @@ dependencies = [
  "solana-rpc-client-api",
  "solana-sdk",
  "thiserror",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tokio-stream",
  "tokio-tungstenite 0.20.1",
  "tungstenite 0.20.1",
@@ -8718,7 +8718,7 @@ dependencies = [
  "solana-sdk",
  "solana-streamer",
  "thiserror",
- "tokio 1.42.0",
+ "tokio 1.43.1",
 ]
 
 [[package]]
@@ -8773,7 +8773,7 @@ dependencies = [
  "solana-transaction-status",
  "solana-version",
  "solana-vote-program",
- "tokio 1.42.0",
+ "tokio 1.43.1",
 ]
 
 [[package]]
@@ -8932,7 +8932,7 @@ dependencies = [
  "solana-perf",
  "solana-sdk",
  "thiserror",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "x509-parser",
 ]
 
@@ -8972,7 +8972,7 @@ dependencies = [
  "solana-rpc-client-api",
  "solana-sdk",
  "thiserror",
- "tokio 1.42.0",
+ "tokio 1.43.1",
 ]
 
 [[package]]
@@ -9038,7 +9038,7 @@ dependencies = [
  "solana-sdk",
  "solana-streamer",
  "thiserror",
- "tokio 1.42.0",
+ "tokio 1.43.1",
 ]
 
 [[package]]
@@ -10724,9 +10724,9 @@ dependencies = [
 
 [[package]]
 name = "tokio"
-version = "1.42.0"
+version = "1.43.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5cec9b21b0450273377fc97bd4c33a8acffc8c996c987a7c5b319a0083707551"
+checksum = "492a604e2fd7f814268a378409e6c92b5525d747d10db9a229723f55a417958c"
 dependencies = [
  "backtrace",
  "bytes 1.9.0",
@@ -10742,9 +10742,9 @@ dependencies = [
 
 [[package]]
 name = "tokio-macros"
-version = "2.4.0"
+version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "693d596312e88961bc67d7f1f97af8a70227d9f90c31bba5806eec004978d752"
+checksum = "6e06d43f1345a3bcd39f6a56dbb7dcab2ba47e68e8ac134855e7e2bdbaf8cab8"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -10758,7 +10758,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bbae76ab933c85776efabc971569dd6119c580d8f5d448769dec1764bf796ef2"
 dependencies = [
  "native-tls",
- "tokio 1.42.0",
+ "tokio 1.43.1",
 ]
 
 [[package]]
@@ -10768,7 +10768,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c28327cf380ac148141087fbfb9de9d7bd4e84ab5d2c28fbc911d753de8a7081"
 dependencies = [
  "rustls",
- "tokio 1.42.0",
+ "tokio 1.43.1",
 ]
 
 [[package]]
@@ -10779,7 +10779,7 @@ checksum = "eca58d7bba4a75707817a2c44174253f9236b2d5fbd055602e9d5c07c139a047"
 dependencies = [
  "futures-core",
  "pin-project-lite 0.2.16",
- "tokio 1.42.0",
+ "tokio 1.43.1",
 ]
 
 [[package]]
@@ -10791,7 +10791,7 @@ dependencies = [
  "futures-util",
  "log",
  "rustls",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tokio-rustls",
  "tungstenite 0.20.1",
  "webpki-roots 0.25.4",
@@ -10805,7 +10805,7 @@ checksum = "c6989540ced10490aaf14e6bad2e3d33728a2813310a0c71d1574304c49631cd"
 dependencies = [
  "futures-util",
  "log",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tungstenite 0.23.0",
 ]
 
@@ -10833,7 +10833,7 @@ dependencies = [
  "futures-core",
  "futures-sink",
  "pin-project-lite 0.2.16",
- "tokio 1.42.0",
+ "tokio 1.43.1",
 ]
 
 [[package]]
@@ -11451,7 +11451,7 @@ dependencies = [
  "sp-runtime",
  "spl-associated-token-account 3.0.4",
  "spl-token 3.5.0",
- "tokio 1.42.0",
+ "tokio 1.43.1",
  "tokio-tungstenite 0.23.1",
  "utoipa",
  "utoipa-swagger-ui",

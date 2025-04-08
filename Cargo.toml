@@ -100,7 +100,7 @@ spl-token = "4.0.0"
 strum = { version = "0.25.0", default-features = false, features = ["derive"] }
 tendermint = { version = "0.34.0", default-features = false }
 tendermint-light-client-verifier = { version = "0.34.0", default-features = false }
-tokio = "1.35.1"
+tokio = "1.43.1"
 toml = "0.8.8"
 uint = "0.9.5"
 dotenv = "0.15.0"
