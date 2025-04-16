@@ -36,8 +36,7 @@ impl<PK: borsh::BorshDeserialize> borsh::BorshDeserialize for Epoch<PK> {
     fn deserialize_reader<R: io::Read>(reader: &mut R) -> io::Result<Self> {
         let _ = crate::common::VersionZero::deserialize_reader(reader)?;
         let (validators, quorum_stake) = <_>::deserialize_reader(reader)?;
-        Self::new(validators, quorum_stake)
-            .ok_or_else(|| io::ErrorKind::InvalidData.into())
+        Self::new(validators, quorum_stake).ok_or_else(|| io::ErrorKind::InvalidData.into())
     }
 }
 
@@ -48,10 +47,7 @@ impl<PK> Epoch<PK> {
     /// than total stake of all validators.  An invalid epoch leads to
     /// a blockchain which cannot generate new blocks since signing them is no
     /// longer possible.
-    pub fn new(
-        validators: Vec<crate::Validator<PK>>,
-        quorum_stake: NonZeroU128,
-    ) -> Option<Self> {
+    pub fn new(validators: Vec<crate::Validator<PK>>, quorum_stake: NonZeroU128) -> Option<Self> {
         Self::new_with(validators, |_| quorum_stake)
     }
 
@@ -74,7 +70,12 @@ impl<PK> Epoch<PK> {
         let quorum_stake = quorum_stake(total_stake);
         if quorum_stake <= total_stake {
             let version = crate::common::VersionZero;
-            Some(Self { version, validators, quorum_stake, total_stake })
+            Some(Self {
+                version,
+                validators,
+                quorum_stake,
+                total_stake,
+            })
         } else {
             None
         }
@@ -96,14 +97,18 @@ impl<PK> Epoch<PK> {
     }
 
     /// Returns stake needed to reach quorum.
-    pub fn quorum_stake(&self) -> NonZeroU128 { self.quorum_stake }
+    pub fn quorum_stake(&self) -> NonZeroU128 {
+        self.quorum_stake
+    }
 
     /// Finds a validator by their public key.
     pub fn validator(&self, pk: &PK) -> Option<&crate::Validator<PK>>
     where
         PK: Eq,
     {
-        self.validators.iter().find(|validator| validator.pubkey() == pk)
+        self.validators
+            .iter()
+            .find(|validator| validator.pubkey() == pk)
     }
 }
 
@@ -145,8 +150,7 @@ fn test_creation() {
         Epoch::new(validators.to_vec(), NonZeroU128::new(11).unwrap())
     );
 
-    let epoch =
-        Epoch::new(validators.to_vec(), NonZeroU128::new(10).unwrap()).unwrap();
+    let epoch = Epoch::new(validators.to_vec(), NonZeroU128::new(10).unwrap()).unwrap();
     assert_eq!(Some(&validators[0]), epoch.validator(&MockPubKey(0)));
     assert_eq!(None, epoch.validator(&MockPubKey(2)));
 }

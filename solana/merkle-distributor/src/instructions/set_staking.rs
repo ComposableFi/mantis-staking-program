@@ -24,18 +24,18 @@ pub struct SetStaking<'info> {
 /// CHECK:
 ///     1. The new clawback receiver is not the same as the old one
 #[allow(clippy::result_large_err)]
-pub fn handle_set_staking(ctx: Context<SetStaking>, staking: Option<Pubkey>, duration: i64) -> Result<()> {
+pub fn handle_set_staking(
+    ctx: Context<SetStaking>,
+    staking: Option<Pubkey>,
+    duration: i64,
+) -> Result<()> {
     let distributor = &mut ctx.accounts.distributor;
 
     distributor.staking_contract_address = staking;
     distributor.duration = duration;
 
     // Note: might get truncated, do not rely on
-    msg!(
-        "set new staking {:?} and duration {}",
-        staking,
-        duration
-    );
+    msg!("set new staking {:?} and duration {}", staking, duration);
 
     Ok(())
 }

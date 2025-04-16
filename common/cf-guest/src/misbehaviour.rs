@@ -9,7 +9,9 @@ pub struct Misbehaviour<PK: PubKey> {
 }
 
 impl<PK: PubKey> From<Misbehaviour<PK>> for proto::Misbehaviour {
-    fn from(msg: Misbehaviour<PK>) -> Self { Self::from(&msg) }
+    fn from(msg: Misbehaviour<PK>) -> Self {
+        Self::from(&msg)
+    }
 }
 
 impl<PK: PubKey> From<&Misbehaviour<PK>> for proto::Misbehaviour {
@@ -23,7 +25,10 @@ impl<PK: PubKey> From<&Misbehaviour<PK>> for proto::Misbehaviour {
             header2.epoch.clear()
         }
 
-        Self { header1: Some(header1), header2: Some(header2) }
+        Self {
+            header1: Some(header1),
+            header2: Some(header2),
+        }
     }
 }
 
@@ -37,8 +42,7 @@ impl<PK: PubKey> TryFrom<proto::Misbehaviour> for Misbehaviour<PK> {
 impl<PK: PubKey> TryFrom<&proto::Misbehaviour> for Misbehaviour<PK> {
     type Error = proto::BadMessage;
     fn try_from(msg: &proto::Misbehaviour) -> Result<Self, Self::Error> {
-        let header1 =
-            msg.header1.as_ref().ok_or(proto::BadMessage)?.try_into()?;
+        let header1 = msg.header1.as_ref().ok_or(proto::BadMessage)?.try_into()?;
         let header2 = Header::try_from_proto_inherit(
             msg.header2.as_ref().ok_or(proto::BadMessage)?,
             &header1,

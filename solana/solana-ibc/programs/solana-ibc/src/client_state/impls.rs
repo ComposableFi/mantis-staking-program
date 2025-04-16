@@ -41,9 +41,7 @@ impl ibc::ClientStateCommon for AnyClientState {
     ) -> Result {
         match self {
             AnyClientState::Tendermint(cs) => {
-                ibc::tm::client_state::verify_upgrade_client::<
-                    SolanaHostFunctions,
-                >(
+                ibc::tm::client_state::verify_upgrade_client::<SolanaHostFunctions>(
                     cs.inner(),
                     upgraded_client_state,
                     upgraded_consensus_state,
@@ -85,9 +83,7 @@ impl ibc::ClientStateCommon for AnyClientState {
             }
             AnyClientState::Wasm(_) => unimplemented!(),
             #[cfg(any(test, feature = "mocks"))]
-            AnyClientState::Mock(cs) => {
-                cs.verify_membership(prefix, proof, root, path, value)
-            }
+            AnyClientState::Mock(cs) => cs.verify_membership(prefix, proof, root, path, value),
         }
     }
 
@@ -99,18 +95,14 @@ impl ibc::ClientStateCommon for AnyClientState {
         path: ibc::path::Path,
     ) -> Result {
         match self {
-            AnyClientState::Tendermint(cs) => {
-                ibc::tm::client_state::verify_non_membership::<
-                    SolanaHostFunctions,
-                >(
-                    &cs.inner().proof_specs, prefix, proof, root, path
-                )
-            }
+            AnyClientState::Tendermint(cs) => ibc::tm::client_state::verify_non_membership::<
+                SolanaHostFunctions,
+            >(
+                &cs.inner().proof_specs, prefix, proof, root, path
+            ),
             AnyClientState::Wasm(_) => unimplemented!(),
             #[cfg(any(test, feature = "mocks"))]
-            AnyClientState::Mock(cs) => {
-                cs.verify_non_membership(prefix, proof, root, path)
-            }
+            AnyClientState::Mock(cs) => cs.verify_non_membership(prefix, proof, root, path),
         }
     }
 }
@@ -124,18 +116,17 @@ impl<'a, 'b> ibc::ClientStateValidation<IbcStorage<'a, 'b>> for AnyClientState {
     ) -> Result {
         match self {
             AnyClientState::Tendermint(cs) => {
-                ibc::tm::client_state::verify_client_message::<
-                    _,
-                    SolanaHostFunctions,
-                >(
-                    cs.inner(), ctx, client_id, client_message, &tm::TmVerifier
+                ibc::tm::client_state::verify_client_message::<_, SolanaHostFunctions>(
+                    cs.inner(),
+                    ctx,
+                    client_id,
+                    client_message,
+                    &tm::TmVerifier,
                 )
             }
             AnyClientState::Wasm(_) => unimplemented!(),
             #[cfg(any(test, feature = "mocks"))]
-            AnyClientState::Mock(cs) => {
-                cs.verify_client_message(ctx, client_id, client_message)
-            }
+            AnyClientState::Mock(cs) => cs.verify_client_message(ctx, client_id, client_message),
         }
     }
 
@@ -147,11 +138,12 @@ impl<'a, 'b> ibc::ClientStateValidation<IbcStorage<'a, 'b>> for AnyClientState {
     ) -> Result {
         match self {
             AnyClientState::Tendermint(cs) => {
-                ibc::tm::client_state::verify_tm_client_message::<
-                    _,
-                    SolanaHostFunctions,
-                >(
-                    cs.inner(), ctx, client_id, client_message, &tm::TmVerifier
+                ibc::tm::client_state::verify_tm_client_message::<_, SolanaHostFunctions>(
+                    cs.inner(),
+                    ctx,
+                    client_id,
+                    client_message,
+                    &tm::TmVerifier,
                 )
             }
             AnyClientState::Wasm(_) => unimplemented!(),
@@ -232,7 +224,9 @@ mod tm {
             ProvidedVotingPowerCalculator<SigVerifier>,
             ProdCommitValidator,
         >;
-        fn verifier(&self) -> Self::Verifier { Default::default() }
+        fn verifier(&self) -> Self::Verifier {
+            Default::default()
+        }
     }
 
     impl VerificationPredicates for InnerProdPredicates {
@@ -249,8 +243,8 @@ mod tm {
                 tendermint::PublicKey::Ed25519(pubkey) => pubkey,
                 _ => return Err(Error::UnsupportedKeyType),
             };
-            let pubkey = <&[u8; 32]>::try_from(pubkey.as_bytes())
-                .map_err(|_| Error::MalformedPublicKey)?;
+            let pubkey =
+                <&[u8; 32]>::try_from(pubkey.as_bytes()).map_err(|_| Error::MalformedPublicKey)?;
             let sig = <&[u8; 64]>::try_from(signature.as_bytes())
                 .map_err(|_| Error::MalformedSignature)?;
             if let Some(verifier) = crate::global().verifier() {
@@ -289,11 +283,21 @@ impl ibc::HostFunctionsProvider for SolanaHostFunctions {
         unimplemented!()
     }
 
-    fn sha2_512(_message: &[u8]) -> [u8; 64] { unimplemented!() }
-    fn sha2_512_truncated(_message: &[u8]) -> [u8; 32] { unimplemented!() }
-    fn ripemd160(_message: &[u8]) -> [u8; 20] { unimplemented!() }
-    fn blake2b_512(_message: &[u8]) -> [u8; 64] { unimplemented!() }
-    fn blake2s_256(_message: &[u8]) -> [u8; 32] { unimplemented!() }
+    fn sha2_512(_message: &[u8]) -> [u8; 64] {
+        unimplemented!()
+    }
+    fn sha2_512_truncated(_message: &[u8]) -> [u8; 32] {
+        unimplemented!()
+    }
+    fn ripemd160(_message: &[u8]) -> [u8; 20] {
+        unimplemented!()
+    }
+    fn blake2b_512(_message: &[u8]) -> [u8; 64] {
+        unimplemented!()
+    }
+    fn blake2s_256(_message: &[u8]) -> [u8; 32] {
+        unimplemented!()
+    }
 }
 
 #[cfg(all(test, not(miri)))]

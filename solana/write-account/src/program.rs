@@ -66,13 +66,8 @@ fn process_instruction<'a>(
     }
 }
 
-
 /// Handles the Write operation.
-fn handle_write(
-    program_id: &Pubkey,
-    accounts: Accounts,
-    mut data: &[u8],
-) -> Result {
+fn handle_write(program_id: &Pubkey, accounts: Accounts, mut data: &[u8]) -> Result {
     let start = read_usize(&mut data, u32::from_le_bytes)?;
     let end = start
         .checked_add(data.len())
@@ -106,14 +101,9 @@ fn handle_write(
 /// this may lead to lamports being transferred from `payer` to the
 /// `write_account`.
 ///
-fn setup_write_account(
-    program_id: &Pubkey,
-    accounts: Accounts,
-    size: usize,
-) -> Result {
+fn setup_write_account(program_id: &Pubkey, accounts: Accounts, size: usize) -> Result {
     let lamports = accounts.write.lamports();
-    let get_required_lamports =
-        || Rent::get().map(|rent| rent.minimum_balance(size));
+    let get_required_lamports = || Rent::get().map(|rent| rent.minimum_balance(size));
 
     if lamports == 0 {
         // If the account has zero lamports it needs to be created first.
@@ -135,11 +125,7 @@ fn setup_write_account(
         let lamports = get_required_lamports()?.saturating_sub(lamports);
         if lamports > 0 {
             solana_program::program::invoke(
-                &system_instruction::transfer(
-                    accounts.payer.key,
-                    accounts.write.key,
-                    lamports,
-                ),
+                &system_instruction::transfer(accounts.payer.key, accounts.write.key, lamports),
                 &[accounts.payer.clone(), accounts.write.clone()],
             )?;
         }
@@ -150,7 +136,6 @@ fn setup_write_account(
         Ok(())
     }
 }
-
 
 /// Handles Free operation.
 fn handle_free(accounts: Accounts) -> Result {
@@ -167,7 +152,6 @@ fn handle_free(accounts: Accounts) -> Result {
     accounts.write.assign(&solana_program::system_program::ID);
     accounts.write.realloc(0, false)
 }
-
 
 /// Accounts used when processing instruction.
 #[derive(Clone, Copy)]
@@ -224,7 +208,11 @@ impl<'a, 'info> Accounts<'a, 'info> {
         }
         let seed_len = read(instruction, u8::from_le_bytes)?;
         let seed_and_bump = read_slice(instruction, seed_len as usize + 1)?;
-        let this = Self { payer, write, seed_and_bump };
+        let this = Self {
+            payer,
+            write,
+            seed_and_bump,
+        };
 
         match Pubkey::create_program_address(&this.write_seeds(), program_id) {
             Ok(pda) if &pda == this.write.key => Ok(this),
@@ -238,14 +226,10 @@ impl<'a, 'info> Accounts<'a, 'info> {
     }
 }
 
-
 /// Reads given object from the start of the slice advancing it.
 ///
 /// Returns an error if slice is too short.
-fn read<const N: usize, T>(
-    bytes: &mut &[u8],
-    convert: impl FnOnce([u8; N]) -> T,
-) -> Result<T> {
+fn read<const N: usize, T>(bytes: &mut &[u8], convert: impl FnOnce([u8; N]) -> T) -> Result<T> {
     if let Some((head, tail)) = stdx::split_at::<N, u8>(bytes) {
         *bytes = tail;
         Ok(convert(*head))
@@ -268,7 +252,8 @@ fn read_usize<const N: usize, T: TryInto<usize>>(
     convert: impl FnOnce([u8; N]) -> T,
 ) -> Result<usize> {
     let size = read(bytes, convert)?;
-    size.try_into().map_err(|_| ProgramError::ArithmeticOverflow)
+    size.try_into()
+        .map_err(|_| ProgramError::ArithmeticOverflow)
 }
 
 /// Advances slice by given length and returns slice view of skipped bytes.

@@ -18,9 +18,8 @@ pub fn process_instruction(
     if account.owner != program_id {
         return Err(ProgramError::IncorrectProgramId);
     }
-    let mut trie =
-        solana_trie::TrieAccount::new(account.try_borrow_mut_data()?)
-            .ok_or(ProgramError::InvalidAccountData)?;
+    let mut trie = solana_trie::TrieAccount::new(account.try_borrow_mut_data()?)
+        .ok_or(ProgramError::InvalidAccountData)?;
     match Instruction::decode(instruction)? {
         Instruction::Get { key, include_proof } => {
             handle_get(trie, key, include_proof)?;
@@ -65,7 +64,6 @@ impl<T> TrieResultExt for Result<T, sealable_trie::trie::Error> {
     }
 }
 
-
 /// Instruction to execute.
 pub(crate) enum Instruction<'a> {
     // Encoding: <include-proof> <key>
@@ -78,14 +76,21 @@ pub(crate) enum Instruction<'a> {
 
 impl<'a> Instruction<'a> {
     pub(crate) fn decode(bytes: &'a [u8]) -> Result<Self> {
-        let (&tag, bytes) =
-            bytes.split_first().ok_or(ProgramError::InvalidInstructionData)?;
+        let (&tag, bytes) = bytes
+            .split_first()
+            .ok_or(ProgramError::InvalidInstructionData)?;
         match tag {
-            0 | 1 => Ok(Self::Get { key: bytes, include_proof: tag == 1 }),
+            0 | 1 => Ok(Self::Get {
+                key: bytes,
+                include_proof: tag == 1,
+            }),
             2 => {
-                let (key, hash) = stdx::rsplit_at(bytes)
-                    .ok_or(ProgramError::InvalidInstructionData)?;
-                Ok(Self::Set { key, hash: hash.into() })
+                let (key, hash) =
+                    stdx::rsplit_at(bytes).ok_or(ProgramError::InvalidInstructionData)?;
+                Ok(Self::Set {
+                    key,
+                    hash: hash.into(),
+                })
             }
             4 => Ok(Self::Seal { key: bytes }),
             _ => Err(ProgramError::InvalidInstructionData),

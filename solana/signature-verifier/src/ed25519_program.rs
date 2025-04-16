@@ -13,8 +13,8 @@ pub struct SignatureOffsets {
     pub signature_instruction_index: u16, // instruction index to find signature
     pub public_key_offset: u16, // offset to public key of 32 bytes
     pub public_key_instruction_index: u16, // instruction index to find public key
-    pub message_data_offset: u16,          // offset to start of message data
-    pub message_data_size: u16,            // size of message data
+    pub message_data_offset: u16, // offset to start of message data
+    pub message_data_size: u16, // size of message data
     pub message_instruction_index: u16, // index of instruction data to get message data
 }
 
@@ -63,10 +63,7 @@ pub fn new_instruction(entries: &[Entry]) -> Option<Instruction> {
 /// all the data.  Returns length of the instruction (which is guaranteed to be
 /// no greater than `dst.len()`).  All data in `dst` up to returned index is
 /// initialised.
-fn write_instruction_data(
-    dst: &mut [MaybeUninit<u8>],
-    entries: &[Entry],
-) -> u16 {
+fn write_instruction_data(dst: &mut [MaybeUninit<u8>], entries: &[Entry]) -> u16 {
     // The structure of the instruction data is:
     //   count:   u16
     //   entries: [SignatureOffsets; count]
@@ -74,8 +71,7 @@ fn write_instruction_data(
     let len = 2 + entries.len() * ENTRY_SIZE;
     let (head, mut data) = dst.split_at_mut(len);
     let (count, entries_dst) = head.split_at_mut(2);
-    let (entries_dst, rest) =
-        stdx::as_chunks_mut::<{ ENTRY_SIZE }, _>(entries_dst);
+    let (entries_dst, rest) = stdx::as_chunks_mut::<{ ENTRY_SIZE }, _>(entries_dst);
     assert_eq!((entries.len(), 0), (entries_dst.len(), rest.len()));
 
     count[0].write(entries.len() as u8);
@@ -83,7 +79,11 @@ fn write_instruction_data(
 
     let mut len = len as u16;
     for (index, entry) in entries.iter().enumerate() {
-        let Entry { signature, pubkey, message } = entry;
+        let Entry {
+            signature,
+            pubkey,
+            message,
+        } = entry;
 
         // Append message however first check if it’s not a duplicate.
         let pos = entries[..index]
@@ -92,9 +92,7 @@ fn write_instruction_data(
         let message_data_offset = if let Some(pos) = pos {
             let offset = &entries_dst[pos][8..10];
             // SAFETY: All previous entries have been initialised.
-            u16::from_le_bytes(unsafe {
-                [offset[0].assume_init(), offset[1].assume_init()]
-            })
+            u16::from_le_bytes(unsafe { [offset[0].assume_init(), offset[1].assume_init()] })
         } else {
             data = memcpy(data, message);
             let offset = len;
@@ -127,10 +125,7 @@ fn write_instruction_data(
 /// after written data.
 ///
 /// Based on MaybeUninit::write_slice which is a nightly feature.
-fn memcpy<'a>(
-    dst: &'a mut [MaybeUninit<u8>],
-    src: &[u8],
-) -> &'a mut [MaybeUninit<u8>] {
+fn memcpy<'a>(dst: &'a mut [MaybeUninit<u8>], src: &[u8]) -> &'a mut [MaybeUninit<u8>] {
     let (head, tail) = dst.split_at_mut(src.len());
     write_slice(head, src);
     tail
@@ -144,7 +139,6 @@ fn write_slice(dst: &mut [MaybeUninit<u8>], src: &[u8]) {
     let src: &[MaybeUninit<u8>] = unsafe { core::mem::transmute(src) };
     dst.copy_from_slice(src)
 }
-
 
 /// Creates a new iterator over signatures in given Ed25519 native program
 /// instruction data.
@@ -177,12 +171,13 @@ fn write_slice(dst: &mut [MaybeUninit<u8>], src: &[u8]) {
 /// internal error in this code.
 pub fn parse_data(data: &[u8]) -> Result<Iter, BadData> {
     match stdx::split_at::<2, u8>(data) {
-        Some(([count, 0], rest)) => {
-            stdx::as_chunks::<14, u8>(rest).0.get(..usize::from(*count))
-        }
+        Some(([count, 0], rest)) => stdx::as_chunks::<14, u8>(rest).0.get(..usize::from(*count)),
         _ => None,
     }
-    .map(|entries| Iter { entries: entries.iter(), data })
+    .map(|entries| Iter {
+        entries: entries.iter(),
+        data,
+    })
     .ok_or(BadData)
 }
 
@@ -220,15 +215,21 @@ pub enum Error {
 pub struct BadData;
 
 impl From<BadData> for Error {
-    fn from(_: BadData) -> Self { Self::BadData }
+    fn from(_: BadData) -> Self {
+        Self::BadData
+    }
 }
 
 impl From<BadData> for solana_program::program_error::ProgramError {
-    fn from(_: BadData) -> Self { Self::InvalidInstructionData }
+    fn from(_: BadData) -> Self {
+        Self::InvalidInstructionData
+    }
 }
 
 impl From<Error> for solana_program::program_error::ProgramError {
-    fn from(_: Error) -> Self { Self::InvalidInstructionData }
+    fn from(_: Error) -> Self {
+        Self::InvalidInstructionData
+    }
 }
 
 /// An item returned by th
@@ -245,13 +246,9 @@ fn decode_entry<'a>(data: &'a [u8], entry: &'a [u8; 14]) -> Item<'a> {
     // See SignatureOffsets struct defined in
     // https://github.com/solana-labs/solana/blob/master/sdk/src/ed25519_instruction.rs
     // We're simply decomposing it as a [u16; 7] rather than defining the struct.
-    let [sig_offset, sig_ix_idx, key_offset, key_ix_idx, msg_offset, msg_size, msg_ix_idx] =
-        entry;
+    let [sig_offset, sig_ix_idx, key_offset, key_ix_idx, msg_offset, msg_size, msg_ix_idx] = entry;
 
-    if sig_ix_idx != u16::MAX ||
-        key_ix_idx != u16::MAX ||
-        msg_ix_idx != u16::MAX
-    {
+    if sig_ix_idx != u16::MAX || key_ix_idx != u16::MAX || msg_ix_idx != u16::MAX {
         return Err(Error::UnsupportedFeature);
     }
 
@@ -293,12 +290,18 @@ impl<'a> core::iter::Iterator for Iter<'a> {
         Some(decode_entry(self.data, entry))
     }
 
-    fn size_hint(&self) -> (usize, Option<usize>) { self.entries.size_hint() }
-    fn count(self) -> usize { self.entries.count() }
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        self.entries.size_hint()
+    }
+    fn count(self) -> usize {
+        self.entries.count()
+    }
 }
 
 impl<'a> core::iter::ExactSizeIterator for Iter<'a> {
-    fn len(&self) -> usize { self.entries.len() }
+    fn len(&self) -> usize {
+        self.entries.len()
+    }
 }
 
 impl<'a> core::iter::DoubleEndedIterator for Iter<'a> {
@@ -322,11 +325,10 @@ mod test {
 
     fn make_signature(message: &[u8]) -> (Keypair, [u8; 64], [u8; 32]) {
         pub const KEYPAIR: [u8; 64] = [
-            99, 241, 33, 162, 28, 57, 15, 190, 246, 156, 30, 188, 100, 125,
-            110, 174, 37, 123, 198, 137, 90, 220, 247, 230, 191, 238, 71, 217,
-            207, 176, 67, 112, 18, 10, 242, 85, 239, 109, 138, 32, 37, 117, 17,
-            6, 184, 125, 216, 16, 222, 201, 241, 41, 225, 95, 171, 115, 85,
-            114, 249, 152, 205, 71, 25, 89,
+            99, 241, 33, 162, 28, 57, 15, 190, 246, 156, 30, 188, 100, 125, 110, 174, 37, 123, 198,
+            137, 90, 220, 247, 230, 191, 238, 71, 217, 207, 176, 67, 112, 18, 10, 242, 85, 239,
+            109, 138, 32, 37, 117, 17, 6, 184, 125, 216, 16, 222, 201, 241, 41, 225, 95, 171, 115,
+            85, 114, 249, 152, 205, 71, 25, 89,
         ];
         let keypair = ed25519_dalek::Keypair::from_bytes(&KEYPAIR).unwrap();
         let signature = keypair.sign(message).to_bytes();
@@ -445,8 +447,7 @@ mod test {
         const KEY_SIZE: u16 = 32;
         const HEADER_SIZE: u16 = 2 + 2 * 14;
         let first_offset = HEADER_SIZE;
-        let second_offset =
-            HEADER_SIZE + SIG_SIZE + KEY_SIZE + msg1.len() as u16;
+        let second_offset = HEADER_SIZE + SIG_SIZE + KEY_SIZE + msg1.len() as u16;
 
         #[rustfmt::skip]
         let header = [

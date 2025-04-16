@@ -84,9 +84,7 @@ impl Proof {
         value_hash: Option<&CryptoHash>,
     ) -> bool {
         match (self, value_hash) {
-            (Self::Positive(proof), Some(hash)) => {
-                proof.verify(root_hash, key, hash)
-            }
+            (Self::Positive(proof), Some(hash)) => proof.verify(root_hash, key, hash),
             (Self::Negative(proof), None) => proof.verify(root_hash, key),
             _ => false,
         }
@@ -98,17 +96,14 @@ impl Proof {
     }
 
     /// Creates a builder which allows creation of proofs.
-    pub(crate) fn builder() -> Builder { Builder(Vec::new()) }
+    pub(crate) fn builder() -> Builder {
+        Builder(Vec::new())
+    }
 }
 
 impl Membership {
     /// Verifies that this object proves membership of a given key.
-    pub fn verify(
-        &self,
-        root_hash: &CryptoHash,
-        key: &[u8],
-        value_hash: &CryptoHash,
-    ) -> bool {
+    pub fn verify(&self, root_hash: &CryptoHash, key: &[u8], value_hash: &CryptoHash) -> bool {
         if *root_hash == crate::trie::EMPTY_TRIE_ROOT {
             false
         } else if let Some(key) = bits::Slice::from_bytes(key) {
@@ -137,10 +132,7 @@ impl NonMembership {
     /// For non-membership proofs, the proofs include the actual node that has
     /// been found while looking up the key.  This translates that information
     /// into a key and reference that the rest of the commitment needs to prove.
-    fn get_reference<'a>(
-        &self,
-        key: &'a [u8],
-    ) -> Option<(bits::Slice<'a>, OwnedRef)> {
+    fn get_reference<'a>(&self, key: &'a [u8]) -> Option<(bits::Slice<'a>, OwnedRef)> {
         let mut key = bits::Slice::from_bytes(key)?;
         match self.0.as_deref()? {
             Actual::Branch(lft, rht) => {
@@ -150,7 +142,9 @@ impl NonMembership {
                 //
                 // We’re converting non-membership proof into proof that at key
                 // the given branch Node exists.
-                let node = Node::Branch { children: [lft.into(), rht.into()] };
+                let node = Node::Branch {
+                    children: [lft.into(), rht.into()],
+                };
                 Some((key, OwnedRef::to(node)))
             }
 
@@ -215,8 +209,7 @@ fn verify_impl(
             }
 
             Item::Extension(length) => Node::Extension {
-                key: ExtKey::try_from(key.pop_back_slice(length.get())?)
-                    .ok()?,
+                key: ExtKey::try_from(key.pop_back_slice(length.get())?).ok()?,
                 child: Reference::from(&want),
             },
         };
@@ -245,7 +238,9 @@ impl Item {
 
 impl Builder {
     /// Adds a new item to the proof.
-    pub fn push(&mut self, item: Item) { self.0.push(item); }
+    pub fn push(&mut self, item: Item) {
+        self.0.push(item);
+    }
 
     /// Reverses order of items in the builder.
     ///
@@ -259,7 +254,9 @@ impl Builder {
     }
 
     /// Constructs a new membership proof from added items.
-    pub fn build<T: From<Membership>>(self) -> T { T::from(Membership(self.0)) }
+    pub fn build<T: From<Membership>>(self) -> T {
+        T::from(Membership(self.0))
+    }
 
     /// Constructs a new non-membership proof from added items and given
     /// ‘actual’ entry.
@@ -274,10 +271,7 @@ impl Builder {
     /// If a Branch node has been found at the lookup key (rather than value
     /// reference), this method allows creation of a non-membership proof.
     /// `children` specifies children of the encountered Branch node.
-    pub fn reached_branch<T: From<NonMembership>, P, S>(
-        self,
-        children: [Reference<P, S>; 2],
-    ) -> T {
+    pub fn reached_branch<T: From<NonMembership>, P, S>(self, children: [Reference<P, S>; 2]) -> T {
         let [lft, rht] = children;
         self.negative(Actual::Branch(lft.into(), rht.into()))
     }
@@ -312,27 +306,38 @@ impl Builder {
     /// `left` is the number of bits left in the lookup key at the moment the
     /// reference was encountered.  `value` is the hash of the value from the
     /// reference.
-    pub fn lookup_key_left<T: From<NonMembership>>(
-        self,
-        left: NonZeroU16,
-        value: CryptoHash,
-    ) -> T {
+    pub fn lookup_key_left<T: From<NonMembership>>(self, left: NonZeroU16, value: CryptoHash) -> T {
         self.negative(Actual::LookupKeyLeft(left, value))
     }
 }
 
 impl OwnedRef {
     /// Creates a reference pointing at node with given hash.
-    fn node(hash: CryptoHash) -> Self { Self { is_value: false, hash } }
+    fn node(hash: CryptoHash) -> Self {
+        Self {
+            is_value: false,
+            hash,
+        }
+    }
     /// Creates a reference pointing at value with given hash.
-    fn value(hash: CryptoHash) -> Self { Self { is_value: true, hash } }
+    fn value(hash: CryptoHash) -> Self {
+        Self {
+            is_value: true,
+            hash,
+        }
+    }
     /// Creates a reference pointing at given node.
-    fn to<P, S>(node: Node<P, S>) -> Self { Self::node(node.hash()) }
+    fn to<P, S>(node: Node<P, S>) -> Self {
+        Self::node(node.hash())
+    }
 
     #[cfg(test)]
     #[allow(dead_code)]
     fn test(is_value: bool, num: usize) -> Self {
-        Self { is_value, hash: CryptoHash::test(num) }
+        Self {
+            is_value,
+            hash: CryptoHash::test(num),
+        }
     }
 }
 
@@ -347,7 +352,9 @@ impl<'a, P, S> From<&'a Reference<'a, P, S>> for OwnedRef {
 }
 
 impl<'a, P, S> From<Reference<'a, P, S>> for OwnedRef {
-    fn from(rf: Reference<'a, P, S>) -> OwnedRef { Self::from(&rf) }
+    fn from(rf: Reference<'a, P, S>) -> OwnedRef {
+        Self::from(&rf)
+    }
 }
 
 impl<'a> From<&'a OwnedRef> for Reference<'a, (), ()> {

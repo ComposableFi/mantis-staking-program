@@ -14,7 +14,13 @@ use merkle_distributor::state::merkle_distributor::MerkleDistributor;
 use solana_program::instruction::Instruction;
 use solana_rpc_client::rpc_client::RpcClient;
 use solana_sdk::{
-    account::Account, bs58, commitment_config::CommitmentConfig, compute_budget::ComputeBudgetInstruction, signature::{read_keypair_file, Keypair}, signer::Signer, transaction::Transaction
+    account::Account,
+    bs58,
+    commitment_config::CommitmentConfig,
+    compute_budget::ComputeBudgetInstruction,
+    signature::{read_keypair_file, Keypair},
+    signer::Signer,
+    transaction::Transaction,
 };
 use spl_associated_token_account::{
     get_associated_token_address, instruction::create_associated_token_account,
@@ -137,7 +143,6 @@ pub struct SetStakingArgs {
 
     #[clap(long)]
     pub duration: i64,
-
 }
 
 fn main() {
@@ -148,7 +153,13 @@ fn main() {
             process_new_distributor(&args, new_distributor_args);
         }
         Commands::AdminNewClaim => {
-            process_admin_claim(&args, Pubkey::from_str(&"5pT9ijgv2Qpxn4ux4u4crCCJhgAe4w7GoeaCPJKgP4NW").unwrap(), 1500, 1500, 1);
+            process_admin_claim(
+                &args,
+                Pubkey::from_str(&"5pT9ijgv2Qpxn4ux4u4crCCJhgAe4w7GoeaCPJKgP4NW").unwrap(),
+                1500,
+                1500,
+                1,
+            );
         }
         Commands::Claim(claim_args) => {
             process_claim(&args, claim_args);
@@ -170,7 +181,8 @@ fn process_new_claim(args: &Args, claim_args: &ClaimArgs) {
     use dotenv::dotenv;
     dotenv().ok();
 
-    let env_siner_private_key = std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
+    let env_siner_private_key =
+        std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
     let private_key_bytes = bs58::decode(env_siner_private_key).into_vec().unwrap();
 
     let keypair = Keypair::from_bytes(&private_key_bytes).unwrap();
@@ -248,13 +260,19 @@ fn process_new_claim(args: &Args, claim_args: &ClaimArgs) {
     println!("successfully created new claim with signature {signature:#?}");
 }
 
-pub fn call_process_admin_claim(claimant: Pubkey, amount_unlocked: u64, amount_locked: u64, page_index: u8){
+pub fn call_process_admin_claim(
+    claimant: Pubkey,
+    amount_unlocked: u64,
+    amount_locked: u64,
+    page_index: u8,
+) {
     use dotenv::dotenv;
     dotenv().ok();
     let mint = std::env::var("WHITELIST_MINT").expect("WHITELIST_MINT must be set.");
-    let vesting_program = std::env::var("VESTING_PROGRAM_ID").expect("VESTING_PROGRAM_ID must be set.");
+    let vesting_program =
+        std::env::var("VESTING_PROGRAM_ID").expect("VESTING_PROGRAM_ID must be set.");
     let solana_rpc_url = std::env::var("SOLANA_RPC_URL").expect("SOLANA_RPC_URL must be set.");
-    let args: Args = Args{
+    let args: Args = Args {
         command: Commands::AdminNewClaim,
         airdrop_version: 0,
         mint: Pubkey::from_str(&mint).unwrap(),
@@ -267,12 +285,18 @@ pub fn call_process_admin_claim(claimant: Pubkey, amount_unlocked: u64, amount_l
     process_admin_claim(&args, claimant, amount_unlocked, amount_locked, page_index);
 }
 
-
-fn process_admin_claim(args: &Args, claimant: Pubkey, amount_unlocked: u64, amount_locked: u64, page_index: u8) {
+fn process_admin_claim(
+    args: &Args,
+    claimant: Pubkey,
+    amount_unlocked: u64,
+    amount_locked: u64,
+    page_index: u8,
+) {
     use dotenv::dotenv;
     dotenv().ok();
 
-    let env_siner_private_key = std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
+    let env_siner_private_key =
+        std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
     let admin_private_key_bytes = bs58::decode(env_siner_private_key).into_vec().unwrap();
 
     let keypair = Keypair::from_bytes(&admin_private_key_bytes).unwrap();
@@ -280,7 +304,6 @@ fn process_admin_claim(args: &Args, claimant: Pubkey, amount_unlocked: u64, amou
 
     let (distributor, _bump) =
         get_merkle_distributor_pda(&args.program_id, &args.mint, args.airdrop_version);
-
 
     let (page_account_pda, _bump) = get_page_account_pda(&args.program_id, 1);
 
@@ -346,7 +369,8 @@ fn process_claim(args: &Args, claim_args: &ClaimArgs) {
     use dotenv::dotenv;
     dotenv().ok();
 
-    let env_siner_private_key = std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
+    let env_siner_private_key =
+        std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
     let private_key_bytes = bs58::decode(env_siner_private_key).into_vec().unwrap();
 
     let keypair = Keypair::from_bytes(&private_key_bytes).unwrap();
@@ -465,7 +489,8 @@ fn process_new_distributor(args: &Args, new_distributor_args: &NewDistributorArg
     use dotenv::dotenv;
     dotenv().ok();
 
-    let env_siner_private_key = std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
+    let env_siner_private_key =
+        std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
     let private_key_bytes = bs58::decode(env_siner_private_key).into_vec().unwrap();
 
     let keypair = Keypair::from_bytes(&private_key_bytes).unwrap();
@@ -481,7 +506,7 @@ fn process_new_distributor(args: &Args, new_distributor_args: &NewDistributorArg
     //     &args.mint,
     // );
     // let ret_back = Pubkey::from_str("PYsq43ovMAvj3yuiF7jgfcfbCgASapELHKAQPDS6WfU").unwrap();
-    
+
     // let keypair = read_keypair_file(&args.keypair_path).expect("Failed reading keypair file");
 
     let client = RpcClient::new_with_commitment(&args.rpc_url, CommitmentConfig::finalized());
@@ -507,8 +532,6 @@ fn process_new_distributor(args: &Args, new_distributor_args: &NewDistributorArg
     }
 
     println!("creating new distributor with args: {new_distributor_args:#?}");
-
-    
 
     let new_distributor_ix = Instruction {
         program_id: args.program_id,
@@ -621,7 +644,8 @@ fn process_set_admin(args: &Args, set_admin_args: &SetAdminArgs) {
     use dotenv::dotenv;
     dotenv().ok();
 
-    let env_siner_private_key = std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
+    let env_siner_private_key =
+        std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
     let private_key_bytes = bs58::decode(env_siner_private_key).into_vec().unwrap();
 
     let keypair = Keypair::from_bytes(&private_key_bytes).unwrap();
@@ -660,7 +684,8 @@ fn process_set_staking(args: &Args, set_admin_args: &SetStakingArgs) {
     use dotenv::dotenv;
     dotenv().ok();
 
-    let env_siner_private_key = std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
+    let env_siner_private_key =
+        std::env::var("SIGNER_PRIV_KEY").expect("SIGNER_PRIV_KEY must be set.");
     let private_key_bytes = bs58::decode(env_siner_private_key).into_vec().unwrap();
 
     let keypair = Keypair::from_bytes(&private_key_bytes).unwrap();
@@ -681,7 +706,8 @@ fn process_set_staking(args: &Args, set_admin_args: &SetStakingArgs) {
         data: merkle_distributor::instruction::SetStaking {
             staking: Some(set_admin_args.staking_contract),
             duration: set_admin_args.duration,
-        }.data(),
+        }
+        .data(),
     };
 
     let tx = Transaction::new_signed_with_payer(

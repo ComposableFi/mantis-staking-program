@@ -12,11 +12,11 @@ use verify::{get_signed_message, validate_eth_signature};
 use actix_web::{web, App, HttpResponse, HttpServer, Responder};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
-use utoipa_swagger_ui::SwaggerUi;
 use utoipa::{
     openapi::security::{ApiKey, ApiKeyValue, SecurityScheme},
     Modify, OpenApi,
 };
+use utoipa_swagger_ui::SwaggerUi;
 
 #[derive(Serialize, Deserialize, ToSchema, Clone)]
 pub struct SignatureParams {
@@ -34,7 +34,7 @@ pub struct VestingResp {
     pub is_success: bool,
     pub error_message: Option<String>,
     pub page_index: Option<u8>,
-    pub amount_unlocked: u64, 
+    pub amount_unlocked: u64,
     pub amount_locked: u64,
 }
 
@@ -50,9 +50,7 @@ pub struct VestingResp {
         (status = 400, description = "Invalid request parameters")
     )
 )]
-pub async fn submit_signature(
-    signature_params: web::Json<SignatureParams>,
-) -> impl Responder {
+pub async fn submit_signature(signature_params: web::Json<SignatureParams>) -> impl Responder {
     use jito_merkle_tree::csv_entry::CsvEntry;
     use std::path::PathBuf;
     let post_params = signature_params.into_inner();
@@ -80,9 +78,11 @@ pub async fn submit_signature(
     let amount_locked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_locked);
 
     //read data from json file
-    let json_data_from_file = std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
+    let json_data_from_file =
+        std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
     //deserialize the json data
-    let mut dropped_data: Vec<DroppedItem> = serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
+    let mut dropped_data: Vec<DroppedItem> =
+        serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
     //validate that no dublicate claimant is in the dropped list
     //better to use hashmap for this but already started with vector so need to validate that no dublicate claimant is in the dropped list
     let mut seen = HashSet::new();
@@ -99,27 +99,44 @@ pub async fn submit_signature(
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
     }
-    fn exists_data_in_file(path_to_drop_file: &str, search: String) -> bool{
-        let json_data_from_file = std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
+    fn exists_data_in_file(path_to_drop_file: &str, search: String) -> bool {
+        let json_data_from_file =
+            std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
         //deserialize the json data
-        let dropped_data: Vec<DroppedItem> = serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
+        let dropped_data: Vec<DroppedItem> =
+            serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
         let dropped_entity = dropped_data.iter().any(|x| x.address == search);
         dropped_entity
     }
-    fn update_data_in_file(path_to_drop_file: &str, updated_item: DroppedItem){
-        let json_data_from_file = std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
+    fn update_data_in_file(path_to_drop_file: &str, updated_item: DroppedItem) {
+        let json_data_from_file =
+            std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
         //deserialize the json data
-        let mut dropped_data: Vec<DroppedItem> = serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
-        let dropped_entity = dropped_data.iter().find(|x| x.address == updated_item.address).unwrap();
-        let index = dropped_data.iter().position(|x| x.address == updated_item.address).unwrap();
+        let mut dropped_data: Vec<DroppedItem> =
+            serde_json::from_str(&json_data_from_file).expect("Unable to deserialize");
+        let dropped_entity = dropped_data
+            .iter()
+            .find(|x| x.address == updated_item.address)
+            .unwrap();
+        let index = dropped_data
+            .iter()
+            .position(|x| x.address == updated_item.address)
+            .unwrap();
         dropped_data[index] = updated_item;
         let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
         std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
     }
     //find the claimant in the dropped list
-    let dropped_entity = dropped_data.iter().find(|x| x.address == post_params.pubkey);
-    if dropped_entity.is_some() && (dropped_entity.unwrap().success || dropped_entity.unwrap().signature.is_some() ){
-        println!("Claimant already recieved airdrop: {:?}", dropped_entity.unwrap());
+    let dropped_entity = dropped_data
+        .iter()
+        .find(|x| x.address == post_params.pubkey);
+    if dropped_entity.is_some()
+        && (dropped_entity.unwrap().success || dropped_entity.unwrap().signature.is_some())
+    {
+        println!(
+            "Claimant already recieved airdrop: {:?}",
+            dropped_entity.unwrap()
+        );
         let ret = VestingResp {
             is_success: false,
             error_message: Some("Claimant already recieved airdrop".to_string()),
@@ -130,8 +147,12 @@ pub async fn submit_signature(
         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
     }
 
-    let dropped_entity = dropped_data.iter().find(|x| x.solana_address == post_params.message);
-    if dropped_entity.is_some() && (dropped_entity.unwrap().success || dropped_entity.unwrap().signature.is_some() ){
+    let dropped_entity = dropped_data
+        .iter()
+        .find(|x| x.solana_address == post_params.message);
+    if dropped_entity.is_some()
+        && (dropped_entity.unwrap().success || dropped_entity.unwrap().signature.is_some())
+    {
         let error = format!("This solana wallet already linked to this address: {}. Please use another solana wallet", dropped_entity.unwrap().address);
         println!("{}", error.clone());
         let ret = VestingResp {
@@ -161,7 +182,7 @@ pub async fn submit_signature(
         use cli::call_process_admin_claim;
         let claimant = Pubkey::from_str(&post_params.message).unwrap();
 
-        let mut dropped_item = DroppedItem{
+        let mut dropped_item = DroppedItem {
             address: post_params.pubkey.clone(),
             solana_address: post_params.message.clone(),
             // page_index: (dropped_data.len() / 200) as u8 + 1,
@@ -171,13 +192,18 @@ pub async fn submit_signature(
             // page_index: dropped_data.len() as u8 % 200 + 1,
         };
 
-        if !exists_data_in_file(path_to_drop_file, dropped_item.address.clone()){
+        if !exists_data_in_file(path_to_drop_file, dropped_item.address.clone()) {
             dropped_data.push(dropped_item.clone());
             let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
             std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
         }
-        let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, dropped_item.page_index);
-        if !result.0{
+        let result = call_process_admin_claim(
+            claimant,
+            amount_unlocked,
+            amount_locked,
+            dropped_item.page_index,
+        );
+        if !result.0 {
             let ret = VestingResp {
                 is_success: false,
                 error_message: Some("Claim/vesting already exists".to_string()),
@@ -198,18 +224,23 @@ pub async fn submit_signature(
         dropped_item.signature = Some(result.1);
         update_data_in_file(path_to_drop_file, dropped_item);
         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-    // } 
-
+    // }
     } else if post_params.network == 1 {
-        let cosmos_public_without_prefix = post_params.cosmos_public_without_prefix.clone().unwrap();
+        let cosmos_public_without_prefix =
+            post_params.cosmos_public_without_prefix.clone().unwrap();
         let cosmos_address_with_prefix = post_params.pubkey.clone();
         let message = post_params.message.clone();
         let signatures = post_params.signatures.clone();
 
-        let result = verify::cosmos_verify_keplr_sign(cosmos_address_with_prefix, cosmos_public_without_prefix, signatures, message);
+        let result = verify::cosmos_verify_keplr_sign(
+            cosmos_address_with_prefix,
+            cosmos_public_without_prefix,
+            signatures,
+            message,
+        );
 
         if result {
-            let mut droped_item = DroppedItem{
+            let mut droped_item = DroppedItem {
                 address: post_params.pubkey.clone(),
                 solana_address: post_params.message.clone(),
                 // page_index: (dropped_data.len() / 200) as u8 + 1,
@@ -218,7 +249,7 @@ pub async fn submit_signature(
                 signature: None,
             };
 
-            if !exists_data_in_file(path_to_drop_file, droped_item.address.clone()){
+            if !exists_data_in_file(path_to_drop_file, droped_item.address.clone()) {
                 dropped_data.push(droped_item.clone());
                 let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
                 std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
@@ -226,8 +257,13 @@ pub async fn submit_signature(
 
             use cli::call_process_admin_claim;
             let claimant = Pubkey::from_str(&post_params.message).unwrap();
-            let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, droped_item.page_index);
-            if !result.0{
+            let result = call_process_admin_claim(
+                claimant,
+                amount_unlocked,
+                amount_locked,
+                droped_item.page_index,
+            );
+            if !result.0 {
                 let ret = VestingResp {
                     is_success: false,
                     error_message: Some("Claim/vesting already exists".to_string()),
@@ -248,8 +284,7 @@ pub async fn submit_signature(
             droped_item.signature = Some(result.1);
             update_data_in_file(path_to_drop_file, droped_item);
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-        }
-        else{
+        } else {
             let ret = VestingResp {
                 is_success: false,
                 error_message: Some("Invalid cosmos signature".to_string()),
@@ -259,11 +294,16 @@ pub async fn submit_signature(
             };
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
         }
-    }
-    else if post_params.network == 2 {
-        let result = verify::verify_polkadot_signature(post_params.message_bytes.unwrap().as_slice(), post_params.signatures_bytes.unwrap().as_slice(), &post_params.pubkey);
-        if result {
-            let mut dropped_item = DroppedItem{
+    } else if post_params.network == 2 {
+        let msg = post_params.message_bytes.as_deref().unwrap_or_default();
+        let sig = post_params.signatures_bytes.as_deref().unwrap_or_default();
+
+        let result = verify::verify_polkadot_signature(msg, sig, &post_params.pubkey);
+        let result_ed = verify::verify_polkadot_signature_ed25519(msg, sig, &post_params.pubkey);
+        let result_ec = verify::verify_polkadot_signature_ecdsa(msg, sig, &post_params.pubkey);
+
+        if result || result_ed || result_ec {
+            let mut dropped_item = DroppedItem {
                 address: post_params.pubkey.clone(),
                 solana_address: post_params.message.clone(),
                 // page_index: (dropped_data.len() / 200) as u8 + 1,
@@ -272,7 +312,7 @@ pub async fn submit_signature(
                 signature: None,
             };
 
-            if !exists_data_in_file(path_to_drop_file, dropped_item.address.clone()){
+            if !exists_data_in_file(path_to_drop_file, dropped_item.address.clone()) {
                 dropped_data.push(dropped_item.clone());
                 let json_data = serde_json::to_string(&dropped_data).expect("Unable to serialize");
                 std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
@@ -280,8 +320,13 @@ pub async fn submit_signature(
 
             use cli::call_process_admin_claim;
             let claimant = Pubkey::from_str(&post_params.message).unwrap();
-            let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, dropped_item.page_index);
-            if !result.0{
+            let result = call_process_admin_claim(
+                claimant,
+                amount_unlocked,
+                amount_locked,
+                dropped_item.page_index,
+            );
+            if !result.0 {
                 let ret = VestingResp {
                     is_success: false,
                     error_message: Some("Claim/vesting already exists".to_string()),
@@ -302,8 +347,7 @@ pub async fn submit_signature(
             dropped_item.signature = Some(result.1);
             update_data_in_file(path_to_drop_file, dropped_item);
             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
-        }
-        else{
+        } else {
             let ret = VestingResp {
                 is_success: false,
                 error_message: Some("Invalid polkadot signature".to_string()),
@@ -316,7 +360,9 @@ pub async fn submit_signature(
     }
     let ret = VestingResp {
         is_success: false,
-        error_message: Some("Invalid network. 0 for ethereum, 1 for cosmos, 2 for polkadot".to_string()),
+        error_message: Some(
+            "Invalid network. 0 for ethereum, 1 for cosmos, 2 for polkadot".to_string(),
+        ),
         page_index: Some(1),
         amount_locked: 0,
         amount_unlocked: 0,
@@ -325,7 +371,7 @@ pub async fn submit_signature(
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct DroppedItem{
+pub struct DroppedItem {
     pub address: String, //cosmos/eth/polkadot address
     pub solana_address: String,
     pub success: bool,
@@ -349,9 +395,7 @@ fn ui_amount_to_token_amount(amount: f64) -> u64 {
         (status = 400, description = "Invalid request parameters")
     )
 )]
-pub async fn get_submit_signature(
-    query: web::Query<SignatureParams>,
-) -> impl Responder {
+pub async fn get_submit_signature(query: web::Query<SignatureParams>) -> impl Responder {
     // let path_to_drop_file = "/data/mantis-indexer/mantis-indexer/dropped.json";
     // let file_to_drop_csv = "/data/mantis-indexer/mantis-indexer/ethcosmosclaimprod.csv";
     // let post_params = query.into_inner();
@@ -383,8 +427,6 @@ pub async fn get_submit_signature(
     //             return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
     //         }
 
-            
-
     //         //read data from json file
     //         let json_data_from_file = std::fs::read_to_string(path_to_drop_file).expect("Unable to read file");
     //         //deserialize the json data
@@ -411,7 +453,7 @@ pub async fn get_submit_signature(
 
     //         let amount_unlocked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_unlocked);
     //         let amount_locked = ui_amount_to_token_amount(claimant_entity.unwrap().amount_locked);
-            
+
     //         std::fs::write(path_to_drop_file, json_data).expect("Unable to write file");
     //         let result = call_process_admin_claim(claimant, amount_unlocked, amount_locked, 1);
     //         if !result{
@@ -443,7 +485,7 @@ pub async fn get_submit_signature(
     //         };
     //         return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
     //     }
-    // } 
+    // }
     // // else if post_params.network == 2 {
     // //     let result = verify::verify_polkadot_signature(&post_params.message.as_bytes(), &post_params.signatures.as_bytes(), &post_params.pubkey);
     // //     let result2 = verify::verify_polkadot_signature_ed25519(&post_params.message.as_bytes(), &post_params.signatures.as_bytes(), &post_params.pubkey);
@@ -546,7 +588,9 @@ pub async fn get_submit_signature(
     // // }
     let ret = VestingResp {
         is_success: false,
-        error_message: Some("Invalid network. 0 for ethereum, 1 for cosmos, 2 for polkadot".to_string()),
+        error_message: Some(
+            "Invalid network. 0 for ethereum, 1 for cosmos, 2 for polkadot".to_string(),
+        ),
         page_index: Some(1),
         amount_locked: 0,
         amount_unlocked: 0,
@@ -554,34 +598,13 @@ pub async fn get_submit_signature(
     return HttpResponse::Ok().body(serde_json::to_string(&ret).unwrap());
 }
 
-#[utoipa::path(
-    get,
-    path = "/vesting/domain/status",
-    params(
-       
-    ),
-    responses(
-        
-    )
-)]
-pub async fn status(
-) -> impl Responder {
+#[utoipa::path(get, path = "/vesting/domain/status", params(), responses())]
+pub async fn status() -> impl Responder {
     return HttpResponse::Ok().body("Vesting Service are active and ready to accept requests");
-    
 }
 
-#[utoipa::path(
-    get,
-    path = "/vesting/domain/settestvesting",
-    params(
-       
-    ),
-    responses(
-        
-    )
-)]
-pub async fn set_test_vesting(
-) -> impl Responder {
+#[utoipa::path(get, path = "/vesting/domain/settestvesting", params(), responses())]
+pub async fn set_test_vesting() -> impl Responder {
     use cli::call_process_admin_claim;
     let claimant = Pubkey::from_str("5pT9ijgv2Qpxn4ux4u4crCCJhgAe4w7GoeaCPJKgP4NW").unwrap();
     call_process_admin_claim(claimant, 1500, 1500, 1);
@@ -592,7 +615,10 @@ pub async fn set_test_vesting(
 async fn main() -> std::io::Result<()> {
     dotenv::dotenv().ok();
 
-    let port = std::env::var("PORT").unwrap_or("3125".to_string()).parse().unwrap();
+    let port = std::env::var("PORT")
+        .unwrap_or("3125".to_string())
+        .parse()
+        .unwrap();
 
     let address = std::env::var("ADDRESS").unwrap_or("0.0.0.0".to_string());
 

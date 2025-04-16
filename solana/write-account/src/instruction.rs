@@ -62,10 +62,8 @@ impl<'a> WriteIter<'a> {
         data: Vec<u8>,
     ) -> Result<(Self, Pubkey, u8)> {
         check_seed(seed)?;
-        let (write_account, bump) = Pubkey::find_program_address(
-            &[payer.as_ref(), seed],
-            write_program,
-        );
+        let (write_account, bump) =
+            Pubkey::find_program_address(&[payer.as_ref(), seed], write_program);
         let iter = Self {
             write_program,
             payer,
@@ -144,10 +142,9 @@ pub fn free(
     buf[seed.len() + 2] = bump;
 
     let write_account = match write_account {
-        None => Pubkey::create_program_address(
-            &[payer.as_ref(), seed, &[bump]],
-            &write_program_id,
-        )?,
+        None => {
+            Pubkey::create_program_address(&[payer.as_ref(), seed, &[bump]], &write_program_id)?
+        }
         Some(acc) => acc,
     };
 

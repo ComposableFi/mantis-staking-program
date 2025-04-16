@@ -30,8 +30,7 @@ impl PubKey {
 impl<'a> TryFrom<&'a [u8]> for &'a PubKey {
     type Error = core::array::TryFromSliceError;
     fn try_from(bytes: &'a [u8]) -> Result<Self, Self::Error> {
-        <&[u8; PubKey::LENGTH]>::try_from(bytes)
-            .map(bytemuck::TransparentWrapper::wrap_ref)
+        <&[u8; PubKey::LENGTH]>::try_from(bytes).map(bytemuck::TransparentWrapper::wrap_ref)
     }
 }
 
@@ -42,7 +41,9 @@ impl From<solana_program::pubkey::Pubkey> for PubKey {
 }
 
 impl From<PubKey> for solana_program::pubkey::Pubkey {
-    fn from(pubkey: PubKey) -> Self { Self::from(pubkey.0) }
+    fn from(pubkey: PubKey) -> Self {
+        Self::from(pubkey.0)
+    }
 }
 
 impl PartialEq<solana_program::pubkey::Pubkey> for PubKey {
@@ -52,7 +53,9 @@ impl PartialEq<solana_program::pubkey::Pubkey> for PubKey {
 }
 
 impl PartialEq<PubKey> for solana_program::pubkey::Pubkey {
-    fn eq(&self, other: &PubKey) -> bool { self.as_ref() == &other.0[..] }
+    fn eq(&self, other: &PubKey) -> bool {
+        self.as_ref() == &other.0[..]
+    }
 }
 
 #[cfg(feature = "guest")]
@@ -60,7 +63,9 @@ impl guestchain::PubKey for PubKey {
     type Signature = Signature;
 
     #[inline]
-    fn as_bytes(&self) -> alloc::borrow::Cow<'_, [u8]> { (&self.0[..]).into() }
+    fn as_bytes(&self) -> alloc::borrow::Cow<'_, [u8]> {
+        (&self.0[..]).into()
+    }
     #[inline]
     fn from_bytes(bytes: &[u8]) -> Result<Self, guestchain::BadFormat> {
         Ok(Self(bytes.try_into()?))
@@ -94,15 +99,16 @@ impl Signature {
 impl<'a> TryFrom<&'a [u8]> for &'a Signature {
     type Error = core::array::TryFromSliceError;
     fn try_from(bytes: &'a [u8]) -> Result<Self, Self::Error> {
-        <&[u8; Signature::LENGTH]>::try_from(bytes)
-            .map(bytemuck::TransparentWrapper::wrap_ref)
+        <&[u8; Signature::LENGTH]>::try_from(bytes).map(bytemuck::TransparentWrapper::wrap_ref)
     }
 }
 
 #[cfg(feature = "guest")]
 impl guestchain::Signature for Signature {
     #[inline]
-    fn as_bytes(&self) -> alloc::borrow::Cow<'_, [u8]> { (&self.0[..]).into() }
+    fn as_bytes(&self) -> alloc::borrow::Cow<'_, [u8]> {
+        (&self.0[..]).into()
+    }
     #[inline]
     fn from_bytes(bytes: &[u8]) -> Result<Self, guestchain::BadFormat> {
         Ok(Self(bytes.try_into()?))

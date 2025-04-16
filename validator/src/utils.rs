@@ -35,12 +35,8 @@ macro_rules! skip_fail {
 }
 
 fn project_dirs() -> ProjectDirs {
-    ProjectDirs::from(
-        "com",
-        "Composable Finance",
-        "Solana Guest Chain Validator",
-    )
-    .expect("Invalid Home directory!")
+    ProjectDirs::from("com", "Composable Finance", "Solana Guest Chain Validator")
+        .expect("Invalid Home directory!")
 }
 
 pub fn config_file() -> PathBuf {
@@ -51,7 +47,10 @@ pub fn config_file() -> PathBuf {
 }
 
 pub fn setup_logging(log_level: log::LevelFilter) {
-    env_logger::builder().filter_level(log_level).format_timestamp(None).init();
+    env_logger::builder()
+        .filter_level(log_level)
+        .format_timestamp(None)
+        .init();
 }
 
 fn new_ed25519_instruction_with_signature(
@@ -125,9 +124,7 @@ pub fn submit_call(
     for tries in 0..max_retries {
         tx = program
             .request()
-            .instruction(ComputeBudgetInstruction::set_compute_unit_limit(
-                150_000,
-            ))
+            .instruction(ComputeBudgetInstruction::set_compute_unit_limit(150_000))
             .instruction(ComputeBudgetInstruction::set_compute_unit_price(
                 *priority_fees,
             ))
@@ -140,11 +137,12 @@ pub fn submit_call(
                 sender: validator.pubkey(),
                 chain,
                 trie,
-                ix_sysvar:
-                    anchor_lang::solana_program::sysvar::instructions::ID,
+                ix_sysvar: anchor_lang::solana_program::sysvar::instructions::ID,
                 system_program: system_program::ID,
             })
-            .args(instruction::SignBlock { signature: signature.into() })
+            .args(instruction::SignBlock {
+                signature: signature.into(),
+            })
             .payer(validator.clone())
             .signer(validator)
             .send();
@@ -175,9 +173,7 @@ pub fn submit_generate_block_call(
             .instruction(ComputeBudgetInstruction::set_compute_unit_price(
                 *priority_fees,
             ))
-            .instruction(ComputeBudgetInstruction::set_compute_unit_limit(
-                300_000,
-            ))
+            .instruction(ComputeBudgetInstruction::set_compute_unit_limit(300_000))
             .accounts(accounts::Chain {
                 sender: validator.pubkey(),
                 chain,

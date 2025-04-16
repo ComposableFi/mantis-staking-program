@@ -85,12 +85,10 @@ impl ibc::Module for IbcStorage<'_, '_> {
         // Create and initialize the escrow sub-account for this channel.
 
         // Call default implementation.
-        ibc::apps::transfer::module::on_chan_open_confirm_validate(
-            self, port_id, channel_id,
-        )
-        .map_err(|e| ibc::ChannelError::AppModule {
-            description: e.to_string(),
-        })
+        ibc::apps::transfer::module::on_chan_open_confirm_validate(self, port_id, channel_id)
+            .map_err(|e| ibc::ChannelError::AppModule {
+                description: e.to_string(),
+            })
     }
 
     fn on_chan_close_init_validate(
@@ -98,12 +96,11 @@ impl ibc::Module for IbcStorage<'_, '_> {
         port_id: &ibc::PortId,
         channel_id: &ibc::ChannelId,
     ) -> Result<(), ibc::ChannelError> {
-        ibc::apps::transfer::module::on_chan_close_init_validate(
-            self, port_id, channel_id,
+        ibc::apps::transfer::module::on_chan_close_init_validate(self, port_id, channel_id).map_err(
+            |e| ibc::ChannelError::AppModule {
+                description: e.to_string(),
+            },
         )
-        .map_err(|e| ibc::ChannelError::AppModule {
-            description: e.to_string(),
-        })
     }
 
     fn on_chan_close_confirm_validate(
@@ -111,12 +108,10 @@ impl ibc::Module for IbcStorage<'_, '_> {
         port_id: &ibc::PortId,
         channel_id: &ibc::ChannelId,
     ) -> Result<(), ibc::ChannelError> {
-        ibc::apps::transfer::module::on_chan_close_confirm_validate(
-            self, port_id, channel_id,
-        )
-        .map_err(|e| ibc::ChannelError::AppModule {
-            description: e.to_string(),
-        })
+        ibc::apps::transfer::module::on_chan_close_confirm_validate(self, port_id, channel_id)
+            .map_err(|e| ibc::ChannelError::AppModule {
+                description: e.to_string(),
+            })
     }
 
     fn on_recv_packet_execute(
@@ -129,25 +124,19 @@ impl ibc::Module for IbcStorage<'_, '_> {
             str::from_utf8(packet.data.as_ref()).expect("Invalid packet data")
         );
         let ft_packet_data =
-            serde_json::from_slice::<FtPacketData>(&packet.data)
-                .expect("Invalid packet data");
+            serde_json::from_slice::<FtPacketData>(&packet.data).expect("Invalid packet data");
         let maybe_ft_packet = ibc::Packet {
             data: serde_json::to_string(
-                &PacketData::try_from(FungibleTokenPacketData::from(
-                    ft_packet_data,
-                ))
-                .expect("Invalid packet data"),
+                &PacketData::try_from(FungibleTokenPacketData::from(ft_packet_data))
+                    .expect("Invalid packet data"),
             )
             .expect("Invalid packet data")
             .into_bytes(),
             ..packet.clone()
         };
-        let (extras, ack) = ibc::apps::transfer::module::on_recv_packet_execute(
-            self,
-            &maybe_ft_packet,
-        );
-        let ack_status = str::from_utf8(ack.as_bytes())
-            .expect("Invalid acknowledgement string");
+        let (extras, ack) =
+            ibc::apps::transfer::module::on_recv_packet_execute(self, &maybe_ft_packet);
+        let ack_status = str::from_utf8(ack.as_bytes()).expect("Invalid acknowledgement string");
         msg!("ibc::Packet acknowledgement: {}", ack_status);
         (extras, ack)
     }
@@ -164,7 +153,9 @@ impl ibc::Module for IbcStorage<'_, '_> {
             acknowledgement,
             relayer,
         )
-        .map_err(|e| ibc::PacketError::AppModule { description: e.to_string() })
+        .map_err(|e| ibc::PacketError::AppModule {
+            description: e.to_string(),
+        })
     }
 
     fn on_timeout_packet_validate(
@@ -172,10 +163,11 @@ impl ibc::Module for IbcStorage<'_, '_> {
         packet: &ibc::Packet,
         relayer: &ibc::Signer,
     ) -> Result<(), ibc::PacketError> {
-        ibc::apps::transfer::module::on_timeout_packet_validate(
-            self, packet, relayer,
+        ibc::apps::transfer::module::on_timeout_packet_validate(self, packet, relayer).map_err(
+            |e| ibc::PacketError::AppModule {
+                description: e.to_string(),
+            },
         )
-        .map_err(|e| ibc::PacketError::AppModule { description: e.to_string() })
     }
 
     fn on_chan_open_init_execute(
@@ -230,22 +222,19 @@ impl ibc::Module for IbcStorage<'_, '_> {
         acknowledgement: &ibc::Acknowledgement,
         relayer: &ibc::Signer,
     ) -> (ibc::ModuleExtras, Result<(), ibc::PacketError>) {
-        let result =
-            ibc::apps::transfer::module::on_acknowledgement_packet_execute(
-                self,
-                packet,
-                acknowledgement,
-                relayer,
-            );
-
-        let status = serde_json::from_slice::<ibc::AcknowledgementStatus>(
-            acknowledgement.as_bytes(),
+        let result = ibc::apps::transfer::module::on_acknowledgement_packet_execute(
+            self,
+            packet,
+            acknowledgement,
+            relayer,
         );
+
+        let status =
+            serde_json::from_slice::<ibc::AcknowledgementStatus>(acknowledgement.as_bytes());
         let success = if let Ok(status) = status {
             status.is_successful()
         } else {
-            let description =
-                ibc::TokenTransferError::AckDeserialization.to_string();
+            let description = ibc::TokenTransferError::AckDeserialization.to_string();
             return (
                 ibc::ModuleExtras::empty(),
                 Err(ibc::PacketError::AppModule { description }),
@@ -259,10 +248,8 @@ impl ibc::Module for IbcStorage<'_, '_> {
             let private = &store.private;
             let receiver = accounts.receiver.clone().unwrap();
             let fee_collector = accounts.fee_collector.clone().unwrap();
-            **fee_collector.try_borrow_mut_lamports().unwrap() -=
-                private.fee_in_lamports;
-            **receiver.try_borrow_mut_lamports().unwrap() +=
-                private.fee_in_lamports;
+            **fee_collector.try_borrow_mut_lamports().unwrap() -= private.fee_in_lamports;
+            **receiver.try_borrow_mut_lamports().unwrap() += private.fee_in_lamports;
         }
 
         (
@@ -278,9 +265,7 @@ impl ibc::Module for IbcStorage<'_, '_> {
         packet: &ibc::Packet,
         relayer: &ibc::Signer,
     ) -> (ibc::ModuleExtras, Result<(), ibc::PacketError>) {
-        let result = ibc::apps::transfer::module::on_timeout_packet_execute(
-            self, packet, relayer,
-        );
+        let result = ibc::apps::transfer::module::on_timeout_packet_execute(self, packet, relayer);
         // refund the fee as the timeout has been successfully processed
         if result.1.is_ok() {
             let store = self.borrow();
@@ -288,10 +273,8 @@ impl ibc::Module for IbcStorage<'_, '_> {
             let private = &store.private;
             let receiver = accounts.receiver.clone().unwrap();
             let fee_collector = accounts.fee_collector.clone().unwrap();
-            **fee_collector.try_borrow_mut_lamports().unwrap() -=
-                private.fee_in_lamports;
-            **receiver.try_borrow_mut_lamports().unwrap() +=
-                private.fee_in_lamports;
+            **fee_collector.try_borrow_mut_lamports().unwrap() -= private.fee_in_lamports;
+            **receiver.try_borrow_mut_lamports().unwrap() += private.fee_in_lamports;
         }
         (
             result.0,

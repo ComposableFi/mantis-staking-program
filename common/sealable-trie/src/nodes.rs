@@ -156,7 +156,9 @@ impl<'a, P, S> Node<'a, P, S> {
         };
 
         let len = match self {
-            Node::Branch { children: [left, right] } => {
+            Node::Branch {
+                children: [left, right],
+            } => {
                 let (left, right) = (parts(left), parts(right));
                 // tag = 0b0000_00xy where x and y indicate whether left and
                 // right children respectively are value references.
@@ -197,9 +199,9 @@ impl<'a> Node<'a> {
     /// length (either empty or too long).
     pub fn encode(&self) -> RawNode {
         match self {
-            Node::Branch { children: [left, right] } => {
-                RawNode::branch(*left, *right)
-            }
+            Node::Branch {
+                children: [left, right],
+            } => RawNode::branch(*left, *right),
             Node::Extension { key, child } => RawNode::extension(*key, *child),
         }
     }
@@ -236,16 +238,19 @@ impl RawNode {
         let (left, right) = self.halfs();
         let right = Reference::from_raw(right)?;
         Ok(if left[0] & 0x80 == 0 {
-            Node::Branch { children: [Reference::from_raw(left)?, right] }
+            Node::Branch {
+                children: [Reference::from_raw(left)?, right],
+            }
         } else {
-            let key = ExtKey::decode(left, 0x80)
-                .ok_or(DecodeError::BadExtensionKey)?;
+            let key = ExtKey::decode(left, 0x80).ok_or(DecodeError::BadExtensionKey)?;
             Node::Extension { key, child: right }
         })
     }
 
     /// Splits the raw byte representation in two halfs.
-    fn halfs(&self) -> (&[u8; 36], &[u8; 36]) { stdx::split_array_ref(&self.0) }
+    fn halfs(&self) -> (&[u8; 36], &[u8; 36]) {
+        stdx::split_array_ref(&self.0)
+    }
 
     /// Splits the raw byte representation in two halfs.
     fn halfs_mut(&mut self) -> (&mut [u8; 36], &mut [u8; 36]) {
@@ -309,12 +314,8 @@ impl<'a> Reference<'a> {
     /// Encodes the node reference into the buffer.
     fn encode(&self) -> [u8; 36] {
         let (num, hash) = match self {
-            Self::Node(node) => {
-                (node.ptr.map_or(0, |ptr| ptr.get()), node.hash)
-            }
-            Self::Value(value) => {
-                (0x4000_0000 | (u32::from(value.is_sealed) << 29), value.hash)
-            }
+            Self::Node(node) => (node.ptr.map_or(0, |ptr| ptr.get()), node.hash),
+            Self::Value(value) => (0x4000_0000 | (u32::from(value.is_sealed) << 29), value.hash),
         };
         let mut buf = [0; 36];
         let (left, right) = stdx::split_array_mut::<4, 32, 36>(&mut buf);
@@ -327,7 +328,9 @@ impl<'a> Reference<'a> {
 impl<'a, P> NodeRef<'a, P> {
     /// Constructs a new node reference.
     #[inline]
-    pub fn new(ptr: P, hash: &'a CryptoHash) -> Self { Self { ptr, hash } }
+    pub fn new(ptr: P, hash: &'a CryptoHash) -> Self {
+        Self { ptr, hash }
+    }
 }
 
 impl<'a, S> ValueRef<'a, S> {
@@ -337,7 +340,6 @@ impl<'a, S> ValueRef<'a, S> {
         Self { is_sealed, hash }
     }
 }
-
 
 // =============================================================================
 // PartialEq
@@ -357,21 +359,23 @@ where
 {
     fn eq(&self, rhs: &Node<'b, P, S>) -> bool {
         match (self, rhs) {
+            (Node::Branch { children: lhs }, Node::Branch { children: rhs }) => lhs == rhs,
             (
-                Node::Branch { children: lhs },
-                Node::Branch { children: rhs },
-            ) => lhs == rhs,
-            (
-                Node::Extension { key: lhs_key, child: lhs_child },
-                Node::Extension { key: rhs_key, child: rhs_child },
+                Node::Extension {
+                    key: lhs_key,
+                    child: lhs_child,
+                },
+                Node::Extension {
+                    key: rhs_key,
+                    child: rhs_child,
+                },
             ) => lhs_key == rhs_key && lhs_child == rhs_child,
             _ => false,
         }
     }
 }
 
-impl<'a, 'b, P, S> core::cmp::PartialEq<Reference<'b, P, S>>
-    for Reference<'a, P, S>
+impl<'a, 'b, P, S> core::cmp::PartialEq<Reference<'b, P, S>> for Reference<'a, P, S>
 where
     P: PartialEq,
     S: PartialEq,

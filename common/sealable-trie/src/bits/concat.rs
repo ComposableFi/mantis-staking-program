@@ -4,7 +4,6 @@ use lib::u3::U3;
 
 use super::{Owned, Slice};
 
-
 /// Trying to concatenate slices which result in slice whose size is too large.
 ///
 /// Slice’s length must not overflow u16.
@@ -80,20 +79,22 @@ pub enum Error {
 }
 
 impl From<SliceTooLong> for Error {
-    fn from(_: SliceTooLong) -> Error { Error::SliceTooLong }
+    fn from(_: SliceTooLong) -> Error {
+        Error::SliceTooLong
+    }
 }
 
 impl From<MisalignedSlice> for Error {
-    fn from(_: MisalignedSlice) -> Error { Error::Misaligned }
+    fn from(_: MisalignedSlice) -> Error {
+        Error::Misaligned
+    }
 }
-
 
 pub trait Concat<Rhs> {
     type Error: Into<Error>;
 
     fn concat_impl(prefix: Self, suffix: Rhs) -> Result<Owned, Self::Error>;
 }
-
 
 impl<'a> Concat<Slice<'a>> for bool {
     type Error = SliceTooLong;
@@ -135,7 +136,11 @@ impl<'a> Concat<Slice<'a>> for bool {
             bytes[0] |= (0x80 * u8::from(bit)) >> offset;
             bytes
         };
-        Ok(Owned { offset, length, bytes })
+        Ok(Owned {
+            offset,
+            length,
+            bytes,
+        })
     }
 }
 
@@ -160,23 +165,19 @@ impl<'a, 'b> Concat<Slice<'b>> for Slice<'a> {
     /// let got = Owned::concat(prefix, suffix).unwrap();
     /// assert_eq!(Slice::new(&[0, 126], U3::_6, 9).unwrap(), got);
     /// ```
-    fn concat_impl(
-        prefix: Slice<'a>,
-        suffix: Slice<'b>,
-    ) -> Result<Owned, Self::Error> {
-        let length = check_alignment_and_length(
-            prefix.offset,
-            prefix.length,
-            suffix.offset,
-            suffix.length,
-        )?;
+    fn concat_impl(prefix: Slice<'a>, suffix: Slice<'b>) -> Result<Owned, Self::Error> {
+        let length =
+            check_alignment_and_length(prefix.offset, prefix.length, suffix.offset, suffix.length)?;
         // Convert prefix to Owned but with enough spare capacity so that we can
         // append suffix without reallocation.
         let capacity = (u32::from(prefix.offset) + u32::from(length) + 7) / 8;
         let mut bytes = Vec::with_capacity(capacity as usize);
         bytes.extend_from_slice(prefix.bytes());
-        let mut slice =
-            Owned { offset: prefix.offset, length: prefix.length, bytes };
+        let mut slice = Owned {
+            offset: prefix.offset,
+            length: prefix.length,
+            bytes,
+        };
         // Now that we have Owned, delegate work to extend implementation.
         extend_impl(&mut slice, suffix)?;
         Ok(slice)
@@ -184,16 +185,8 @@ impl<'a, 'b> Concat<Slice<'b>> for Slice<'a> {
 }
 
 /// Extends owned slice with given suffix.
-pub(super) fn extend_impl(
-    this: &mut Owned,
-    suffix: Slice,
-) -> Result<(), Error> {
-    check_alignment_and_length(
-        this.offset,
-        this.length,
-        suffix.offset,
-        suffix.length,
-    )?;
+pub(super) fn extend_impl(this: &mut Owned, suffix: Slice) -> Result<(), Error> {
+    check_alignment_and_length(this.offset, this.length, suffix.offset, suffix.length)?;
 
     let bytes = match (this.bytes.last_mut(), suffix.bytes()) {
         (Some(last), &[first, ref rest @ ..]) if suffix.offset != 0 => {
@@ -215,13 +208,9 @@ pub(super) fn extend_impl(
     Ok(())
 }
 
-
 /// Checks that concatenating two slices produces slice whose length doesn’t
 /// overflow `u16`.
-pub(super) fn check_length(
-    pre_len: u16,
-    suf_len: u16,
-) -> Result<u16, SliceTooLong> {
+pub(super) fn check_length(pre_len: u16, suf_len: u16) -> Result<u16, SliceTooLong> {
     pre_len.checked_add(suf_len).ok_or(SliceTooLong)
 }
 
@@ -229,11 +218,7 @@ pub(super) fn check_length(
 ///
 /// Checks that prefix slice’s end bit offset equals suffix slice’s offset.
 /// That is, that `pre_off + pre_len` is congruent to `suf_off`.
-fn check_alignment(
-    pre_off: U3,
-    pre_len: u16,
-    suf_off: U3,
-) -> Result<(), MisalignedSlice> {
+fn check_alignment(pre_off: U3, pre_len: u16, suf_off: U3) -> Result<(), MisalignedSlice> {
     if U3::wrap(pre_len).wrapping_add(pre_off) != suf_off {
         return Err(MisalignedSlice);
     }
@@ -254,7 +239,6 @@ fn check_alignment_and_length(
     check_alignment(pre_off, pre_len, suf_off)?;
     Ok(check_length(pre_len, suf_len)?)
 }
-
 
 #[test]
 fn test_unshift() {

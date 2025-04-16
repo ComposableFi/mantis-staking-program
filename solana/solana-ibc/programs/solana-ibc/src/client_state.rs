@@ -46,8 +46,7 @@ impl AnyClientStateTag {
 
 impl AnyClientState {
     /// Protobuf type URL for Tendermint client state used in Any message.
-    const TENDERMINT_TYPE: &'static str =
-        ibc::tm::TENDERMINT_CLIENT_STATE_TYPE_URL;
+    const TENDERMINT_TYPE: &'static str = ibc::tm::TENDERMINT_CLIENT_STATE_TYPE_URL;
     /// Protobuf type URL for WASM client state used in Any message.
     const WASM_TYPE: &'static str = ibc::wasm::WASM_CLIENT_STATE_TYPE_URL;
     #[cfg(any(test, feature = "mocks"))]
@@ -88,27 +87,18 @@ impl AnyClientState {
     }
 
     /// Decodes protobuf corresponding to specified enum variant.
-    fn from_tagged(
-        tag: AnyClientStateTag,
-        value: Vec<u8>,
-    ) -> Result<Self, String> {
+    fn from_tagged(tag: AnyClientStateTag, value: Vec<u8>) -> Result<Self, String> {
         match tag {
-            AnyClientStateTag::Tendermint => {
-                Protobuf::<ibc::tm::ClientStatePB>::decode_vec(&value)
-                    .map_err(|err| err.to_string())
-                    .map(Self::Tendermint)
-            }
-            AnyClientStateTag::Wasm => {
-                Protobuf::<ibc::wasm::ClientStatePB>::decode_vec(&value)
-                    .map_err(|err| err.to_string())
-                    .map(Self::Wasm)
-            }
+            AnyClientStateTag::Tendermint => Protobuf::<ibc::tm::ClientStatePB>::decode_vec(&value)
+                .map_err(|err| err.to_string())
+                .map(Self::Tendermint),
+            AnyClientStateTag::Wasm => Protobuf::<ibc::wasm::ClientStatePB>::decode_vec(&value)
+                .map_err(|err| err.to_string())
+                .map(Self::Wasm),
             #[cfg(any(test, feature = "mocks"))]
-            AnyClientStateTag::Mock => {
-                Protobuf::<ibc::mock::ClientStatePB>::decode_vec(&value)
-                    .map_err(|err| err.to_string())
-                    .map(Self::Mock)
-            }
+            AnyClientStateTag::Mock => Protobuf::<ibc::mock::ClientStatePB>::decode_vec(&value)
+                .map_err(|err| err.to_string())
+                .map(Self::Mock),
         }
     }
 }
@@ -119,17 +109,12 @@ impl From<ibc::tm::types::ClientState> for AnyClientState {
     }
 }
 
-impl<PK: guestchain::PubKey> From<cf_guest::ClientState<PK>>
-    for AnyClientState
-{
+impl<PK: guestchain::PubKey> From<cf_guest::ClientState<PK>> for AnyClientState {
     fn from(state: cf_guest::ClientState<PK>) -> Self {
         Self::from(ibc::wasm::ClientState {
-            data: prost::Message::encode_to_vec(&cf_guest::proto::Any::from(
-                &state,
-            )),
+            data: prost::Message::encode_to_vec(&cf_guest::proto::Any::from(&state)),
             checksum: Default::default(),
-            latest_height: ibc::Height::new(1, u64::from(state.latest_height))
-                .unwrap(),
+            latest_height: ibc::Height::new(1, u64::from(state.latest_height)).unwrap(),
         })
     }
 }
@@ -137,7 +122,10 @@ impl<PK: guestchain::PubKey> From<cf_guest::ClientState<PK>>
 impl From<AnyClientState> for ibc::Any {
     fn from(value: AnyClientState) -> Self {
         let (_, type_url, value) = value.into_any();
-        ibc::Any { type_url: type_url.into(), value }
+        ibc::Any {
+            type_url: type_url.into(),
+            value,
+        }
     }
 }
 
@@ -145,12 +133,13 @@ impl TryFrom<ibc::Any> for AnyClientState {
     type Error = ibc::ClientError;
 
     fn try_from(raw: ibc::Any) -> Result<Self, Self::Error> {
-        let tag = AnyClientStateTag::from_type_url(raw.type_url.as_str())
-            .ok_or(ibc::ClientError::UnknownClientStateType {
+        let tag = AnyClientStateTag::from_type_url(raw.type_url.as_str()).ok_or(
+            ibc::ClientError::UnknownClientStateType {
                 client_state_type: raw.type_url,
-            })?;
-        Self::from_tagged(tag, raw.value).map_err(|err| {
-            ibc::ClientError::ClientSpecific { description: err.to_string() }
+            },
+        )?;
+        Self::from_tagged(tag, raw.value).map_err(|err| ibc::ClientError::ClientSpecific {
+            description: err.to_string(),
         })
     }
 }
@@ -165,13 +154,10 @@ impl borsh::BorshSerialize for AnyClientState {
 impl borsh::BorshDeserialize for AnyClientState {
     fn deserialize_reader<R: io::Read>(rd: &mut R) -> io::Result<Self> {
         let (tag, value) = <(u8, Vec<u8>)>::deserialize_reader(rd)?;
-        let res = AnyClientStateTag::from_repr(tag)
-            .map(|tag| Self::from_tagged(tag, value));
+        let res = AnyClientStateTag::from_repr(tag).map(|tag| Self::from_tagged(tag, value));
         match res {
             None => Err(format!("invalid AnyClientState tag: {tag}")),
-            Some(Err(err)) => {
-                Err(format!("unable to decode AnyClientState: {err}"))
-            }
+            Some(Err(err)) => Err(format!("unable to decode AnyClientState: {err}")),
             Some(Ok(value)) => Ok(value),
         }
         .map_err(|msg| io::Error::new(io::ErrorKind::InvalidData, msg))
@@ -212,9 +198,7 @@ impl ibc::tm::CommonContext for IbcStorage<'_, '_> {
     }
 }
 
-impl cf_guest::CommonContext<sigverify::ed25519::PubKey>
-    for IbcStorage<'_, '_>
-{
+impl cf_guest::CommonContext<sigverify::ed25519::PubKey> for IbcStorage<'_, '_> {
     type ConversionError = cf_guest::DecodeError;
     type AnyClientState = AnyClientState;
     type AnyConsensusState = AnyConsensusState;
@@ -222,8 +206,8 @@ impl cf_guest::CommonContext<sigverify::ed25519::PubKey>
     fn host_metadata(&self) -> Result<(ibc::Timestamp, ibc::Height)> {
         let timestamp = self.borrow().chain.head()?.timestamp_ns.get();
         let timestamp =
-            ibc::Timestamp::from_nanoseconds(timestamp).map_err(|err| {
-                ibc::ClientError::Other { description: err.to_string() }
+            ibc::Timestamp::from_nanoseconds(timestamp).map_err(|err| ibc::ClientError::Other {
+                description: err.to_string(),
             })?;
 
         let height = u64::from(self.borrow().chain.head()?.block_height);
@@ -266,9 +250,7 @@ impl cf_guest::CommonContext<sigverify::ed25519::PubKey>
             match key.cmp(&height) {
                 Ordering::Less if key >= prev.0 => prev = (key, Some(value)),
                 Ordering::Greater if key <= next.0 => next = (key, Some(value)),
-                Ordering::Equal => {
-                    return value.state().map(cf_guest::Neighbourhood::This)
-                }
+                Ordering::Equal => return value.state().map(cf_guest::Neighbourhood::This),
                 _ => (),
             }
         }

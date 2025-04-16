@@ -55,14 +55,8 @@ pub fn get_claim_status_pda(
     )
 }
 
-pub fn get_page_account_pda(
-    program_id: &Pubkey,
-    page_index: u8,
-) -> (Pubkey, u8) {
-    Pubkey::find_program_address(
-        &[b"pages", &[page_index]],
-        program_id,
-    )
+pub fn get_page_account_pda(program_id: &Pubkey, page_index: u8) -> (Pubkey, u8) {
+    Pubkey::find_program_address(&[b"pages", &[page_index]], program_id)
 }
 
 #[derive(Debug)]
@@ -74,12 +68,7 @@ pub struct MerkleValidationError {
 mod tests {
     use super::*;
     // Helper function to create a tree node
-    fn create_node(
-        claimant: Pubkey,
-        total_unlocked: u64,
-        total_locked: u64,
-        
-    ) -> TreeNode {
+    fn create_node(claimant: Pubkey, total_unlocked: u64, total_locked: u64) -> TreeNode {
         TreeNode {
             claimant,
             proof: None,

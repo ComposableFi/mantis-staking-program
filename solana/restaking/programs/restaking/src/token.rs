@@ -1,15 +1,14 @@
 use anchor_lang::prelude::*;
 use anchor_spl::metadata::mpl_token_metadata::types::DataV2;
 use anchor_spl::metadata::{
-    create_master_edition_v3, create_metadata_accounts_v3,
-    CreateMasterEditionV3, CreateMetadataAccountsV3,
+    create_master_edition_v3, create_metadata_accounts_v3, CreateMasterEditionV3,
+    CreateMetadataAccountsV3,
 };
 use anchor_spl::token::{mint_to, MintTo, Transfer};
 
 use crate::constants::{TOKEN_NAME, TOKEN_SYMBOL, TOKEN_URI};
 use crate::{
-    CancelWithdrawalRequest, Claim, Deposit, Withdraw, WithdrawRewardFunds,
-    WithdrawalRequest,
+    CancelWithdrawalRequest, Claim, Deposit, Withdraw, WithdrawRewardFunds, WithdrawalRequest,
 };
 
 /// Performs token transfer based on the given accounts and amount
@@ -18,11 +17,7 @@ use crate::{
 /// we dont need signed invocation. On the other hand, if
 /// the tokens are transferred from a PDA, then we need signed
 /// invocation
-pub fn transfer(
-    accounts: TransferAccounts<'_>,
-    seeds: &[&[&[u8]]],
-    amount: u64,
-) -> Result<()> {
+pub fn transfer(accounts: TransferAccounts<'_>, seeds: &[&[&[u8]]], amount: u64) -> Result<()> {
     let transfer_instruction = Transfer {
         from: accounts.from,
         to: accounts.to,
@@ -49,11 +44,14 @@ pub fn transfer(
 /// we dont need signed invocation.
 pub fn mint_nft(accounts: MintNftAccounts<'_>) -> Result<()> {
     mint_to(
-        CpiContext::new(accounts.token_program.clone(), MintTo {
-            authority: accounts.mint_authority.clone(),
-            to: accounts.to,
-            mint: accounts.token_mint.clone(),
-        }),
+        CpiContext::new(
+            accounts.token_program.clone(),
+            MintTo {
+                authority: accounts.mint_authority.clone(),
+                to: accounts.to,
+                mint: accounts.token_mint.clone(),
+            },
+        ),
         1, // 1 token
     )?;
 
@@ -87,17 +85,20 @@ pub fn mint_nft(accounts: MintNftAccounts<'_>) -> Result<()> {
     msg!("Run create master edition v3");
 
     create_master_edition_v3(
-        CpiContext::new(accounts.metadata_program, CreateMasterEditionV3 {
-            edition: accounts.edition,
-            mint: accounts.token_mint,
-            update_authority: accounts.update_authority,
-            mint_authority: accounts.mint_authority,
-            payer: accounts.payer,
-            metadata: accounts.metadata,
-            token_program: accounts.token_program,
-            system_program: accounts.system_program,
-            rent: accounts.rent,
-        }),
+        CpiContext::new(
+            accounts.metadata_program,
+            CreateMasterEditionV3 {
+                edition: accounts.edition,
+                mint: accounts.token_mint,
+                update_authority: accounts.update_authority,
+                mint_authority: accounts.mint_authority,
+                payer: accounts.payer,
+                metadata: accounts.metadata,
+                token_program: accounts.token_program,
+                system_program: accounts.system_program,
+                rent: accounts.rent,
+            },
+        ),
         Some(1),
     )?;
     Ok(())

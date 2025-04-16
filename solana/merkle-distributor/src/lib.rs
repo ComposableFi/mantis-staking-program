@@ -79,7 +79,7 @@ pub mod merkle_distributor {
             start_vesting_ts,
             end_vesting_ts,
             clawback_start_ts,
-            staking_contract_address
+            staking_contract_address,
         )
     }
 
@@ -94,10 +94,7 @@ pub mod merkle_distributor {
     }
 
     #[allow(clippy::result_large_err)]
-    pub fn claim_new_claim(
-        ctx: Context<ClaimNewClaim>,
-        _page_index: u8,
-    ) -> Result<()> {
+    pub fn claim_new_claim(ctx: Context<ClaimNewClaim>, _page_index: u8) -> Result<()> {
         handle_claim_new_claim(ctx)
     }
 
@@ -111,7 +108,6 @@ pub mod merkle_distributor {
     ) -> Result<()> {
         handle_admin_new_claim(ctx, amount_unlocked, amount_locked, page_index, claimant)
     }
-
 
     #[allow(clippy::result_large_err)]
     pub fn remove_new_claim(
@@ -145,7 +141,11 @@ pub mod merkle_distributor {
     }
 
     #[allow(clippy::result_large_err)]
-    pub fn set_staking(ctx: Context<SetStaking>, staking: Option<Pubkey>, duration: i64) -> Result<()> {
+    pub fn set_staking(
+        ctx: Context<SetStaking>,
+        staking: Option<Pubkey>,
+        duration: i64,
+    ) -> Result<()> {
         handle_set_staking(ctx, staking, duration)
     }
 
@@ -163,12 +163,11 @@ pub mod merkle_distributor {
         // Check program ID
         let caller_program_id = get_staking_caller(&ctx.accounts.instruction)?;
         let staking_contract = ctx.accounts.distributor.staking_contract_address;
-        if staking_contract.is_some(){
+        if staking_contract.is_some() {
             if caller_program_id != staking_contract.unwrap() {
                 return Err(crate::error::ErrorCode::IncorrectProgramId.into());
             }
         }
-        
 
         // Get the current timestamp
         let current_ts = Clock::get()?.unix_timestamp;
@@ -212,7 +211,8 @@ pub mod merkle_distributor {
                 };
 
                 // Calculate time staked and update the duration
-                let time_staked = current_ts.checked_sub(stake_timestamp_start)
+                let time_staked = current_ts
+                    .checked_sub(stake_timestamp_start)
                     .ok_or(crate::error::ErrorCode::ArithmeticError)?;
                 staked_item.already_staked_duration_time = staked_item
                     .already_staked_duration_time
@@ -292,10 +292,7 @@ pub struct SetStake<'info> {
 
 fn get_staking_caller(ix_sysvar: &AccountInfo) -> Result<Pubkey> {
     let caller_program_id =
-        solana_program::sysvar::instructions::get_instruction_relative(
-            0, ix_sysvar,
-        )?
-        .program_id;
+        solana_program::sysvar::instructions::get_instruction_relative(0, ix_sysvar)?.program_id;
     Ok(caller_program_id)
 }
 

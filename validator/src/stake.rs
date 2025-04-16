@@ -48,16 +48,8 @@ pub fn stake(config: Config, amount: u64, token_mint: Pubkey) {
         &restaking::ID,
     )
     .0;
-    let trie = Pubkey::find_program_address(
-        &[solana_ibc::TRIE_SEED],
-        &solana_ibc_program_id,
-    )
-    .0;
-    let chain = Pubkey::find_program_address(
-        &[solana_ibc::CHAIN_SEED],
-        &solana_ibc_program_id,
-    )
-    .0;
+    let trie = Pubkey::find_program_address(&[solana_ibc::TRIE_SEED], &solana_ibc_program_id).0;
+    let chain = Pubkey::find_program_address(&[solana_ibc::CHAIN_SEED], &solana_ibc_program_id).0;
     let master_edition_account = Pubkey::find_program_address(
         &[
             b"metadata".as_ref(),
@@ -77,23 +69,19 @@ pub fn stake(config: Config, amount: u64, token_mint: Pubkey) {
         &anchor_spl::metadata::ID,
     )
     .0;
-    let depositor_token_account =
-        anchor_spl::associated_token::get_associated_token_address(
-            &validator.pubkey(),
-            &token_mint,
-        );
-    let receipt_token_account =
-        anchor_spl::associated_token::get_associated_token_address(
-            &validator.pubkey(),
-            &receipt_token_key,
-        );
+    let depositor_token_account = anchor_spl::associated_token::get_associated_token_address(
+        &validator.pubkey(),
+        &token_mint,
+    );
+    let receipt_token_account = anchor_spl::associated_token::get_associated_token_address(
+        &validator.pubkey(),
+        &receipt_token_key,
+    );
     log::info!("This is priority fee {:?}", config.priority_fees);
     for tries in 1..6 {
         let tx = program
             .request()
-            .instruction(ComputeBudgetInstruction::set_compute_unit_limit(
-                500_000u32,
-            ))
+            .instruction(ComputeBudgetInstruction::set_compute_unit_limit(500_000u32))
             .instruction(ComputeBudgetInstruction::set_compute_unit_price(
                 config.priority_fees,
             ))
@@ -111,8 +99,7 @@ pub fn stake(config: Config, amount: u64, token_mint: Pubkey) {
                 associated_token_program: anchor_spl::associated_token::ID,
                 system_program: anchor_lang::solana_program::system_program::ID,
                 rent: anchor_lang::solana_program::rent::Rent::id(),
-                instruction:
-                    anchor_lang::solana_program::sysvar::instructions::ID,
+                instruction: anchor_lang::solana_program::sysvar::instructions::ID,
                 master_edition_account,
                 nft_metadata,
             })
@@ -134,7 +121,9 @@ pub fn stake(config: Config, amount: u64, token_mint: Pubkey) {
                 },
             ])
             .args(restaking::instruction::Deposit {
-                service: Service::GuestChain { validator: validator.pubkey() },
+                service: Service::GuestChain {
+                    validator: validator.pubkey(),
+                },
                 amount,
             })
             .payer(validator.clone())

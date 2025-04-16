@@ -168,9 +168,7 @@ impl Config {
             return Err(UpdateConfigError::MinQuorumStakeHigherThanTotalStake);
         }
         if min_total_stake < min_quorum_stake {
-            return Err(
-                UpdateConfigError::MinTotalStakeHigherThanMinQuorumStake,
-            );
+            return Err(UpdateConfigError::MinTotalStakeHigherThanMinQuorumStake);
         }
 
         self.min_validators = min_validators;

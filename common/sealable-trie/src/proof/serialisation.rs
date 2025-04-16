@@ -30,9 +30,7 @@ impl BorshSerialize for Proof {
             .and_then(|tag| tag.checked_add(u16::from(actual.is_some())))
             .filter(|tag| *tag < 8192)
             .map(|tag| tag | (u16::from(!membership) << NON_MEMBERSHIP_SHIFT))
-            .ok_or_else(|| {
-                invalid_data(format!("proof too long: {}", items.len()))
-            })?
+            .ok_or_else(|| invalid_data(format!("proof too long: {}", items.len())))?
             .serialize(wr)?;
         if let Some(actual) = actual {
             actual.serialize(wr)?;
@@ -68,9 +66,8 @@ impl BorshDeserialize for Proof {
             true => Item::deserialize_reader(rd).map(ItemOrActual::Item),
             false => ItemOrActual::deserialize_reader(rd),
         }?;
-        let mut items = Vec::with_capacity(
-            len - usize::from(matches!(first, ItemOrActual::Actual(_))),
-        );
+        let mut items =
+            Vec::with_capacity(len - usize::from(matches!(first, ItemOrActual::Actual(_))));
         let actual = match first {
             ItemOrActual::Item(item) => {
                 items.push(item);
@@ -101,9 +98,7 @@ impl BorshDeserialize for Proof {
 impl BorshSerialize for Item {
     fn serialize<W: io::Write>(&self, wr: &mut W) -> io::Result<()> {
         match self {
-            Self::Branch(child) => {
-                (u8::from(child.is_value) << 4, child.hash.as_array())
-            }
+            Self::Branch(child) => (u8::from(child.is_value) << 4, child.hash.as_array()),
             Self::Extension(key_len) => {
                 // to_be_bytes rather than borsh’s serialise because it’s part
                 // of tag so we need to keep most significant byte first.
@@ -129,10 +124,7 @@ impl BorshDeserialize for Item {
 /// as `first`.
 ///
 /// See [`ItemOrActual`] for reasoning behind this function.
-fn deserialize_item_cont(
-    first: u8,
-    rd: &mut impl io::Read,
-) -> io::Result<Item> {
+fn deserialize_item_cont(first: u8, rd: &mut impl io::Read) -> io::Result<Item> {
     match first {
         0x00 | 0x10 => deserialize_owned_ref(rd, first != 0).map(Item::Branch),
         0x20 | 0x21 => {
@@ -154,8 +146,7 @@ impl BorshSerialize for Actual {
         match self {
             Self::Branch(left, right) => {
                 let vv = u8::from(left.is_value) * 2 + u8::from(right.is_value);
-                ((0x80 | vv), left.hash.as_array(), right.hash.as_array())
-                    .serialize(wr)
+                ((0x80 | vv), left.hash.as_array(), right.hash.as_array()).serialize(wr)
             }
             Self::Extension(left, key, child) => {
                 (0x84 | u8::from(child.is_value)).serialize(wr)?;
@@ -165,9 +156,7 @@ impl BorshSerialize for Actual {
                 wr.write_all(key)?;
                 child.hash.as_array().serialize(wr)
             }
-            Self::LookupKeyLeft(left, hash) => {
-                (0x86u8, left, hash.as_array()).serialize(wr)
-            }
+            Self::LookupKeyLeft(left, hash) => (0x86u8, left, hash.as_array()).serialize(wr),
         }
     }
 }
@@ -187,10 +176,7 @@ impl BorshDeserialize for Actual {
 /// function as `first`.
 ///
 /// See [`ItemOrActual`] for reasoning behind this function.
-fn deserialize_actual_cont(
-    first: u8,
-    rd: &mut impl io::Read,
-) -> io::Result<Actual> {
+fn deserialize_actual_cont(first: u8, rd: &mut impl io::Read) -> io::Result<Actual> {
     match first {
         0x80..=0x83 => {
             let left = deserialize_owned_ref(rd, first & 2 != 0)?;
@@ -213,9 +199,9 @@ fn deserialize_actual_cont(
             *head = BorshDeserialize::deserialize_reader(rd)?;
             let tag = u16::from_be_bytes(*head);
             let len = ((tag % 8) + tag / 8 + 7) / 8;
-            let tail = tail.get_mut(..usize::from(len)).ok_or_else(|| {
-                invalid_data(format!("Actual::Extension key too long: {len}"))
-            })?;
+            let tail = tail
+                .get_mut(..usize::from(len))
+                .ok_or_else(|| invalid_data(format!("Actual::Extension key too long: {len}")))?;
             rd.read_exact(tail)?;
             let key = buf[..usize::from(len) + 2].to_vec().into_boxed_slice();
 
@@ -272,10 +258,7 @@ impl BorshDeserialize for ItemOrActual {
 ///
 /// This deserialises an `OwnedRef` with the `is_value` flag provided by the
 /// caller.
-fn deserialize_owned_ref(
-    rd: &mut impl io::Read,
-    is_value: bool,
-) -> io::Result<OwnedRef> {
+fn deserialize_owned_ref(rd: &mut impl io::Read, is_value: bool) -> io::Result<OwnedRef> {
     <_>::deserialize_reader(rd)
         .map(CryptoHash)
         .map(|hash| OwnedRef { is_value, hash })
@@ -286,21 +269,18 @@ fn invalid_data(msg: String) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, msg)
 }
 
-
 #[test]
 fn test_item_borsh() {
     #[track_caller]
     fn test(want_item: Item, want_bytes: &[u8]) {
         let got_bytes = borsh::to_vec(&want_item).unwrap();
-        let got_item =
-            Item::try_from_slice(want_bytes).map_err(|err| err.to_string());
+        let got_item = Item::try_from_slice(want_bytes).map_err(|err| err.to_string());
         assert_eq!(
             (Ok(&want_item), want_bytes),
             (got_item.as_ref(), got_bytes.as_slice()),
         );
 
-        let got = ItemOrActual::try_from_slice(want_bytes)
-            .map_err(|err| err.to_string());
+        let got = ItemOrActual::try_from_slice(want_bytes).map_err(|err| err.to_string());
         assert_eq!(Ok(ItemOrActual::Item(want_item)), got);
     }
 
@@ -317,7 +297,10 @@ fn test_item_borsh() {
                     0, 0, 0, 42, 0, 0, 0, 42, 0, 0, 0, 42, 0, 0, 0, 42,
     ]);
     test(Item::Extension(NonZeroU16::new(42).unwrap()), &[0x20, 42]);
-    test(Item::Extension(NonZeroU16::new(34 * 8).unwrap()), &[0x21, 16]);
+    test(
+        Item::Extension(NonZeroU16::new(34 * 8).unwrap()),
+        &[0x21, 16],
+    );
 }
 
 #[test]
@@ -327,16 +310,14 @@ fn test_actual_borsh() {
     #[track_caller]
     fn test(want_actual: Actual, want_bytes: &[u8]) {
         let got_bytes = borsh::to_vec(&want_actual).unwrap();
-        let got_actual =
-            Actual::try_from_slice(want_bytes).map_err(|err| err.to_string());
+        let got_actual = Actual::try_from_slice(want_bytes).map_err(|err| err.to_string());
 
         assert_eq!(
             (Ok(&want_actual), want_bytes),
             (got_actual.as_ref(), got_bytes.as_slice()),
         );
 
-        let got = ItemOrActual::try_from_slice(want_bytes)
-            .map_err(|err| err.to_string());
+        let got = ItemOrActual::try_from_slice(want_bytes).map_err(|err| err.to_string());
 
         assert_eq!(Ok(ItemOrActual::Actual(want_actual)), got);
     }
@@ -387,13 +368,7 @@ fn test_actual_borsh() {
 
     /* Extension */
 
-    fn make_extension(
-        left: u16,
-        bytes: &[u8],
-        offset: U3,
-        length: u16,
-        is_value: bool,
-    ) -> Actual {
+    fn make_extension(left: u16, bytes: &[u8], offset: U3, length: u16, is_value: bool) -> Actual {
         let key = crate::bits::ExtKey::new(bytes, offset, length).unwrap();
         let mut buf = [0; 36];
         let len = key.encode_into(&mut buf, 0);
@@ -449,8 +424,7 @@ fn test_proof_borsh() {
     #[track_caller]
     fn test(want_proof: Proof, want_bytes: &[u8]) {
         let got_bytes = borsh::to_vec(&want_proof).unwrap();
-        let got_proof =
-            Proof::try_from_slice(want_bytes).map_err(|err| err.to_string());
+        let got_proof = Proof::try_from_slice(want_bytes).map_err(|err| err.to_string());
         assert_eq!(
             (Ok(&want_proof), want_bytes),
             (got_proof.as_ref(), got_bytes.as_slice()),
@@ -461,17 +435,22 @@ fn test_proof_borsh() {
     let actual = Actual::LookupKeyLeft(NonZeroU16::MIN, CryptoHash::test(1));
 
     test(Proof::Positive(super::Membership(vec![])), &[0, 0]);
-    test(Proof::Positive(super::Membership(vec![item.clone()])), &[
-        1, 0, 32, 42,
-    ]);
+    test(
+        Proof::Positive(super::Membership(vec![item.clone()])),
+        &[1, 0, 32, 42],
+    );
     test(
         Proof::Positive(super::Membership(vec![item.clone(), item.clone()])),
         &[2, 0, 32, 42, 32, 42],
     );
-    test(Proof::Negative(super::NonMembership(None, vec![])), &[0, 0x80]);
-    test(Proof::Negative(super::NonMembership(None, vec![item.clone()])), &[
-        1, 0x80, 32, 42,
-    ]);
+    test(
+        Proof::Negative(super::NonMembership(None, vec![])),
+        &[0, 0x80],
+    );
+    test(
+        Proof::Negative(super::NonMembership(None, vec![item.clone()])),
+        &[1, 0x80, 32, 42],
+    );
     #[rustfmt::skip]
     test(
         Proof::Negative(super::NonMembership(

@@ -26,9 +26,7 @@ type Result<T, E> = core::result::Result<T, E>;
 /// stored id can then be compared with the id this index was created for.
 ///
 /// The index is guaranteed to fit `u32` and `usize`.
-#[derive(
-    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, derive_more::Into,
-)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, derive_more::Into)]
 #[into(types(usize, u32, u64))]
 pub struct ClientIdx(Counter);
 
@@ -84,7 +82,9 @@ impl<'a> TryFrom<&'a ibc::ClientId> for ClientIdx {
 
 impl PartialEq<usize> for ClientIdx {
     #[inline]
-    fn eq(&self, rhs: &usize) -> bool { usize::from(*self) == *rhs }
+    fn eq(&self, rhs: &usize) -> bool {
+        usize::from(*self) == *rhs
+    }
 }
 
 // ==== Connection Id ==========================================================
@@ -95,15 +95,7 @@ impl PartialEq<usize> for ClientIdx {
 /// `connection-<counter>`.  Rather than treating the identifier as a string,
 /// we’re parsing the number out and keep only that.
 #[derive(
-    Clone,
-    Copy,
-    PartialEq,
-    Eq,
-    PartialOrd,
-    Ord,
-    Hash,
-    derive_more::Into,
-    derive_more::Display,
+    Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, derive_more::Into, derive_more::Display,
 )]
 #[cfg_attr(
     feature = "borsh",
@@ -127,9 +119,9 @@ impl TryFrom<ibc::ConnectionId> for ConnectionIdx {
 
     #[inline]
     fn try_from(id: ibc::ConnectionId) -> Result<Self, Self::Error> {
-        Counter::from_prefixed(Self::IBC_PREFIX, id.as_str()).map(Self).ok_or(
-            ibc::ConnectionError::ConnectionNotFound { connection_id: id },
-        )
+        Counter::from_prefixed(Self::IBC_PREFIX, id.as_str())
+            .map(Self)
+            .ok_or(ibc::ConnectionError::ConnectionNotFound { connection_id: id })
     }
 }
 
@@ -148,12 +140,16 @@ impl TryFrom<&ibc::ConnectionId> for ConnectionIdx {
 
 impl From<ConnectionIdx> for ibc::ConnectionId {
     #[inline]
-    fn from(idx: ConnectionIdx) -> Self { Self::new(u64::from(idx)) }
+    fn from(idx: ConnectionIdx) -> Self {
+        Self::new(u64::from(idx))
+    }
 }
 
 impl From<&ConnectionIdx> for ibc::ConnectionId {
     #[inline]
-    fn from(idx: &ConnectionIdx) -> Self { Self::new(u64::from(*idx)) }
+    fn from(idx: &ConnectionIdx) -> Self {
+        Self::new(u64::from(*idx))
+    }
 }
 
 impl fmt::Debug for ConnectionIdx {
@@ -171,15 +167,7 @@ impl fmt::Debug for ConnectionIdx {
 /// `channel-<counter>`.  Rather than treating the identifier as a string,
 /// we’re parsing the number out and keep only that.
 #[derive(
-    Clone,
-    Copy,
-    PartialEq,
-    Eq,
-    PartialOrd,
-    Ord,
-    Hash,
-    derive_more::Into,
-    derive_more::Display,
+    Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, derive_more::Into, derive_more::Display,
 )]
 #[cfg_attr(
     feature = "borsh",
@@ -225,12 +213,16 @@ impl TryFrom<&ibc::ChannelId> for ChannelIdx {
 
 impl From<ChannelIdx> for ibc::ChannelId {
     #[inline]
-    fn from(idx: ChannelIdx) -> Self { Self::new(u64::from(idx)) }
+    fn from(idx: ChannelIdx) -> Self {
+        Self::new(u64::from(idx))
+    }
 }
 
 impl From<&ChannelIdx> for ibc::ChannelId {
     #[inline]
-    fn from(idx: &ChannelIdx) -> Self { Self::new(u64::from(*idx)) }
+    fn from(idx: &ChannelIdx) -> Self {
+        Self::new(u64::from(*idx))
+    }
 }
 
 impl fmt::Debug for ChannelIdx {
@@ -262,12 +254,13 @@ pub struct BadPortId;
 impl PortKey {
     /// PortKey which corresponds to port `transfer`.
     #[cfg(test)]
-    const TRANSFER: Self =
-        Self([0xb6, 0xb6, 0xa7, 0xb1, 0xf7, 0xab, 0xff, 0xff, 0xff]);
+    const TRANSFER: Self = Self([0xb6, 0xb6, 0xa7, 0xb1, 0xf7, 0xab, 0xff, 0xff, 0xff]);
 
     /// Borrows the type as underlying byte array.
     #[inline]
-    pub fn as_bytes(&self) -> &[u8; 9] { &self.0 }
+    pub fn as_bytes(&self) -> &[u8; 9] {
+        &self.0
+    }
 
     /// Formats the port identifier in the buffer and returns reference to it as
     /// a string.
@@ -313,7 +306,9 @@ impl TryFrom<&ibc::PortId> for PortKey {
         // base64 character so we can treat the entire 12-character long string
         // as base64-encoded value.
         let mut buf = [b'/'; 12];
-        buf.get_mut(..port_id.len()).ok_or(BadPortId)?.copy_from_slice(port_id);
+        buf.get_mut(..port_id.len())
+            .ok_or(BadPortId)?
+            .copy_from_slice(port_id);
 
         // Decode into 9-byte buffer.
         let mut this = Self([0; 9]);
@@ -327,7 +322,9 @@ impl TryFrom<&ibc::PortId> for PortKey {
 }
 
 impl From<PortKey> for ibc::PortId {
-    fn from(port_key: PortKey) -> Self { Self::from(&port_key) }
+    fn from(port_key: PortKey) -> Self {
+        Self::from(&port_key)
+    }
 }
 
 impl From<&PortKey> for ibc::PortId {
@@ -392,9 +389,7 @@ impl borsh::BorshDeserialize for PortKey {
 /// Meanwhile, the channel identifier is build from IBC identifiers which are of
 /// the form `channel-<number>`.  Rather than treating the identifier as
 /// a string, we’re parsing the number out and keep only that.
-#[derive(
-    Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, derive_more::Display,
-)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, derive_more::Display)]
 #[cfg_attr(
     feature = "borsh",
     derive(borsh::BorshSerialize, borsh::BorshDeserialize)
@@ -422,7 +417,9 @@ impl PortChannelPK {
         })
     }
 
-    pub fn port_id(&self) -> ibc::PortId { ibc::PortId::from(&self.port_key) }
+    pub fn port_id(&self) -> ibc::PortId {
+        ibc::PortId::from(&self.port_key)
+    }
 
     pub fn channel_id(&self) -> ibc::ChannelId {
         ibc::ChannelId::new(self.channel_idx.into())
@@ -435,13 +432,21 @@ pub trait MaybeOwned<T> {
 }
 
 impl<T: Clone> MaybeOwned<T> for &T {
-    fn as_ref(&self) -> &T { self }
-    fn into_owned(self) -> T { (*self).clone() }
+    fn as_ref(&self) -> &T {
+        self
+    }
+    fn into_owned(self) -> T {
+        (*self).clone()
+    }
 }
 
 impl<T> MaybeOwned<T> for T {
-    fn as_ref(&self) -> &T { self }
-    fn into_owned(self) -> T { self }
+    fn as_ref(&self) -> &T {
+        self
+    }
+    fn into_owned(self) -> T {
+        self
+    }
 }
 
 // ==== Counter (inetrnal) =====================================================
@@ -455,9 +460,7 @@ impl<T> MaybeOwned<T> for T {
 /// `usize` is 16-bit.  Since we use counters as indexes within arrays, we need
 /// to make sure that they can be safely cast to `usize`.  This function does
 /// that limiting the counter to the smallest of `u32` or `usize`.
-#[derive(
-    Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, derive_more::Into,
-)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, derive_more::Into)]
 #[cfg_attr(
     feature = "borsh",
     derive(borsh::BorshSerialize, borsh::BorshDeserialize)
@@ -501,7 +504,9 @@ impl Counter {
 
 impl From<Counter> for usize {
     #[inline]
-    fn from(cnt: Counter) -> usize { cnt.0 as usize }
+    fn from(cnt: Counter) -> usize {
+        cnt.0 as usize
+    }
 }
 
 impl core::fmt::Debug for Counter {
@@ -522,8 +527,7 @@ impl core::fmt::Display for Counter {
 
 #[test]
 fn test_client() {
-    let client_type =
-        ibc_core_host_types::identifiers::ClientType::new("foobarbaz").unwrap();
+    let client_type = ibc_core_host_types::identifiers::ClientType::new("foobarbaz").unwrap();
 
     let id = client_type.build_client_id(42);
     assert_eq!(Ok(ClientIdx(Counter(42))), ClientIdx::try_from(id));
@@ -551,24 +555,30 @@ fn test_connection() {
 
     let id = ibc::ConnectionId::new(u64::MAX);
     assert_eq!(
-        Err("no connection was found for the previous connection id provided \
+        Err(
+            "no connection was found for the previous connection id provided \
              `connection-18446744073709551615`"
-            .into()),
+                .into()
+        ),
         idx_try_from(id)
     );
 
     let id = ibc::ConnectionId::from_str("foo-bar-baz").unwrap();
     assert_eq!(
-        Err("no connection was found for the previous connection id provided \
+        Err(
+            "no connection was found for the previous connection id provided \
              `foo-bar-baz`"
-            .into()),
+                .into()
+        ),
         idx_try_from(id)
     );
     let id = ibc::ConnectionId::from_str("channel-42").unwrap();
     assert_eq!(
-        Err("no connection was found for the previous connection id provided \
+        Err(
+            "no connection was found for the previous connection id provided \
              `channel-42`"
-            .into()),
+                .into()
+        ),
         idx_try_from(id)
     );
 }
@@ -602,10 +612,7 @@ fn test_port() {
 
 #[test]
 fn test_port_channel() {
-    fn pk_try_from(
-        port: ibc::PortId,
-        channel: ibc::ChannelId,
-    ) -> Result<PortChannelPK, String> {
+    fn pk_try_from(port: ibc::PortId, channel: ibc::ChannelId) -> Result<PortChannelPK, String> {
         PortChannelPK::try_from(port, channel).map_err(|err| err.to_string())
     }
 
@@ -618,9 +625,11 @@ fn test_port_channel() {
     );
 
     assert_eq!(
-        Err("the channel end (`transfer`, `channel-18446744073709551615`) \
+        Err(
+            "the channel end (`transfer`, `channel-18446744073709551615`) \
              does not exist"
-            .into()),
+                .into()
+        ),
         pk_try_from(ibc::PortId::transfer(), ibc::ChannelId::new(u64::MAX)),
     );
 }
@@ -638,6 +647,8 @@ fn test_port_deserialisation() {
     serialised[8] = 0;
     assert_eq!(
         "invalid port id",
-        PortKey::try_from_slice(&serialised).unwrap_err().to_string()
+        PortKey::try_from_slice(&serialised)
+            .unwrap_err()
+            .to_string()
     );
 }

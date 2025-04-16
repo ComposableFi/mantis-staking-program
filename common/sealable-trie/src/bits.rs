@@ -97,29 +97,29 @@ impl<'a> Slice<'a> {
     /// This is like [`Self::new`] but in addition to all the checks that
     /// constructor does, this one also checks that bits outside of the slice
     /// are all cleared.
-    pub fn new_check_zeros(
-        bytes: &'a [u8],
-        offset: U3,
-        length: u16,
-    ) -> Option<Self> {
+    pub fn new_check_zeros(bytes: &'a [u8], offset: U3, length: u16) -> Option<Self> {
         Self::new(bytes, offset, length).filter(|slice| {
             let (front, back) = Slice::masks(offset, length);
             let used = slice.bytes();
             let first = used.first().copied().unwrap_or_default();
             let last = used.last().copied().unwrap_or_default();
-            (first & !front) == 0 &&
-                (last & !back) == 0 &&
-                bytes[used.len()..].iter().all(|&b| b == 0)
+            (first & !front) == 0
+                && (last & !back) == 0
+                && bytes[used.len()..].iter().all(|&b| b == 0)
         })
     }
 
     /// Returns length of the slice in bits.
     #[inline]
-    pub fn len(&self) -> u16 { self.length }
+    pub fn len(&self) -> u16 {
+        self.length
+    }
 
     /// Returns whether the slice is empty.
     #[inline]
-    pub fn is_empty(&self) -> bool { self.length == 0 }
+    pub fn is_empty(&self) -> bool {
+        self.length == 0
+    }
 
     /// Returns the first bit in the slice advances the slice by one position.
     ///
@@ -238,7 +238,9 @@ impl<'a> Slice<'a> {
     /// may be shorter than 272 bits (i.e. 34 * 8) however it will span full 34
     /// bytes.
     #[inline]
-    pub fn chunks(&self) -> Chunks<'a> { Chunks::new(*self) }
+    pub fn chunks(&self) -> Chunks<'a> {
+        Chunks::new(*self)
+    }
 
     /// Splits slice into two at given index.
     ///
@@ -252,7 +254,8 @@ impl<'a> Slice<'a> {
         // is a valid range.  Since `length ≤ self.length` then `ptr +
         // (self.offset + length / 8) is valid as well`.
         let ptr = unsafe {
-            self.ptr.add((usize::from(self.offset) + usize::from(length)) / 8)
+            self.ptr
+                .add((usize::from(self.offset) + usize::from(length)) / 8)
         };
         let right = Slice {
             offset: self.offset.wrapping_add(length),
@@ -414,9 +417,7 @@ impl<'a> Slice<'a> {
 
             let total_bits_matched = if fst != 0 {
                 fst.leading_zeros()
-            } else if let Some(n) =
-                lhs.iter().zip(rhs.iter()).position(|(a, b)| a != b)
-            {
+            } else if let Some(n) = lhs.iter().zip(rhs.iter()).position(|(a, b)| a != b) {
                 8 + n as u32 * 8 + (lhs[n] ^ rhs[n]).leading_zeros()
             } else {
                 8 + lhs.len() as u32 * 8
@@ -444,7 +445,9 @@ impl<'a> Slice<'a> {
 
     /// Calculates underlying bytes length of the slice.
     #[inline]
-    fn bytes_len(&self) -> usize { bytes_len(self.offset, self.length) }
+    fn bytes_len(&self) -> usize {
+        bytes_len(self.offset, self.length)
+    }
 
     /// Helper method which returns masks for leading and trailing byte.
     ///
@@ -492,7 +495,9 @@ impl From<Slice<'_>> for Owned {
 }
 
 impl From<ExtKey<'_>> for Owned {
-    fn from(key: ExtKey<'_>) -> Self { Self::from(Slice::from(key)) }
+    fn from(key: ExtKey<'_>) -> Self {
+        Self::from(Slice::from(key))
+    }
 }
 
 impl Owned {
@@ -512,16 +517,24 @@ impl Owned {
     ///            Owned::bit(true, U3::_0));
     /// ```
     pub fn bit(bit: bool, offset: U3) -> Self {
-        Self { bytes: alloc::vec![255 * u8::from(bit)], offset, length: 1 }
+        Self {
+            bytes: alloc::vec![255 * u8::from(bit)],
+            offset,
+            length: 1,
+        }
     }
 
     /// Returns length of the slice in bits.
     #[inline]
-    pub fn len(&self) -> u16 { self.length }
+    pub fn len(&self) -> u16 {
+        self.length
+    }
 
     /// Returns whether the slice is empty.
     #[inline]
-    pub fn is_empty(&self) -> bool { self.length == 0 }
+    pub fn is_empty(&self) -> bool {
+        self.length == 0
+    }
 
     /// Borrows the owned slice.
     pub fn as_slice(&self) -> Slice {
@@ -555,10 +568,7 @@ impl Owned {
     /// assert_eq!(Slice::new(&[0, 192], U3::_3, 7).unwrap(),
     ///            Owned::concat(prefix, suffix).unwrap());
     /// ```
-    pub fn concat<T: concat::Concat<U>, U>(
-        prefix: T,
-        suffix: U,
-    ) -> Result<Owned, T::Error> {
+    pub fn concat<T: concat::Concat<U>, U>(prefix: T, suffix: U) -> Result<Owned, T::Error> {
         T::concat_impl(prefix, suffix)
     }
 
@@ -740,29 +750,33 @@ impl core::cmp::PartialEq for Slice<'_> {
         if len == 1 {
             ((lhs[0] ^ rhs[0]) & front & back) == 0
         } else {
-            ((lhs[0] ^ rhs[0]) & front) == 0 &&
-                ((lhs[len - 1] ^ rhs[len - 1]) & back) == 0 &&
-                lhs[1..len - 1] == rhs[1..len - 1]
+            ((lhs[0] ^ rhs[0]) & front) == 0
+                && ((lhs[len - 1] ^ rhs[len - 1]) & back) == 0
+                && lhs[1..len - 1] == rhs[1..len - 1]
         }
     }
 }
 
 impl core::cmp::PartialEq for Owned {
     #[inline]
-    fn eq(&self, other: &Self) -> bool { self.as_slice() == other.as_slice() }
+    fn eq(&self, other: &Self) -> bool {
+        self.as_slice() == other.as_slice()
+    }
 }
 
 impl core::cmp::PartialEq<Slice<'_>> for Owned {
     #[inline]
-    fn eq(&self, other: &Slice) -> bool { &self.as_slice() == other }
+    fn eq(&self, other: &Slice) -> bool {
+        &self.as_slice() == other
+    }
 }
 
 impl core::cmp::PartialEq<Owned> for Slice<'_> {
     #[inline]
-    fn eq(&self, other: &Owned) -> bool { self == &other.as_slice() }
+    fn eq(&self, other: &Owned) -> bool {
+        self == &other.as_slice()
+    }
 }
-
-
 
 impl TryFrom<Slice<'_>> for Vec<u8> {
     type Error = MisalignedSlice;
@@ -795,14 +809,17 @@ impl TryFrom<Owned> for Vec<u8> {
     }
 }
 
-
 impl fmt::Display for Slice<'_> {
     fn fmt(&self, fmtr: &mut fmt::Formatter<'_>) -> fmt::Result {
         use ascii::AsciiChar;
 
         fn fmt(buf: &mut [AsciiChar], mut byte: u8) {
             for ch in buf.iter_mut().rev() {
-                *ch = if byte & 1 == 1 { AsciiChar::_1 } else { AsciiChar::_0 };
+                *ch = if byte & 1 == 1 {
+                    AsciiChar::_1
+                } else {
+                    AsciiChar::_0
+                };
                 byte >>= 1;
             }
         }
@@ -852,11 +869,7 @@ impl fmt::Debug for Owned {
 }
 
 /// Internal function for debug formatting objects objects.
-fn debug_fmt(
-    name: &str,
-    slice: &Slice<'_>,
-    fmtr: &mut fmt::Formatter<'_>,
-) -> fmt::Result {
+fn debug_fmt(name: &str, slice: &Slice<'_>, fmtr: &mut fmt::Formatter<'_>) -> fmt::Result {
     fmtr.debug_struct(name)
         .field("offset", &slice.offset)
         .field("length", &slice.length)
@@ -911,7 +924,12 @@ fn test_display() {
     test("0b111111..", &[0xFF], U3::_0, 6);
     test("0b..1111..", &[0xFF], U3::_2, 4);
     test("0b..111111_11......", &[0xFF, 0xFF], U3::_2, 8);
-    test("0b..111111_11111111_11......", &[0xFF, 0xFF, 0xFF], U3::_2, 16);
+    test(
+        "0b..111111_11111111_11......",
+        &[0xFF, 0xFF, 0xFF],
+        U3::_2,
+        16,
+    );
 
     test("0b10101010", &[0xAA], U3::_0, 8);
     test("0b...0101.", &[0xAA], U3::_3, 4);
@@ -919,12 +937,27 @@ fn test_display() {
 
 #[test]
 fn test_eq() {
-    assert_eq!(Slice::new(&[0xFF], U3::_0, 8), Slice::new(&[0xFF], U3::_0, 8));
-    assert_eq!(Slice::new(&[0xFF], U3::_0, 4), Slice::new(&[0xF0], U3::_0, 4));
-    assert_eq!(Slice::new(&[0xFF], U3::_4, 4), Slice::new(&[0x0F], U3::_4, 4));
+    assert_eq!(
+        Slice::new(&[0xFF], U3::_0, 8),
+        Slice::new(&[0xFF], U3::_0, 8)
+    );
+    assert_eq!(
+        Slice::new(&[0xFF], U3::_0, 4),
+        Slice::new(&[0xF0], U3::_0, 4)
+    );
+    assert_eq!(
+        Slice::new(&[0xFF], U3::_4, 4),
+        Slice::new(&[0x0F], U3::_4, 4)
+    );
 
-    assert_ne!(Slice::new(&[0xFF], U3::_0, 8), Slice::new(&[0xFF], U3::_0, 6));
-    assert_ne!(Slice::new(&[0xFF], U3::_0, 4), Slice::new(&[0xFF], U3::_4, 4));
+    assert_ne!(
+        Slice::new(&[0xFF], U3::_0, 8),
+        Slice::new(&[0xFF], U3::_0, 6)
+    );
+    assert_ne!(
+        Slice::new(&[0xFF], U3::_0, 4),
+        Slice::new(&[0xFF], U3::_4, 4)
+    );
 }
 
 #[cfg(test)]
@@ -938,12 +971,7 @@ mod test_pop {
     const WANT: &str = concat!("11001110", "00011110", "00011111");
     const BYTES: [u8; 3] = [0b1100_1110, 0b0001_1110, 0b0001_1111];
 
-    fn test_case<T>(
-        want: &str,
-        mut slice: T,
-        reverse: bool,
-        pop: fn(&mut T) -> Option<bool>,
-    ) {
+    fn test_case<T>(want: &str, mut slice: T, reverse: bool, pop: fn(&mut T) -> Option<bool>) {
         let got = core::iter::from_fn(move || pop(&mut slice))
             .map(|bit| char::from(b'0' + u8::from(bit)))
             .collect::<String>();
@@ -988,10 +1016,7 @@ mod test_pop {
     /// The invariant in question is that if `bits.length` is zero than
     /// `bits.bytes` is empty.
     #[track_caller]
-    fn check_owned_invariant<R>(
-        bits: &mut Owned,
-        op: impl Fn(&mut Owned) -> R,
-    ) -> R {
+    fn check_owned_invariant<R>(bits: &mut Owned, op: impl Fn(&mut Owned) -> R) -> R {
         let result = op(bits);
         assert_eq!(bits.len() == 0, bits.bytes.is_empty());
         result
@@ -1007,8 +1032,7 @@ mod test_pop {
     #[test]
     fn test_pop_back_slice() {
         let bytes = [
-            7, 182, 182, 167, 177, 247, 171, 255, 255, 255, 0, 0, 0, 0, 0, 0,
-            0, 0, 0, 0, 0, 8,
+            7, 182, 182, 167, 177, 247, 171, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8,
         ];
         let mut key = Slice::from_bytes(&bytes[..]).unwrap();
 

@@ -5,7 +5,6 @@ use anchor_spl::associated_token::AssociatedToken;
 use anchor_spl::token::{Mint, Token, TokenAccount};
 use merkle_distributor::cpi::accounts::SetStake;
 
-
 declare_id!("FaX6Aqph9zpER3HQ3LRmp67z6uu1QWH7dK3XgbydAeYV");
 
 pub const COMMON_SEED: &[u8] = b"common";
@@ -17,7 +16,6 @@ pub const RECEIPT_SEED: &[u8] = b"receipt";
 pub const LST_STAKE_SEED: &[u8] = b"lststake";
 
 pub const STAKE_STATUS: &[u8] = b"stakestatus";
-
 
 pub const RECEIPT_TOKEN_DECIMALS: u8 = 9;
 pub const SOL_DECIMALS: u8 = 9;
@@ -52,12 +50,21 @@ pub mod restaking_v2 {
 
         // validate parameters
         let max_unstaking_period = 3600 * 24 * 30; // 30 days
-        require!(unstaking_period > 0 && unstaking_period <= max_unstaking_period, ErrorCodes::InvalidUnstakingPeriod);
-        
-        require!(epoch_0_start_timestamp_sec > Clock::get()?.unix_timestamp, ErrorCodes::InvalidEpoch0StartTime);
+        require!(
+            unstaking_period > 0 && unstaking_period <= max_unstaking_period,
+            ErrorCodes::InvalidUnstakingPeriod
+        );
+
+        require!(
+            epoch_0_start_timestamp_sec > Clock::get()?.unix_timestamp,
+            ErrorCodes::InvalidEpoch0StartTime
+        );
 
         let max_epoch_duration = 3600 * 24 * 30 * 3; // 90 days
-        require!(epoch_duration > 0 && epoch_duration <= max_epoch_duration, ErrorCodes::InvalidEpochDuration);
+        require!(
+            epoch_duration > 0 && epoch_duration <= max_epoch_duration,
+            ErrorCodes::InvalidEpochDuration
+        );
 
         // assigning parameters
         let common_state = &mut ctx.accounts.common_state;
@@ -134,7 +141,8 @@ pub mod restaking_v2 {
 
         anchor_spl::token::mint_to(cpi_ctx, ls_mantis_amount)?;
 
-        common_state.add_amount_to_next_era_mode_2 = common_state.add_amount_to_next_era_mode_2
+        common_state.add_amount_to_next_era_mode_2 = common_state
+            .add_amount_to_next_era_mode_2
             .checked_add(amount)
             .ok_or(ErrorCodes::MathError)?;
 
@@ -151,7 +159,9 @@ pub mod restaking_v2 {
         let stake_state = &mut ctx.accounts.stake_status;
 
         if stake_state.effect_vesting.unwrap_or(false) {
-            return Err(error!(ErrorCodes::NeedToDepositViaInstructionThatNotifyVestingContract));
+            return Err(error!(
+                ErrorCodes::NeedToDepositViaInstructionThatNotifyVestingContract
+            ));
         }
 
         stake_state.effect_vesting = Some(false); //allow to unbond in function that vesting contract about staking actions on staking(this) contract side
@@ -194,9 +204,9 @@ pub mod restaking_v2 {
             common_state.epoch_0_start_timestamp,
             common_state.epoch_duration,
         );
-        
+
         common_state.add_amount_to_next_era_mode_1 = common_state
-        .add_amount_to_next_era_mode_1
+            .add_amount_to_next_era_mode_1
             .checked_add(amount)
             .ok_or(ErrorCodes::MathError)?;
 
@@ -215,20 +225,23 @@ pub mod restaking_v2 {
     /// Fails if
     /// - token to be staked is not whitelisted
     /// - staker does not have enough tokens
-    pub fn deposit_and_stake_and_vest_mode_1<'a, 'info>(ctx: Context<'a, 'a, 'a, 'info, DepositStakingMode1WithVest<'info>>, amount: u64) -> Result<()> {
+    pub fn deposit_and_stake_and_vest_mode_1<'a, 'info>(
+        ctx: Context<'a, 'a, 'a, 'info, DepositStakingMode1WithVest<'info>>,
+        amount: u64,
+    ) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let stake_state = &mut ctx.accounts.stake_status;
 
         if !stake_state.effect_vesting.unwrap_or(true) {
             // need to continue with the deposit ix that doesn't notify vesting contract.
-            return Err(error!(ErrorCodes::NeedToDepositViaInstructionThatNotNotifyVestingContract));
+            return Err(error!(
+                ErrorCodes::NeedToDepositViaInstructionThatNotNotifyVestingContract
+            ));
         }
 
         stake_state.effect_vesting = Some(true); //need to set this flag to allow unbond only via function that will notify vesting about stop staking actions
-        
-        let stake_token_mint = &ctx.accounts.token_mint.key();
 
-        
+        let stake_token_mint = &ctx.accounts.token_mint.key();
 
         if common_state.whitelisted_token != *stake_token_mint {
             return Err(error!(ErrorCodes::InvalidTokenMint));
@@ -266,15 +279,14 @@ pub mod restaking_v2 {
             .add_amount_to_next_era_mode_1
             .checked_add(amount)
             .ok_or(ErrorCodes::MathError)?;
-        
-        
+
         stake_state.staker = ctx.accounts.staker.key.clone();
         let staker_state = StakerState {
             timestamp: Clock::get()?.unix_timestamp,
             amount: amount,
         };
         stake_state.stake_list.push(staker_state);
-        
+
         let cpi_accounts = SetStake {
             sender: ctx.accounts.staker.to_account_info(),
             distributor: ctx.remaining_accounts[0].clone(),
@@ -388,13 +400,19 @@ pub mod restaking_v2 {
     /// Fails if
     /// - staker does not have enough stake to unbond
     /// - staker did not claim rewards before unbonding in current epoch
-    pub fn unbond_staking_mode_1(ctx: Context<WithdrawStakingMode1>, amount: u64, ignore_claim: bool) -> Result<()> {
+    pub fn unbond_staking_mode_1(
+        ctx: Context<WithdrawStakingMode1>,
+        amount: u64,
+        ignore_claim: bool,
+    ) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let staker_state = &mut ctx.accounts.stake_status;
 
         if staker_state.effect_vesting.unwrap_or(false) {
             // meaning user started staking with vesting mode
-            return Err(error!(ErrorCodes::NeedToUnbondViaInstructionThatNotifyVestingContract));
+            return Err(error!(
+                ErrorCodes::NeedToUnbondViaInstructionThatNotifyVestingContract
+            ));
         }
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
@@ -428,8 +446,7 @@ pub mod restaking_v2 {
         {
             if !ignore_claim {
                 return Err(error!(ErrorCodes::ClaimRewardsBeforeUnstake));
-            }
-            else{
+            } else {
                 staker_state.claim_timestamp = Some(Clock::get()?.unix_timestamp);
             }
         }
@@ -467,13 +484,19 @@ pub mod restaking_v2 {
     /// Fails if
     /// - staker does not have enough stake to unbond
     /// - staker did not claim rewards before unbonding in current epoch
-    pub fn unbond_staking_stop_vesting_mode_1<'a, 'info>(ctx: Context<'a, 'a, 'a, 'info, WithdrawStakingAndStopVestingMode1<'info>>, amount: u64, ignore_claim: bool) -> Result<()> {
+    pub fn unbond_staking_stop_vesting_mode_1<'a, 'info>(
+        ctx: Context<'a, 'a, 'a, 'info, WithdrawStakingAndStopVestingMode1<'info>>,
+        amount: u64,
+        ignore_claim: bool,
+    ) -> Result<()> {
         let common_state = &mut ctx.accounts.common_state;
         let staker_state = &mut ctx.accounts.stake_status;
 
         if !staker_state.effect_vesting.unwrap_or(true) {
             // meaning user started staking with non-vesting mode
-            return Err(error!(ErrorCodes::NeedToUnbondViaInstructionThatNotNotifyVestingContract));
+            return Err(error!(
+                ErrorCodes::NeedToUnbondViaInstructionThatNotNotifyVestingContract
+            ));
         }
 
         let stake_token_mint = &ctx.accounts.token_mint.key();
@@ -507,8 +530,7 @@ pub mod restaking_v2 {
         {
             if !ignore_claim {
                 return Err(error!(ErrorCodes::ClaimRewardsBeforeUnstake));
-            }
-            else{
+            } else {
                 staker_state.claim_timestamp = Some(Clock::get()?.unix_timestamp);
             }
         }
@@ -533,7 +555,8 @@ pub mod restaking_v2 {
             timestamp: Clock::get()?.unix_timestamp,
         });
 
-        common_state.sub_amount_from_next_era_mode_1 = common_state.sub_amount_from_next_era_mode_1
+        common_state.sub_amount_from_next_era_mode_1 = common_state
+            .sub_amount_from_next_era_mode_1
             .checked_add(amount)
             .ok_or(ErrorCodes::MathError)?;
 
@@ -582,7 +605,7 @@ pub mod restaking_v2 {
             if rebonded_amount == amount {
                 break;
             }
-            
+
             let mut unstake_change = common_state.sub_amount_from_next_era_mode_1;
             if i.amount <= amount {
                 rebonded_amount = rebonded_amount
@@ -619,8 +642,9 @@ pub mod restaking_v2 {
             common_state.epoch_0_start_timestamp,
             common_state.epoch_duration,
         );
-        
-        common_state.add_amount_to_next_era_mode_1 = common_state.add_amount_to_next_era_mode_1
+
+        common_state.add_amount_to_next_era_mode_1 = common_state
+            .add_amount_to_next_era_mode_1
             .checked_add(amount)
             .ok_or(ErrorCodes::MathError)?;
 
@@ -730,22 +754,22 @@ pub mod restaking_v2 {
 
         let mut epoch_list = vec![];
         let mut prev = None;
-        if ctx.remaining_accounts.len() > 100{
+        if ctx.remaining_accounts.len() > 100 {
             return Err(error!(ErrorCodes::TooManyEpochAccounts));
         }
         for (index, acc) in ctx.remaining_accounts.iter().enumerate() {
             let epochs_data = acc.data.try_borrow().unwrap();
             let mut epochs_accounts: &[u8] = &epochs_data;
             let mut epochs_account = EpochsAccount::try_deserialize(&mut epochs_accounts).unwrap();
-            if index == 0{
+            if index == 0 {
                 //need to check that passed the next epoch after last claim epoch without skipping any epoch to not let user to lose any epoch's rewards
-                if last_claim_epoch_id.is_none() && epochs_account.epoch_range_index != 1{
+                if last_claim_epoch_id.is_none() && epochs_account.epoch_range_index != 1 {
                     return Err(error!(ErrorCodes::InvalidEpochIndex));
-                }
-                else if last_claim_epoch_id.is_some(){
+                } else if last_claim_epoch_id.is_some() {
                     let last_claimed_epoch_index = last_claim_epoch_id.unwrap();
-                    let epoch_rande_index = last_claimed_epoch_index % ((EPOCH_INDEX_CAPACITY as u64) - 1u64);
-                    if epoch_rande_index as u8 != epochs_account.epoch_range_index{
+                    let epoch_rande_index =
+                        last_claimed_epoch_index % ((EPOCH_INDEX_CAPACITY as u64) - 1u64);
+                    if epoch_rande_index as u8 != epochs_account.epoch_range_index {
                         return Err(error!(ErrorCodes::InvalidEpochIndex));
                     }
                 }
@@ -943,13 +967,11 @@ pub mod restaking_v2 {
 
         let common_state = &mut ctx.accounts.common_state;
 
-        let joined_this_era_mode_1 = common_state
-            .add_amount_to_next_era_mode_1;
+        let joined_this_era_mode_1 = common_state.add_amount_to_next_era_mode_1;
 
         common_state.add_amount_to_next_era_mode_1 = 0;
-            
-        let left_this_era_mode_1 = common_state
-            .sub_amount_from_next_era_mode_1;
+
+        let left_this_era_mode_1 = common_state.sub_amount_from_next_era_mode_1;
 
         common_state.sub_amount_from_next_era_mode_1 = 0;
 
@@ -1031,8 +1053,6 @@ pub mod restaking_v2 {
                 epoch_index
             );
         }
-
-        
 
         Ok(())
     }
@@ -1127,10 +1147,7 @@ pub mod restaking_v2 {
         ctx: Context<UpdateStakingParams>,
         unstaking_period: u64,
     ) -> Result<()> {
-        msg!(
-            "update unbonding period to{}",
-            unstaking_period,
-        );
+        msg!("update unbonding period to{}", unstaking_period,);
         let staking_params = &mut ctx.accounts.common_state;
 
         staking_params.unstaking_period = unstaking_period;
@@ -1308,8 +1325,6 @@ pub struct DepositStakingMode1WithVest<'info> {
     */
     pub token_program: Program<'info, Token>,
     pub associated_token_program: Program<'info, AssociatedToken>,
-
-    
 
     /// The Instructions sysvar.
     ///
@@ -1669,8 +1684,7 @@ impl EpochState {
 
 impl CommonStateStakingMode1 {
     //todo double check
-    pub const LEN: usize =
-        8 + std::mem::size_of::<CommonStateStakingMode1>();
+    pub const LEN: usize = 8 + std::mem::size_of::<CommonStateStakingMode1>();
 }
 
 /// Holds whether or not a claimant has claimed tokens.
@@ -1703,10 +1717,9 @@ pub struct LSTStakeState {
 }
 
 impl LSTStakeState {
-    pub const LEN: usize = 8 + std::mem::size_of::<LSTStakeState>() 
-        + 20 * std::mem::size_of::<StakerState>(); // for unstake_list: Vec<StakerState>
+    pub const LEN: usize =
+        8 + std::mem::size_of::<LSTStakeState>() + 20 * std::mem::size_of::<StakerState>(); // for unstake_list: Vec<StakerState>
 }
-
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone)]
 pub struct StakerState {
@@ -1715,12 +1728,16 @@ pub struct StakerState {
 }
 
 impl StakeState {
-    pub const LEN: usize = 8 + std::mem::size_of::<StakeState>() 
+    pub const LEN: usize = 8 + std::mem::size_of::<StakeState>()
         + 9 * std::mem::size_of::<StakerState>() // for stake_list: Vec<StakerState>
-        + 20 * std::mem::size_of::<StakerState>();    // for unstake_list: Vec<StakerState>
+        + 20 * std::mem::size_of::<StakerState>(); // for unstake_list: Vec<StakerState>
 }
 
-pub fn to_epoch_index(timestamp_sec: i64, epoch_0_start_timestamp_sec: i64, epoch_duration_sec: u64) -> u64 {
+pub fn to_epoch_index(
+    timestamp_sec: i64,
+    epoch_0_start_timestamp_sec: i64,
+    epoch_duration_sec: u64,
+) -> u64 {
     ((timestamp_sec - epoch_0_start_timestamp_sec) / epoch_duration_sec as i64) as u64
 }
 
@@ -1807,7 +1824,7 @@ pub enum ErrorCodes {
     TooManyEpochAccounts,
 
     #[msg("Invalid Vesting Program")]
-    InvalidVestingProgram
+    InvalidVestingProgram,
 }
 
 pub(crate) fn validate_remaining_accounts(

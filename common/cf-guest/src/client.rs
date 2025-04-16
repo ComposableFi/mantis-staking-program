@@ -96,21 +96,27 @@ impl<PK: guestchain::PubKey> ClientState<PK> {
         this
     }
 
-    pub fn frozen(&self) -> Self { Self { is_frozen: true, ..self.clone() } }
+    pub fn frozen(&self) -> Self {
+        Self {
+            is_frozen: true,
+            ..self.clone()
+        }
+    }
 }
 
 impl<PK: guestchain::PubKey> From<ClientState<PK>> for proto::ClientState {
-    fn from(state: ClientState<PK>) -> Self { Self::from(&state) }
+    fn from(state: ClientState<PK>) -> Self {
+        Self::from(&state)
+    }
 }
 
 impl<PK: guestchain::PubKey> From<&ClientState<PK>> for proto::ClientState {
     fn from(state: &ClientState<PK>) -> Self {
-        let prev_epoch_commitment =
-            if state.prev_epoch_commitment == state.epoch_commitment {
-                alloc::vec::Vec::new()
-            } else {
-                state.prev_epoch_commitment.to_vec()
-            };
+        let prev_epoch_commitment = if state.prev_epoch_commitment == state.epoch_commitment {
+            alloc::vec::Vec::new()
+        } else {
+            state.prev_epoch_commitment.to_vec()
+        };
         Self {
             genesis_hash: state.genesis_hash.to_vec(),
             latest_height: state.latest_height.into(),
@@ -132,9 +138,7 @@ impl<PK: guestchain::PubKey> TryFrom<proto::ClientState> for ClientState<PK> {
 impl<PK: guestchain::PubKey> TryFrom<&proto::ClientState> for ClientState<PK> {
     type Error = proto::BadMessage;
     fn try_from(msg: &proto::ClientState) -> Result<Self, Self::Error> {
-        let make_hash = |hash: &[u8]| {
-            CryptoHash::try_from(hash).map_err(|_| proto::BadMessage)
-        };
+        let make_hash = |hash: &[u8]| CryptoHash::try_from(hash).map_err(|_| proto::BadMessage);
 
         let genesis_hash = make_hash(&msg.genesis_hash)?;
         let epoch_commitment = make_hash(&msg.epoch_commitment)?;
@@ -167,23 +171,19 @@ fn test_decode() {
     use prost::Message;
 
     const MESSAGE: [u8; 79] = [
-        10u8, 32, 51, 149, 5, 79, 50, 53, 152, 49, 180, 107, 202, 134, 169,
-        136, 236, 63, 188, 148, 223, 47, 72, 42, 1, 239, 198, 197, 0, 114, 147,
-        202, 130, 249, 16, 211, 7, 24, 128, 128, 144, 202, 210, 198, 14, 34,
-        32, 86, 12, 131, 131, 127, 125, 82, 54, 32, 207, 121, 149, 204, 11,
-        121, 102, 180, 211, 111, 54, 0, 207, 247, 125, 195, 57, 10, 10, 80, 84,
-        86, 152,
+        10u8, 32, 51, 149, 5, 79, 50, 53, 152, 49, 180, 107, 202, 134, 169, 136, 236, 63, 188, 148,
+        223, 47, 72, 42, 1, 239, 198, 197, 0, 114, 147, 202, 130, 249, 16, 211, 7, 24, 128, 128,
+        144, 202, 210, 198, 14, 34, 32, 86, 12, 131, 131, 127, 125, 82, 54, 32, 207, 121, 149, 204,
+        11, 121, 102, 180, 211, 111, 54, 0, 207, 247, 125, 195, 57, 10, 10, 80, 84, 86, 152,
     ];
 
     const GENESIS_HASH: [u8; 32] = [
-        51, 149, 5, 79, 50, 53, 152, 49, 180, 107, 202, 134, 169, 136, 236, 63,
-        188, 148, 223, 47, 72, 42, 1, 239, 198, 197, 0, 114, 147, 202, 130,
-        249,
+        51, 149, 5, 79, 50, 53, 152, 49, 180, 107, 202, 134, 169, 136, 236, 63, 188, 148, 223, 47,
+        72, 42, 1, 239, 198, 197, 0, 114, 147, 202, 130, 249,
     ];
     const EPOCH_COMMITMENT: [u8; 32] = [
-        86, 12, 131, 131, 127, 125, 82, 54, 32, 207, 121, 149, 204, 11, 121,
-        102, 180, 211, 111, 54, 0, 207, 247, 125, 195, 57, 10, 10, 80, 84, 86,
-        152,
+        86, 12, 131, 131, 127, 125, 82, 54, 32, 207, 121, 149, 204, 11, 121, 102, 180, 211, 111,
+        54, 0, 207, 247, 125, 195, 57, 10, 10, 80, 84, 86, 152,
     ];
 
     let want_proto = proto::ClientState {
@@ -208,14 +208,10 @@ fn test_decode() {
     let proto = proto::ClientState::decode(MESSAGE.as_slice()).unwrap();
     assert_eq!(want_proto, proto);
 
-    let state =
-        ClientState::<guestchain::validators::MockPubKey>::try_from(proto)
-            .unwrap();
+    let state = ClientState::<guestchain::validators::MockPubKey>::try_from(proto).unwrap();
     assert_eq!(want_state, state);
 
-    let state = ClientState::<guestchain::validators::MockPubKey>::decode(
-        MESSAGE.as_slice(),
-    )
-    .unwrap();
+    let state =
+        ClientState::<guestchain::validators::MockPubKey>::decode(MESSAGE.as_slice()).unwrap();
     assert_eq!(want_state, state);
 }

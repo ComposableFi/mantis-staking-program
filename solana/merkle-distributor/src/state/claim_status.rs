@@ -18,9 +18,8 @@ pub struct ClaimStatus {
     pub staked_list: Vec<StakedItem>,
 }
 
-#[derive(AnchorSerialize, AnchorDeserialize, Clone)]
-#[derive(InitSpace)]
-pub struct StakedItem{
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, InitSpace)]
+pub struct StakedItem {
     pub stake_timestamp_start: Option<i64>,
     pub stake_amount: u64,
     pub already_staked_duration_time: i64,
@@ -32,18 +31,15 @@ impl ClaimStatus {
     /// Returns amount withdrawable, factoring in unlocked tokens and previous withdraws.
     /// payout is difference between the amount unlocked and the amount withdrawn
     #[allow(clippy::result_large_err)]
-    pub fn amount_withdrawable(
-        &mut self,
-        curr_ts: i64,
-        duration: i64,
-    ) -> Result<u64> {
-
+    pub fn amount_withdrawable(&mut self, curr_ts: i64, duration: i64) -> Result<u64> {
         let mut total_amount_that_staked_enough_for_now = 0;
 
-        for i in self.staked_list.iter_mut(){
+        for i in self.staked_list.iter_mut() {
             let mut total_time_staked = 0;
-            if let Some(time_when_last_staked) = i.stake_timestamp_start{
-                total_time_staked = curr_ts.checked_sub(time_when_last_staked).ok_or(ArithmeticError)?;
+            if let Some(time_when_last_staked) = i.stake_timestamp_start {
+                total_time_staked = curr_ts
+                    .checked_sub(time_when_last_staked)
+                    .ok_or(ArithmeticError)?;
             }
             total_time_staked += i.already_staked_duration_time;
 
@@ -64,7 +60,8 @@ impl ClaimStatus {
             return Ok(0);
         }
 
-        let percentage_to_unlock = total_amount_that_staked_enough_for_now as f64 / self.unlocked_amount as f64;
+        let percentage_to_unlock =
+            total_amount_that_staked_enough_for_now as f64 / self.unlocked_amount as f64;
         let amount = (self.locked_amount as f64 * percentage_to_unlock) as u64;
         return Ok(amount);
     }
@@ -264,10 +261,7 @@ mod tests {
                 staked_list: vec![],
             };
 
-            assert_eq!(
-                claim_status.amount_withdrawable(curr_ts, 0),
-                Ok(expected)
-            );
+            assert_eq!(claim_status.amount_withdrawable(curr_ts, 0), Ok(expected));
         }
     }
 }

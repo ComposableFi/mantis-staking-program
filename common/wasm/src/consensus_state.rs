@@ -15,9 +15,7 @@ impl ConsensusState {
     }
 }
 
-impl ibc_core_client_context::consensus_state::ConsensusState
-    for ConsensusState
-{
+impl ibc_core_client_context::consensus_state::ConsensusState for ConsensusState {
     fn root(&self) -> &ibc_core_commitment_types::commitment::CommitmentRoot {
         todo!()
     }
@@ -35,18 +33,26 @@ impl Protobuf<Any> for ConsensusState {}
 
 impl From<ConsensusState> for proto::ConsensusState {
     fn from(state: ConsensusState) -> Self {
-        Self { data: state.data, timestamp_ns: state.timestamp_ns }
+        Self {
+            data: state.data,
+            timestamp_ns: state.timestamp_ns,
+        }
     }
 }
 
 impl From<&ConsensusState> for proto::ConsensusState {
-    fn from(state: &ConsensusState) -> Self { Self::from(state.clone()) }
+    fn from(state: &ConsensusState) -> Self {
+        Self::from(state.clone())
+    }
 }
 
 impl TryFrom<proto::ConsensusState> for ConsensusState {
     type Error = proto::BadMessage;
     fn try_from(msg: proto::ConsensusState) -> Result<Self, Self::Error> {
-        Ok(ConsensusState { data: msg.data, timestamp_ns: msg.timestamp_ns })
+        Ok(ConsensusState {
+            data: msg.data,
+            timestamp_ns: msg.timestamp_ns,
+        })
     }
 }
 

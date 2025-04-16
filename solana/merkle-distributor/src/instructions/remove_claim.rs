@@ -65,19 +65,22 @@ pub fn handle_remove_claim(ctx: Context<RemoveLocked>, _claimant: Pubkey) -> Res
 
     require!(!distributor.clawed_back, ErrorCode::ClaimExpired);
 
-
     let claim_status = &mut ctx.accounts.claim_status;
 
-    let amount_to_transfer_back = claim_status.locked_amount.checked_sub(claim_status.locked_amount_withdrawn).ok_or(ErrorCode::ArithmeticError)?;
+    let amount_to_transfer_back = claim_status
+        .locked_amount
+        .checked_sub(claim_status.locked_amount_withdrawn)
+        .ok_or(ErrorCode::ArithmeticError)?;
     claim_status.locked_amount_withdrawn = claim_status.locked_amount;
 
-    distributor.max_total_claim =  distributor.max_total_claim.checked_sub(amount_to_transfer_back).ok_or(ErrorCode::ArithmeticError)?;
-
+    distributor.max_total_claim = distributor
+        .max_total_claim
+        .checked_sub(amount_to_transfer_back)
+        .ok_or(ErrorCode::ArithmeticError)?;
 
     if amount_to_transfer_back == 0 {
         return Err(ErrorCode::NothingClaimBack.into());
     }
-
 
     let seeds = [
         b"MerkleDistributor".as_ref(),

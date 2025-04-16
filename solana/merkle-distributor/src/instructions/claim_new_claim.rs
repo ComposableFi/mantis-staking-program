@@ -23,7 +23,7 @@ const LEAF_PREFIX: &[u8] = &[0];
 
 /// [merkle_distributor::new_claim] accounts.
 #[derive(Accounts)]
-#[instruction(page_index: u8)]  //starting from 0
+#[instruction(page_index: u8)] //starting from 0
 pub struct ClaimNewClaim<'info> {
     /// The [MerkleDistributor].
     #[account(mut)]
@@ -85,16 +85,14 @@ pub struct ClaimNewClaim<'info> {
 ///     3. Validate that the remaining accounts are correct
 ///     4. The claimant is present in the page account that is passed as a remaining account
 #[allow(clippy::result_large_err)]
-pub fn handle_claim_new_claim(
-    ctx: Context<ClaimNewClaim>,
-) -> Result<()> {
+pub fn handle_claim_new_claim(ctx: Context<ClaimNewClaim>) -> Result<()> {
     let distributor = &mut ctx.accounts.distributor;
 
     let curr_ts = Clock::get()?.unix_timestamp;
     require!(!distributor.clawed_back, ErrorCode::ClaimExpired);
 
     let claimant_account = &ctx.accounts.claimant;
-    
+
     // require!(ctx.remaining_accounts.len() >= 1, ErrorCode::InvalidRemainingAccountsLength);
     // let acc = ctx.remaining_accounts[0].clone();
     // let epochs_data = acc.data.try_borrow().expect("Expected data to be present");
@@ -118,11 +116,9 @@ pub fn handle_claim_new_claim(
         .iter()
         .find(|x| x.claimant == claimant);
 
-    let Some(claimant_vesting) = claimant_vesting else{
+    let Some(claimant_vesting) = claimant_vesting else {
         return Err(ErrorCode::ClaimantNotFoundInPageAccount.into());
     };
-
-
 
     let amount_locked = claimant_vesting.amount_locked;
     let amount_unlocked = claimant_vesting.amount_unlocked;
@@ -130,8 +126,9 @@ pub fn handle_claim_new_claim(
     let page_account_state = &mut ctx.accounts.page_account_state;
 
     //remove claimant from page account
-    page_account_state.vesting_schedule_200_element.retain(|x| x.claimant != claimant);
-    
+    page_account_state
+        .vesting_schedule_200_element
+        .retain(|x| x.claimant != claimant);
 
     let claim_status = &mut ctx.accounts.claim_status;
 
@@ -188,9 +185,6 @@ pub fn handle_claim_new_claim(
 
     Ok(())
 }
-
-
-
 
 pub(crate) fn validate_remaining_accounts(
     accounts: &[AccountInfo<'_>],

@@ -126,8 +126,7 @@ fn make_trie(small: bool, sealed: bool) -> (TestTrie, &'static [u8]) {
     } else {
         (16, "T9199/qDmjbqYqxaHrGh024lQRuTZcXBisiXCSwfNd4=", 16, 1)
     };
-    let keygen =
-        IterKeyGen::new(KEYS[..keys].iter().map(core::slice::from_ref));
+    let keygen = IterKeyGen::new(KEYS[..keys].iter().map(core::slice::from_ref));
     let trie = if sealed {
         make_sealed_trie_from_keys(keygen, Some((hash, sealed_count)), true)
     } else {
@@ -162,11 +161,15 @@ fn test_seal_small() {
 /// Tests using `set_and_seal` to create a trie with all keys sealed.
 #[cfg(not(miri))]
 #[test]
-fn test_set_and_seal() { make_trie(false, true); }
+fn test_set_and_seal() {
+    make_trie(false, true);
+}
 
 /// Tests using `set_and_seal` to create a small trie with all keys sealed.
 #[test]
-fn test_set_and_seal_small() { make_trie(true, true); }
+fn test_set_and_seal_small() {
+    make_trie(true, true);
+}
 
 fn do_test_del((mut trie, keys): (TestTrie, &[u8]), want_mid_count: usize) {
     let (left, right) = keys.split_at(keys.len() / 2);
@@ -183,11 +186,15 @@ fn do_test_del((mut trie, keys): (TestTrie, &[u8]), want_mid_count: usize) {
 /// Tests deleting all keys of a trie.
 #[cfg(not(miri))]
 #[test]
-fn test_del() { do_test_del(make_trie(false, false), 8); }
+fn test_del() {
+    do_test_del(make_trie(false, false), 8);
+}
 
 /// Tests deleting all keys of a small trie.
 #[test]
-fn test_del_small() { do_test_del(make_trie(true, false), 5); }
+fn test_del_small() {
+    do_test_del(make_trie(true, false), 5);
+}
 
 /// Tests whether deleting a node in between two Extension nodes causes the two
 /// Extension nodes to be rebalanced.
@@ -306,9 +313,10 @@ impl<'a> KeyGen<'a> for RandKeys<'a> {
         Some(self.generate(known))
     }
 
-    fn count(&self) -> Option<usize> { Some(self.count) }
+    fn count(&self) -> Option<usize> {
+        Some(self.count)
+    }
 }
-
 
 #[test]
 fn stress_test() {
@@ -324,8 +332,11 @@ fn stress_test() {
 
     // Now insert and delete keys randomly total of count times.  On average
     // that means count/2 deletions and count/2 new insertions.
-    let mut keys =
-        trie.mapping.keys().map(|key| key.clone()).collect::<Vec<Key>>();
+    let mut keys = trie
+        .mapping
+        .keys()
+        .map(|key| key.clone())
+        .collect::<Vec<Key>>();
     for _ in 0..count {
         let idx = if keys.is_empty() {
             1
@@ -358,8 +369,11 @@ fn stress_test_iter() {
     let count = ((count as f64).sqrt() as usize).max(5);
 
     // Populate the trie
-    let mut rand_keys =
-        RandKeys { buf: &mut [0; 4][..], rng: rand::thread_rng(), count };
+    let mut rand_keys = RandKeys {
+        buf: &mut [0; 4][..],
+        rng: rand::thread_rng(),
+        count,
+    };
     let trie = make_trie_from_keys(&mut rand_keys, None, false);
 
     // Extract created keys.  If we were to look up random prefixes chances are
@@ -393,7 +407,9 @@ struct Key {
 }
 
 impl Key {
-    fn as_bytes(&self) -> &[u8] { &self.buf[..usize::from(self.len)] }
+    fn as_bytes(&self) -> &[u8] {
+        &self.buf[..usize::from(self.len)]
+    }
 }
 
 impl<'a> From<&'a [u8]> for Key {
@@ -410,20 +426,28 @@ impl<'a> From<&'a [u8]> for Key {
 }
 
 impl<'a> From<&'a str> for Key {
-    fn from(key: &'a str) -> Self { Self::from(key.as_bytes()) }
+    fn from(key: &'a str) -> Self {
+        Self::from(key.as_bytes())
+    }
 }
 
 impl core::ops::Deref for Key {
     type Target = [u8];
-    fn deref(&self) -> &[u8] { self.as_bytes() }
+    fn deref(&self) -> &[u8] {
+        self.as_bytes()
+    }
 }
 
 impl alloc::borrow::Borrow<[u8]> for Key {
-    fn borrow(&self) -> &[u8] { self.as_bytes() }
+    fn borrow(&self) -> &[u8] {
+        self.as_bytes()
+    }
 }
 
 impl core::cmp::PartialEq for Key {
-    fn eq(&self, other: &Self) -> bool { self.as_bytes() == other.as_bytes() }
+    fn eq(&self, other: &Self) -> bool {
+        self.as_bytes() == other.as_bytes()
+    }
 }
 
 impl core::cmp::PartialOrd for Key {
@@ -444,7 +468,6 @@ impl core::fmt::Debug for Key {
     }
 }
 
-
 trait KeyGen<'a> {
     fn next(&mut self, known: &HashMap<Key, CryptoHash>) -> Option<&'a [u8]>;
     fn count(&self) -> Option<usize>;
@@ -454,22 +477,27 @@ impl<'a, 'b, T: KeyGen<'b>> KeyGen<'b> for &'a mut T {
     fn next(&mut self, known: &HashMap<Key, CryptoHash>) -> Option<&'b [u8]> {
         (**self).next(known)
     }
-    fn count(&self) -> Option<usize> { (**self).count() }
+    fn count(&self) -> Option<usize> {
+        (**self).count()
+    }
 }
 
 struct IterKeyGen<I>(I);
 
 impl<'a, I: Iterator<Item = &'a [u8]>> IterKeyGen<I> {
-    fn new(it: impl IntoIterator<IntoIter = I>) -> Self { Self(it.into_iter()) }
+    fn new(it: impl IntoIterator<IntoIter = I>) -> Self {
+        Self(it.into_iter())
+    }
 }
 
 impl<'a, I: Iterator<Item = &'a [u8]>> KeyGen<'a> for IterKeyGen<I> {
     fn next(&mut self, _known: &HashMap<Key, CryptoHash>) -> Option<&'a [u8]> {
         self.0.next()
     }
-    fn count(&self) -> Option<usize> { self.0.size_hint().1 }
+    fn count(&self) -> Option<usize> {
+        self.0.size_hint().1
+    }
 }
-
 
 struct TestTrie {
     trie: super::Trie<TestAllocator<super::Value>>,
@@ -486,7 +514,9 @@ impl TestTrie {
         }
     }
 
-    pub fn hash(&self) -> &CryptoHash { self.trie.hash() }
+    pub fn hash(&self) -> &CryptoHash {
+        self.trie.hash()
+    }
 
     pub fn is_empty(&self) -> bool {
         if self.trie.is_empty() {
@@ -497,18 +527,16 @@ impl TestTrie {
         }
     }
 
-    pub fn nodes_count(&self) -> usize { self.trie.alloc.count() }
+    pub fn nodes_count(&self) -> usize {
+        self.trie.alloc.count()
+    }
 
     pub fn set(&mut self, key: &[u8], verbose: bool) {
         self.try_set(key, verbose).unwrap();
         self.check_all_reads();
     }
 
-    fn try_set(
-        &mut self,
-        key: &[u8],
-        verbose: bool,
-    ) -> Result<(), super::Error> {
+    fn try_set(&mut self, key: &[u8], verbose: bool) -> Result<(), super::Error> {
         let key = Key::from(key);
 
         let value = self.next_value();
@@ -619,9 +647,10 @@ impl TestTrie {
 
     fn check_all_reads(&self) {
         for (key, value) in self.mapping.iter() {
-            let got = self.trie.get(&key).unwrap_or_else(|err| {
-                panic!("Failed getting ‘{key:?}’: {err}")
-            });
+            let got = self
+                .trie
+                .get(&key)
+                .unwrap_or_else(|err| panic!("Failed getting ‘{key:?}’: {err}"));
             assert_eq!(Some(value), got.as_ref(), "Invalid value at ‘{key:?}’");
         }
     }

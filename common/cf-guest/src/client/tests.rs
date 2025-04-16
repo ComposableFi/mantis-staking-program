@@ -61,10 +61,7 @@ fn test_header() {
     header.signatures = good_header.signatures;
     ctx.test_client_message(&header, Ok(false));
     header.genesis_hash = CryptoHash::test(44);
-    ctx.test_client_message(
-        &header,
-        Err("other error: `Unexpected genesis hash`"),
-    );
+    ctx.test_client_message(&header, Err("other error: `Unexpected genesis hash`"));
 }
 
 /// Tests misbehaviour proved by Header client messages.
@@ -87,12 +84,7 @@ fn test_header_misbehaviour() {
         let (fp, mut header) = {
             let current = current.unwrap_or(&ctx.genesis);
             let host_height = u64::from(current.host_height) + 1;
-            ctx.generate_next(
-                current,
-                host_height.into(),
-                timestamp,
-                state_root,
-            )
+            ctx.generate_next(current, host_height.into(), timestamp, state_root)
         };
         header.signatures.push((0, ctx.sign(0, &fp)));
         header.signatures.push((1, ctx.sign(1, &fp)));
@@ -117,8 +109,7 @@ fn test_header_misbehaviour() {
 
     // Generate three headers with the following structure:
     //   Genesis ← #2 @ 25h ← #3 @ 26h ← #4 @ 27h
-    let block3 =
-        add_block(&mut ctx, Some(&block2), 26 * HOUR, 3, Ok(false), None);
+    let block3 = add_block(&mut ctx, Some(&block2), 26 * HOUR, 3, Ok(false), None);
     add_block(&mut ctx, Some(&block3), 27 * HOUR, 4, Ok(false), Some(4));
 
     // #2 and #4 are submitted and now try submitting #3 with inconsistent time.
@@ -130,7 +121,6 @@ fn test_header_misbehaviour() {
     let bad_block_2 = add_block(&mut ctx, None, 24 * HOUR, 2, Ok(true), None);
     add_block(&mut ctx, Some(&bad_block_2), 25 * HOUR, 2, Ok(true), None);
 }
-
 
 /// Tests Misbehaviour client messages.
 ///
@@ -190,10 +180,8 @@ struct TestContext {
 
 impl TestContext {
     fn new() -> Self {
-        let consensus = ConsensusState::new(
-            &CryptoHash::test(105),
-            NonZeroU64::new(24 * HOUR).unwrap(),
-        );
+        let consensus =
+            ConsensusState::new(&CryptoHash::test(105), NonZeroU64::new(24 * HOUR).unwrap());
 
         let epoch = guestchain::Epoch::test(&[(0, 10), (1, 10), (2, 10)]);
         let epoch_commitment = epoch.calc_commitment();
@@ -251,10 +239,8 @@ impl TestContext {
             )
             .unwrap()
             .header;
-        let fingerprint = guestchain::block::Fingerprint::new(
-            &self.client_state.genesis_hash,
-            &header,
-        );
+        let fingerprint =
+            guestchain::block::Fingerprint::new(&self.client_state.genesis_hash, &header);
         let header = crate::Header::new(
             self.genesis_hash(),
             header,
@@ -264,11 +250,7 @@ impl TestContext {
         (fingerprint, header)
     }
 
-    fn sign(
-        &self,
-        index: usize,
-        fingerprint: &guestchain::block::Fingerprint,
-    ) -> MockSignature {
+    fn sign(&self, index: usize, fingerprint: &guestchain::block::Fingerprint) -> MockSignature {
         fingerprint.sign(&self.validators[index])
     }
 
@@ -279,16 +261,15 @@ impl TestContext {
         expected: Result<bool, &str>,
     ) {
         let message = msg.clone().into();
-        let res =
-            self.client_state.do_verify_client_message(self, message.clone());
+        let res = self
+            .client_state
+            .do_verify_client_message(self, message.clone());
         match expected {
             Ok(expected) => {
                 res.unwrap();
-                let res = self.client_state.do_check_for_misbehaviour(
-                    self,
-                    &self.client_id,
-                    message,
-                );
+                let res =
+                    self.client_state
+                        .do_check_for_misbehaviour(self, &self.client_id, message);
                 assert_eq!(expected, res.unwrap());
             }
             Err(msg) => {
@@ -302,14 +283,8 @@ impl TestContext {
     }
 }
 
-
 impl guestchain::Verifier<MockPubKey> for TestContext {
-    fn verify(
-        &self,
-        message: &[u8],
-        pubkey: &MockPubKey,
-        signature: &MockSignature,
-    ) -> bool {
+    fn verify(&self, message: &[u8], pubkey: &MockPubKey, signature: &MockSignature) -> bool {
         ().verify(message, pubkey, signature)
     }
 }
@@ -341,12 +316,13 @@ impl CommonContext<MockPubKey> for TestContext {
         height: ibc::Height,
     ) -> Result<Self::AnyConsensusState> {
         self.check_client_id(client_id);
-        self.states.get(&height).cloned().ok_or_else(|| {
-            ibc::ClientError::ConsensusStateNotFound {
+        self.states
+            .get(&height)
+            .cloned()
+            .ok_or_else(|| ibc::ClientError::ConsensusStateNotFound {
                 client_id: client_id.clone(),
                 height,
-            }
-        })
+            })
     }
 
     fn consensus_state_neighbourhood(
