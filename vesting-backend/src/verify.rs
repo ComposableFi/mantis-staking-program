@@ -97,21 +97,18 @@ pub fn verify_polkadot_signature_ed25519(
     signature.verify(message, &public_key)
 }
 pub fn verify_polkadot_signature_ecdsa(message: &[u8], signature: &[u8], public_key: &str) -> bool {
-    // Convert the signature from bytes to the correct type
     let signature = EcdsaSignature::from_slice(signature);
     if signature.is_none() {
         return false;
     }
     let signature = signature.unwrap();
 
-    // Convert the public key from bytes to the correct type
     let public_key = EcdsaPublic::from_ss58check(public_key);
     if public_key.is_err() {
         return false;
     }
     let public_key = public_key.unwrap();
 
-    // Verify the signature
     signature.verify(message, &public_key)
 }
 
