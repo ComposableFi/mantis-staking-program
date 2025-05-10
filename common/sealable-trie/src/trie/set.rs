@@ -21,13 +21,13 @@ pub(super) struct Context<'a, A: memory::Allocator<Value = super::Value>> {
 }
 
 impl<'a, A: memory::Allocator<Value = super::Value>> Context<'a, A> {
-    pub(super) fn new(
-        alloc: &'a mut A,
-        key: bits::Slice<'a>,
-        value_hash: &'a CryptoHash,
-    ) -> Self {
+    pub(super) fn new(alloc: &'a mut A, key: bits::Slice<'a>, value_hash: &'a CryptoHash) -> Self {
         let wlog = memory::WriteLog::new(alloc);
-        Self { key, value_hash, wlog }
+        Self {
+            key,
+            value_hash,
+            wlog,
+        }
     }
 
     /// Inserts value hash into the trie.
@@ -39,7 +39,10 @@ impl<'a, A: memory::Allocator<Value = super::Value>> Context<'a, A> {
         let res = (|| {
             if let Some(ptr) = root_ptr {
                 // Trie is non-empty, handle normally.
-                self.handle(NodeRef { ptr: Some(ptr), hash: root_hash })
+                self.handle(NodeRef {
+                    ptr: Some(ptr),
+                    hash: root_hash,
+                })
             } else if *root_hash != super::EMPTY_TRIE_ROOT {
                 // Trie is sealed (it’s not empty but ptr is None).
                 Err(Error::Sealed)
@@ -68,9 +71,7 @@ impl<'a, A: memory::Allocator<Value = super::Value>> Context<'a, A> {
         debug_assert_eq!(*nref.hash, node.hash());
         match node {
             Node::Branch { children } => self.handle_branch(nptr, children),
-            Node::Extension { key, child } => {
-                self.handle_extension(nptr, key, child)
-            }
+            Node::Extension { key, child } => self.handle_extension(nptr, key, child),
         }
     }
 
@@ -88,8 +89,11 @@ impl<'a, A: memory::Allocator<Value = super::Value>> Context<'a, A> {
         // in-place.
         let owned_ref = self.handle_reference(children[usize::from(bit)])?;
         let child = owned_ref.to_ref();
-        let children =
-            if bit { [children[0], child] } else { [child, children[1]] };
+        let children = if bit {
+            [children[0], child]
+        } else {
+            [child, children[1]]
+        };
         self.set_node(nptr, RawNode::branch(children[0], children[1]))
     }
 
@@ -248,11 +252,7 @@ impl<'a, A: memory::Allocator<Value = super::Value>> Context<'a, A> {
     }
 
     /// Sets value of a node cell at given address and returns its hash.
-    fn set_node(
-        &mut self,
-        ptr: Ptr,
-        node: RawNode,
-    ) -> Result<(Ptr, CryptoHash)> {
+    fn set_node(&mut self, ptr: Ptr, node: RawNode) -> Result<(Ptr, CryptoHash)> {
         let hash = node.decode().unwrap().hash();
         self.wlog.set(ptr, node);
         Ok((ptr, hash))

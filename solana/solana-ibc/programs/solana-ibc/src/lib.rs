@@ -30,8 +30,7 @@ pub const FEE_SEED: &[u8] = b"fee";
 
 pub const WSOL_ADDRESS: &str = "So11111111111111111111111111111111111111112";
 
-pub const MINIMUM_FEE_ACCOUNT_BALANCE: u64 =
-    solana_program::native_token::LAMPORTS_PER_SOL;
+pub const MINIMUM_FEE_ACCOUNT_BALANCE: u64 = solana_program::native_token::LAMPORTS_PER_SOL;
 
 declare_id!("2HLLVco5HvwWriNbUhmVwA2pCetRkpgrqwnjcsZdyTKT");
 
@@ -99,9 +98,7 @@ pub mod solana_ibc {
     use std::time::Duration;
 
     use anchor_spl::metadata::mpl_token_metadata::types::DataV2;
-    use anchor_spl::metadata::{
-        create_metadata_accounts_v3, CreateMetadataAccountsV3,
-    };
+    use anchor_spl::metadata::{create_metadata_accounts_v3, CreateMetadataAccountsV3};
 
     use super::*;
     use crate::ibc::{ExecutionContext, ValidationContext};
@@ -114,16 +111,10 @@ pub mod solana_ibc {
         genesis_epoch: chain::Epoch,
         sig_verify_program_id: Pubkey,
     ) -> Result<()> {
-        let mut provable = storage::get_provable_from(
-            &ctx.accounts.trie,
-            &ctx.accounts.sender,
-        )?;
-        ctx.accounts.chain.initialise(
-            &mut provable,
-            config,
-            genesis_epoch,
-            sig_verify_program_id,
-        )
+        let mut provable = storage::get_provable_from(&ctx.accounts.trie, &ctx.accounts.sender)?;
+        ctx.accounts
+            .chain
+            .initialise(&mut provable, config, genesis_epoch, sig_verify_program_id)
     }
 
     /// Attempts to generate a new guest block.
@@ -135,10 +126,7 @@ pub mod solana_ibc {
     /// should offer rewards to account making the generate block call.  This is
     /// currently not implemented and will be added at a later time.
     pub fn generate_block(ctx: Context<Chain>) -> Result<()> {
-        let provable = storage::get_provable_from(
-            &ctx.accounts.trie,
-            &ctx.accounts.sender,
-        )?;
+        let provable = storage::get_provable_from(&ctx.accounts.trie, &ctx.accounts.sender)?;
         ctx.accounts.chain.generate_block(&provable)
     }
 
@@ -159,10 +147,7 @@ pub mod solana_ibc {
         // non-literals in array sizes.  Yeah, it’s dumb.
         signature: [u8; 64],
     ) -> Result<()> {
-        let provable = storage::get_provable_from(
-            &ctx.accounts.trie,
-            &ctx.accounts.sender,
-        )?;
+        let provable = storage::get_provable_from(&ctx.accounts.trie, &ctx.accounts.sender)?;
         let mut verifier = sigverify::Verifier::default();
         verifier.set_ix_sysvar(&ctx.accounts.ix_sysvar)?;
         if ctx.accounts.chain.sign_block(
@@ -184,17 +169,10 @@ pub mod solana_ibc {
     ///
     /// Can only be called through CPI from our staking program which is mentioned
     /// in the method below.
-    pub fn set_stake(
-        ctx: Context<SetStake>,
-        validator: Pubkey,
-        amount: u128,
-    ) -> Result<()> {
+    pub fn set_stake(ctx: Context<SetStake>, validator: Pubkey, amount: u128) -> Result<()> {
         check_staking_caller(&ctx.accounts.instruction)?;
         let chain = &mut ctx.accounts.chain;
-        let provable = storage::get_provable_from(
-            &ctx.accounts.trie,
-            &ctx.accounts.sender,
-        )?;
+        let provable = storage::get_provable_from(&ctx.accounts.trie, &ctx.accounts.sender)?;
         chain.maybe_generate_block(&provable)?;
         chain.set_stake(validator.into(), amount)
     }
@@ -214,10 +192,7 @@ pub mod solana_ibc {
     ) -> Result<()> {
         check_staking_caller(&ctx.accounts.instruction)?;
         let chain = &mut ctx.accounts.chain;
-        let provable = storage::get_provable_from(
-            &ctx.accounts.trie,
-            &ctx.accounts.sender,
-        )?;
+        let provable = storage::get_provable_from(&ctx.accounts.trie, &ctx.accounts.sender)?;
         chain.maybe_generate_block(&provable)?;
         chain.update_stake(stake_changes)
     }
@@ -283,9 +258,8 @@ pub mod solana_ibc {
         ctx: Context<'a, 'a, 'a, 'info, CollectFees<'info>>,
     ) -> Result<()> {
         let fee_account = &ctx.accounts.fee_account;
-        let minimum_balance = Rent::get()?
-            .minimum_balance(fee_account.data_len()) +
-            MINIMUM_FEE_ACCOUNT_BALANCE;
+        let minimum_balance =
+            Rent::get()?.minimum_balance(fee_account.data_len()) + MINIMUM_FEE_ACCOUNT_BALANCE;
         let mut available_balance = fee_account.try_borrow_mut_lamports()?;
         if **available_balance > minimum_balance {
             **ctx.accounts.fee_collector.try_borrow_mut_lamports()? +=
@@ -321,10 +295,13 @@ pub mod solana_ibc {
         }
 
         if !private_storage.assets.contains_key(&hashed_full_denom) {
-            private_storage.assets.insert(hashed_full_denom, storage::Asset {
-                original_decimals,
-                effective_decimals_on_sol: effective_decimals,
-            });
+            private_storage.assets.insert(
+                hashed_full_denom,
+                storage::Asset {
+                    original_decimals,
+                    effective_decimals_on_sol: effective_decimals,
+                },
+            );
         } else {
             return Err(error!(error::Error::AssetAlreadyExists));
         }
@@ -358,13 +335,7 @@ pub mod solana_ibc {
             seeds,
         );
 
-        create_metadata_accounts_v3(
-            metadata_ctx,
-            token_data,
-            false,
-            true,
-            None,
-        )?;
+        create_metadata_accounts_v3(metadata_ctx, token_data, false, true, None)?;
 
         Ok(())
     }
@@ -380,8 +351,7 @@ pub mod solana_ibc {
             return Err(error!(error::Error::InvalidSigner));
         }
 
-        let sig_verify_program_id =
-            ctx.accounts.chain.sig_verify_program_id()?;
+        let sig_verify_program_id = ctx.accounts.chain.sig_verify_program_id()?;
 
         let mut store = storage::from_ctx!(ctx, with accounts);
         let mut router = store.clone();
@@ -438,9 +408,7 @@ pub mod solana_ibc {
         hashed_full_denom: CryptoHash,
         msg: ibc::MsgTransfer,
     ) -> Result<()> {
-        let full_denom = CryptoHash::digest(
-            msg.packet_data.token.denom.to_string().as_bytes(),
-        );
+        let full_denom = CryptoHash::digest(msg.packet_data.token.denom.to_string().as_bytes());
         if full_denom != hashed_full_denom {
             return Err(error!(error::Error::InvalidSendTransferParams));
         }
@@ -451,9 +419,7 @@ pub mod solana_ibc {
         let mut token_ctx = store.clone();
 
         // Check if atleast one of the timeouts is non zero.
-        if !msg.timeout_height_on_b.is_set() &&
-            !msg.timeout_timestamp_on_b.is_set()
-        {
+        if !msg.timeout_height_on_b.is_set() && !msg.timeout_timestamp_on_b.is_set() {
             return Err(error::Error::InvalidTimeout.into());
         }
 
@@ -461,8 +427,12 @@ pub mod solana_ibc {
         // height just before the data is added to the trie.
         msg!("Current Block height {}", height);
 
-        let fee_collector =
-            ctx.accounts.fee_collector.as_ref().unwrap().to_account_info();
+        let fee_collector = ctx
+            .accounts
+            .fee_collector
+            .as_ref()
+            .unwrap()
+            .to_account_info();
         let sender = ctx.accounts.sender.to_account_info();
         let system_program = ctx.accounts.system_program.to_account_info();
 
@@ -472,25 +442,22 @@ pub mod solana_ibc {
                 &fee_collector.key(),
                 fee_amount,
             ),
-            &[sender.clone(), fee_collector.clone(), system_program.clone()],
+            &[
+                sender.clone(),
+                fee_collector.clone(),
+                system_program.clone(),
+            ],
         )?;
 
-        ibc::apps::transfer::handler::send_transfer(
-            &mut store,
-            &mut token_ctx,
-            msg,
-        )
-        .map_err(error::Error::TokenTransferError)
-        .map_err(|err| error!((&err)))
+        ibc::apps::transfer::handler::send_transfer(&mut store, &mut token_ctx, msg)
+            .map_err(error::Error::TokenTransferError)
+            .map_err(|err| error!((&err)))
     }
 
     /// Reallocates the specified account to the new length.
     ///
     /// Would fail if the account is not owned by the program.
-    pub fn realloc_accounts(
-        ctx: Context<ReallocAccounts>,
-        new_length: usize,
-    ) -> Result<()> {
+    pub fn realloc_accounts(ctx: Context<ReallocAccounts>, new_length: usize) -> Result<()> {
         let payer = &ctx.accounts.payer.to_account_info();
         let account = &ctx.accounts.account.to_account_info();
         let new_length = new_length.max(account.data_len());
@@ -533,11 +500,9 @@ pub mod solana_ibc {
         // Panic if connection_id doenst exist
         if storage.connections.len() >= usize::from(connection_id_idx) {
             return Err(error!(error::Error::ContextError(
-                ibc::ContextError::ConnectionError(
-                    ibc::ConnectionError::ConnectionNotFound {
-                        connection_id: connection_id.clone()
-                    }
-                )
+                ibc::ContextError::ConnectionError(ibc::ConnectionError::ConnectionNotFound {
+                    connection_id: connection_id.clone()
+                })
             )));
         }
 
@@ -555,9 +520,7 @@ pub mod solana_ibc {
             connection_end.versions().to_vec(),
             Duration::from_nanos(delay_period_in_ns),
         )
-        .map_err(|err| {
-            error::Error::ContextError(ibc::ContextError::ConnectionError(err))
-        })
+        .map_err(|err| error::Error::ContextError(ibc::ContextError::ConnectionError(err)))
         .map_err(move |err| error!((&err)))?;
 
         store
@@ -904,10 +867,7 @@ impl ibc::Router for storage::IbcStorage<'_, '_> {
         }
     }
     //
-    fn get_route_mut(
-        &mut self,
-        module_id: &ibc::ModuleId,
-    ) -> Option<&mut dyn ibc::Module> {
+    fn get_route_mut(&mut self, module_id: &ibc::ModuleId) -> Option<&mut dyn ibc::Module> {
         let module_id = core::borrow::Borrow::borrow(module_id);
         match module_id {
             ibc::apps::transfer::types::MODULE_ID_STR => Some(self),
@@ -917,11 +877,9 @@ impl ibc::Router for storage::IbcStorage<'_, '_> {
     //
     fn lookup_module(&self, port_id: &ibc::PortId) -> Option<ibc::ModuleId> {
         match port_id.as_str() {
-            ibc::apps::transfer::types::PORT_ID_STR => {
-                Some(ibc::ModuleId::new(
-                    ibc::apps::transfer::types::MODULE_ID_STR.to_string(),
-                ))
-            }
+            ibc::apps::transfer::types::PORT_ID_STR => Some(ibc::ModuleId::new(
+                ibc::apps::transfer::types::MODULE_ID_STR.to_string(),
+            )),
             _ => None,
         }
     }
@@ -935,10 +893,7 @@ impl ibc::Router for storage::IbcStorage<'_, '_> {
 /// program, returns `InvalidCPICall` error.
 fn check_staking_caller(ix_sysvar: &AccountInfo) -> Result<()> {
     let caller_program_id =
-        solana_program::sysvar::instructions::get_instruction_relative(
-            0, ix_sysvar,
-        )?
-        .program_id;
+        solana_program::sysvar::instructions::get_instruction_relative(0, ix_sysvar)?.program_id;
     check_staking_program(&caller_program_id)
 }
 

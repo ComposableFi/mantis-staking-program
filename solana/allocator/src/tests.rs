@@ -6,12 +6,14 @@ use crate::{ptr, BumpAllocator};
 impl<G: bytemuck::Zeroable> BumpAllocator<G> {
     /// Creates a new allocator with given amount of available memory.
     fn new(size: usize) -> Self {
-        let layout =
-            Layout::from_size_align(size, core::mem::align_of::<Cell<usize>>())
-                .unwrap();
+        let layout = Layout::from_size_align(size, core::mem::align_of::<Cell<usize>>()).unwrap();
         let ptr = unsafe { std::alloc::alloc_zeroed(layout) };
         let ptr = core::ptr::NonNull::new(ptr).unwrap();
-        Self { ptr, layout, _ph: core::marker::PhantomData }
+        Self {
+            ptr,
+            layout,
+            _ph: core::marker::PhantomData,
+        }
     }
 
     /// Returns amount of used memory in bytes excluding space used for end
@@ -34,37 +36,24 @@ impl<G: bytemuck::Zeroable> BumpAllocator<G> {
 
     /// Reallocates region of memory; checks returned alignment and whether the
     /// data in new region (if new pointer is returned) equals the old data.
-    fn check_realloc(
-        &self,
-        ptr: *mut u8,
-        layout: Layout,
-        new_size: usize,
-    ) -> Option<*mut u8> {
-        let old_data =
-            unsafe { core::slice::from_raw_parts(ptr, layout.size()).to_vec() };
+    fn check_realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> Option<*mut u8> {
+        let old_data = unsafe { core::slice::from_raw_parts(ptr, layout.size()).to_vec() };
         let common_size = core::cmp::min(layout.size(), new_size);
 
-        core::ptr::NonNull::new(unsafe { self.realloc(ptr, layout, new_size) })
-            .map(|new_ptr| {
-                let new_ptr = new_ptr.as_ptr();
-                let mask = layout.align() - 1;
-                assert_eq!(0, ptr as usize & mask, "{ptr:?} is misaligned");
+        core::ptr::NonNull::new(unsafe { self.realloc(ptr, layout, new_size) }).map(|new_ptr| {
+            let new_ptr = new_ptr.as_ptr();
+            let mask = layout.align() - 1;
+            assert_eq!(0, ptr as usize & mask, "{ptr:?} is misaligned");
 
-                let new_data =
-                    unsafe { core::slice::from_raw_parts(new_ptr, new_size) };
-                assert_eq!(&old_data[..common_size], &new_data[..common_size]);
+            let new_data = unsafe { core::slice::from_raw_parts(new_ptr, new_size) };
+            assert_eq!(&old_data[..common_size], &new_data[..common_size]);
 
-                if ptr != new_ptr {
-                    ptr::assert_no_overlap(
-                        ptr,
-                        layout.size(),
-                        new_ptr,
-                        new_size,
-                    );
-                }
+            if ptr != new_ptr {
+                ptr::assert_no_overlap(ptr, layout.size(), new_ptr, new_size);
+            }
 
-                new_ptr
-            })
+            new_ptr
+        })
     }
 }
 
@@ -131,9 +120,15 @@ fn test_realloc() {
     let second = allocator.check_alloc(layout_10).unwrap();
 
     // Resizing last allocation always works (so long there’s free memory).
-    assert_eq!(second, allocator.check_realloc(second, layout_10, 15).unwrap());
+    assert_eq!(
+        second,
+        allocator.check_realloc(second, layout_10, 15).unwrap()
+    );
     assert_eq!(25, allocator.used());
-    assert_eq!(second, allocator.check_realloc(second, layout_15, 5).unwrap());
+    assert_eq!(
+        second,
+        allocator.check_realloc(second, layout_15, 5).unwrap()
+    );
     assert_eq!(15, allocator.used());
 
     // Shrinking always works but the memory is wasted.

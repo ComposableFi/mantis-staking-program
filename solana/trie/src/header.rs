@@ -48,8 +48,7 @@ impl Header {
     /// Returns `None` if the block is shorter than length of encoded header or
     /// encoded data is invalid.
     pub(crate) fn decode(data: &impl DataRef) -> Option<Self> {
-        let raw: &RawHeader =
-            bytemuck::from_bytes(data.get(..Self::ENCODED_SIZE)?);
+        let raw: &RawHeader = bytemuck::from_bytes(data.get(..Self::ENCODED_SIZE)?);
         match raw.magic {
             Self::MAGIC_UNINITIALISED => Some(Self {
                 root_ptr: None,
@@ -80,7 +79,6 @@ impl Header {
         })
     }
 }
-
 
 #[test]
 fn test_header_encoding() {

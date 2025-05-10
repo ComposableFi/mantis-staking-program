@@ -57,7 +57,9 @@ impl<G: bytemuck::Zeroable> BumpAllocator<G> {
     /// needs to take ownership of the heap provided by Solana runtime.
     #[cfg(not(test))]
     pub const unsafe fn new() -> Self {
-        Self { _ph: core::marker::PhantomData }
+        Self {
+            _ph: core::marker::PhantomData,
+        }
     }
 
     /// Returns range of addresses that are guaranteed to be valid and within
@@ -104,12 +106,7 @@ impl<G: bytemuck::Zeroable> BumpAllocator<G> {
     /// If check passes, returns `ptr` aligned to `layout.align()`.  Otherwise
     /// returns a NULL pointer.
     #[inline]
-    fn update_end_pos(
-        &self,
-        header: &Header<G>,
-        ptr: *mut u8,
-        layout: Layout,
-    ) -> *mut u8 {
+    fn update_end_pos(&self, header: &Header<G>, ptr: *mut u8, layout: Layout) -> *mut u8 {
         let ptr = ptr::align(ptr, layout.align());
         let end = match (ptr as usize).checked_add(layout.size()) {
             None => return core::ptr::null_mut(),
@@ -142,7 +139,9 @@ impl<G: bytemuck::Zeroable> BumpAllocator<G> {
     ///
     /// Note that by default `G` is a unit type which means that there is no
     /// reserved global state.
-    pub fn global(&self) -> &G { &self.header().global }
+    pub fn global(&self) -> &G {
+        &self.header().global
+    }
 }
 
 unsafe impl<G: bytemuck::Zeroable> GlobalAlloc for BumpAllocator<G> {
@@ -152,10 +151,7 @@ unsafe impl<G: bytemuck::Zeroable> GlobalAlloc for BumpAllocator<G> {
         if ptr.is_null() {
             // On first call, end_pos is null.  Start allocating past the
             // header.
-            ptr = ptr::with_addr(
-                self.heap_range().start,
-                ptr::end_addr_of_val(header),
-            );
+            ptr = ptr::with_addr(self.heap_range().start, ptr::end_addr_of_val(header));
         };
         self.update_end_pos(header, ptr, layout)
     }
@@ -173,16 +169,9 @@ unsafe impl<G: bytemuck::Zeroable> GlobalAlloc for BumpAllocator<G> {
 
     /// Reallocate an object.
     #[inline]
-    unsafe fn realloc(
-        &self,
-        ptr: *mut u8,
-        layout: Layout,
-        new_size: usize,
-    ) -> *mut u8 {
+    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
         // SAFETY: Caller guarantees new layout is valid.
-        let new_layout = unsafe {
-            Layout::from_size_align_unchecked(new_size, layout.align())
-        };
+        let new_layout = unsafe { Layout::from_size_align_unchecked(new_size, layout.align()) };
         let header = self.header();
         let tail = header.end_pos.get();
         if ptr.wrapping_add(layout.size()) == tail {

@@ -37,17 +37,20 @@ impl<'a> ExtKey<'a> {
     /// Extension key are checked and `None` returned if they aren’t met.
     #[inline]
     pub fn new(bytes: &'a [u8], offset: U3, length: u16) -> Option<Self> {
-        Slice::new(bytes, offset, length)
-            .and_then(|slice| Self::try_from(slice).ok())
+        Slice::new(bytes, offset, length).and_then(|slice| Self::try_from(slice).ok())
     }
 
     /// Returns length of the slice in bits.
     #[inline]
-    pub fn len(&self) -> u16 { self.0.len() }
+    pub fn len(&self) -> u16 {
+        self.0.len()
+    }
 
     /// Converts the object into underlying [`Slice`].
     #[inline]
-    pub fn into_slice(self) -> Slice<'a> { self.0 }
+    pub fn into_slice(self) -> Slice<'a> {
+        self.0
+    }
 
     /// Encodes key into raw binary representation.
     ///
@@ -83,8 +86,7 @@ impl<'a> ExtKey<'a> {
         let (&[high, low], bytes) = stdx::split_at(src)?;
         let tag = u16::from_be_bytes([high ^ tag, low]);
         let (length, offset) = U3::divmod(tag);
-        Slice::new_check_zeros(bytes, offset, length)
-            .and_then(|slice| Self::try_from(slice).ok())
+        Slice::new_check_zeros(bytes, offset, length).and_then(|slice| Self::try_from(slice).ok())
     }
 
     /// Encodes offset and length as a two-byte number.
@@ -100,7 +102,9 @@ impl<'a> ExtKey<'a> {
 
 impl<'a> Chunks<'a> {
     /// Constructs a new `Chunks` iterator over given bit slice.
-    pub(super) fn new(slice: Slice<'a>) -> Self { Self(slice) }
+    pub(super) fn new(slice: Slice<'a>) -> Self {
+        Self(slice)
+    }
 }
 
 impl<'a> TryFrom<Slice<'a>> for ExtKey<'a> {
@@ -139,8 +143,6 @@ impl fmt::Debug for Chunks<'_> {
         super::debug_fmt("Chunks", &self.0, fmtr)
     }
 }
-
-
 
 impl<'a> core::iter::Iterator for Chunks<'a> {
     type Item = ExtKey<'a>;
@@ -213,8 +215,8 @@ fn test_encode() {
         let round_trip = ExtKey::decode(want_encoded, 0)
             .unwrap_or_else(|| panic!("Failed decoding {want_encoded:?}"));
         assert_eq!(slice, round_trip);
-        let round_trip = ExtKey::decode(&want[..], 0)
-            .unwrap_or_else(|| panic!("Failed decoding {want:?}"));
+        let round_trip =
+            ExtKey::decode(&want[..], 0).unwrap_or_else(|| panic!("Failed decoding {want:?}"));
         assert_eq!(slice, round_trip);
     }
 
@@ -223,8 +225,18 @@ fn test_encode() {
     test(&[0, 1 * 8 + 4, 0x08], U3::_4, 1, &[0xFF]);
     test(&[0, 9 * 8 + 0, 0xFF, 0x80], U3::_0, 9, &[0xFF, 0xFF]);
     test(&[0, 9 * 8 + 4, 0x0F, 0xF8], U3::_4, 9, &[0xFF, 0xFF]);
-    test(&[0, 17 * 8 + 0, 0xFF, 0xFF, 0x80], U3::_0, 17, &[0xFF, 0xFF, 0xFF]);
-    test(&[0, 17 * 8 + 4, 0x0F, 0xFF, 0xF8], U3::_4, 17, &[0xFF, 0xFF, 0xFF]);
+    test(
+        &[0, 17 * 8 + 0, 0xFF, 0xFF, 0x80],
+        U3::_0,
+        17,
+        &[0xFF, 0xFF, 0xFF],
+    );
+    test(
+        &[0, 17 * 8 + 4, 0x0F, 0xFF, 0xF8],
+        U3::_4,
+        17,
+        &[0xFF, 0xFF, 0xFF],
+    );
 
     let mut want = [0xFF; 36];
     want[0] = (272u16 >> 5) as u8;
@@ -248,9 +260,8 @@ fn test_decode() {
     #[track_caller]
     fn ok(num: u16, bytes: &[u8], want_offset: U3, want_length: u16) {
         let bytes = [&num.to_be_bytes()[..], bytes].concat();
-        let got = ExtKey::decode(&bytes, 0).unwrap_or_else(|| {
-            panic!("Expected to get a ExtKey from {bytes:x?}")
-        });
+        let got = ExtKey::decode(&bytes, 0)
+            .unwrap_or_else(|| panic!("Expected to get a ExtKey from {bytes:x?}"));
         assert_eq!((want_offset, want_length), (got.0.offset, got.0.length));
     }
 
@@ -272,9 +283,8 @@ fn test_decode() {
         assert_eq!(None, ExtKey::decode(&bad, 0));
 
         let good = [&num.to_be_bytes()[..], good].concat();
-        let got = ExtKey::decode(&good, 0).unwrap_or_else(|| {
-            panic!("Expected to get a ExtKey from {good:x?}")
-        });
+        let got = ExtKey::decode(&good, 0)
+            .unwrap_or_else(|| panic!("Expected to get a ExtKey from {good:x?}"));
         assert_eq!(
             (offset, length),
             (got.0.offset, got.0.length),
@@ -282,9 +292,8 @@ fn test_decode() {
         );
 
         let good = [&good[..], &[0, 0]].concat();
-        let got = ExtKey::decode(&good, 0).unwrap_or_else(|| {
-            panic!("Expected to get a ExtKey from {good:x?}")
-        });
+        let got = ExtKey::decode(&good, 0)
+            .unwrap_or_else(|| panic!("Expected to get a ExtKey from {good:x?}"));
         assert_eq!(
             (offset, length),
             (got.0.offset, got.0.length),
@@ -349,12 +358,8 @@ fn test_chunks() {
 
     // Two chunks
     for offset in U3::all() {
-        let want_first = Some(
-            ExtKey::new(data, offset, 34 * 8 - u16::from(offset)).unwrap(),
-        );
-        let want_second = Some(
-            ExtKey::new(&data[34..], U3::_0, 10 + u16::from(offset)).unwrap(),
-        );
+        let want_first = Some(ExtKey::new(data, offset, 34 * 8 - u16::from(offset)).unwrap());
+        let want_second = Some(ExtKey::new(&data[34..], U3::_0, 10 + u16::from(offset)).unwrap());
 
         let mut chunks = slice(offset, 34 * 8 + 10).chunks();
         assert_eq!(want_first, chunks.next());

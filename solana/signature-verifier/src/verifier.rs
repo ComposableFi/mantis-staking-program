@@ -55,7 +55,12 @@ impl<'info> Default for Verifier<'info> {
     /// sigverify program (see [`Self::set_sigverify_account`]).  Unless at
     /// least on of those is initialised, the verifier will reject all
     /// signatures.
-    fn default() -> Self { Self { ed25519_data: None, sigverify_data: None } }
+    fn default() -> Self {
+        Self {
+            ed25519_data: None,
+            sigverify_data: None,
+        }
+    }
 }
 
 impl<'info> Verifier<'info> {
@@ -110,7 +115,11 @@ impl<'info> Verifier<'info> {
         pubkey: &[u8; 32],
         signature: &[u8; 64],
     ) -> Result<bool, Error> {
-        let entry = Entry { signature, pubkey, message };
+        let entry = Entry {
+            signature,
+            pubkey,
+            message,
+        };
         if let Some(data) = self.ed25519_data.as_ref() {
             if check_ed25519_data(data.as_slice(), &entry)? {
                 return Ok(true);
@@ -156,12 +165,13 @@ fn check_ed25519_data(data: &[u8], entry: &Entry) -> Result<bool, Error> {
 /// Checks that given sigverify account with aggregated signatures contains
 /// given entry.
 fn check_sigverify_data(data: &[u8], entry: &Entry) -> Result<bool, Error> {
-    crate::api::find_sighash(data, crate::SignatureHash::from(entry))
-        .map_err(|_| Error::BadData)
+    crate::api::find_sighash(data, crate::SignatureHash::from(entry)).map_err(|_| Error::BadData)
 }
 
 impl From<crate::ed25519_program::BadData> for Error {
-    fn from(_: crate::ed25519_program::BadData) -> Self { Self::BadData }
+    fn from(_: crate::ed25519_program::BadData) -> Self {
+        Self::BadData
+    }
 }
 
 impl From<Error> for ProgramError {

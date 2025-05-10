@@ -8,9 +8,7 @@ mod tests;
 ///
 /// Whenever epoch changes, candidates with most stake are included in
 /// validators set.
-#[derive(
-    Clone, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize,
-)]
+#[derive(Clone, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize)]
 pub struct Candidates<PK> {
     /// Maximum number of validators in a validator set.
     max_validators: NonZeroU16,
@@ -31,9 +29,7 @@ pub struct Candidates<PK> {
 }
 
 /// A candidate to become a validator.
-#[derive(
-    Clone, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize,
-)]
+#[derive(Clone, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize)]
 pub struct Candidate<PK> {
     /// Public key of the candidate.
     pub pubkey: PK,
@@ -67,33 +63,34 @@ impl<PK: crate::PubKey> Candidates<PK> {
     /// Note that the value of `max_validators` is preserved.  All methods which
     /// take `cfg: &crate::Config` as an argument ignore `cfg.max_validators`
     /// value and use value of this `max_validators` argument instead.
-    pub fn new(
-        max_validators: NonZeroU16,
-        validators: &[crate::Validator<PK>],
-    ) -> Self {
+    pub fn new(max_validators: NonZeroU16, validators: &[crate::Validator<PK>]) -> Self {
         Self::from_candidates(
             max_validators,
             validators.iter().map(Candidate::from).collect::<Vec<_>>(),
         )
     }
 
-    fn from_candidates(
-        max_validators: NonZeroU16,
-        mut candidates: Vec<Candidate<PK>>,
-    ) -> Self {
+    fn from_candidates(max_validators: NonZeroU16, mut candidates: Vec<Candidate<PK>>) -> Self {
         candidates.sort_unstable();
         // If validator set in the genesis block is larger than maximum size
         // specified in configuration, than we need to reduce the number on next
         // epoch change.
         let changed = candidates.len() > usize::from(max_validators.get());
         let head_stake = Self::sum_head_stake(max_validators, &candidates);
-        let this = Self { max_validators, candidates, changed, head_stake };
+        let this = Self {
+            max_validators,
+            candidates,
+            changed,
+            head_stake,
+        };
         this.debug_verify_state();
         this
     }
 
     /// Returns stake held by first `max_validators` candidates.
-    pub fn current_head_stake(&self) -> u128 { self.head_stake }
+    pub fn current_head_stake(&self) -> u128 {
+        self.head_stake
+    }
 
     /// Sums stake of the first `count` candidates.
     fn sum_head_stake(count: NonZeroU16, candidates: &[Candidate<PK>]) -> u128 {
@@ -111,8 +108,7 @@ impl<PK: crate::PubKey> Candidates<PK> {
         self.max_validators = max_validators;
         if old_count != new_count {
             self.changed = true;
-            self.head_stake =
-                Self::sum_head_stake(max_validators, &self.candidates);
+            self.head_stake = Self::sum_head_stake(max_validators, &self.candidates);
         }
     }
 
@@ -135,7 +131,9 @@ impl<PK: crate::PubKey> Candidates<PK> {
     /// Changed flag is set automatically whenever head of the candidates list
     /// is modified (note that changes outside of the head of candidates list do
     /// not affect the flag).
-    pub fn clear_changed_flag(&mut self) { self.changed = false; }
+    pub fn clear_changed_flag(&mut self) {
+        self.changed = false;
+    }
 
     /// Adds a new candidates or updates existing candidate’s stake.
     ///
@@ -177,8 +175,10 @@ impl<PK: crate::PubKey> Candidates<PK> {
         old_pos: Option<usize>,
         candidate: Candidate<PK>,
     ) -> Result<(), UpdateCandidateError> {
-        let mut new_pos =
-            self.candidates.binary_search(&candidate).unwrap_or_else(|p| p);
+        let mut new_pos = self
+            .candidates
+            .binary_search(&candidate)
+            .unwrap_or_else(|p| p);
         if let Some(old_pos) = old_pos {
             if new_pos > old_pos {
                 new_pos -= 1;
@@ -191,11 +191,7 @@ impl<PK: crate::PubKey> Candidates<PK> {
     }
 
     /// Removes an existing candidate.
-    fn do_remove(
-        &mut self,
-        cfg: &crate::Config,
-        pos: usize,
-    ) -> Result<(), UpdateCandidateError> {
+    fn do_remove(&mut self, cfg: &crate::Config, pos: usize) -> Result<(), UpdateCandidateError> {
         if self.candidates.len() <= usize::from(cfg.min_validators.get()) {
             return Err(UpdateCandidateError::NotEnoughValidators);
         }
@@ -252,8 +248,7 @@ impl<PK: crate::PubKey> Candidates<PK> {
                 return Ok(());
             };
         }
-        rotate(self.candidates.as_mut_slice(), old_pos, new_pos).stake =
-            candidate.stake;
+        rotate(self.candidates.as_mut_slice(), old_pos, new_pos).stake = candidate.stake;
         Ok(())
     }
 
@@ -332,7 +327,9 @@ impl<PK: crate::PubKey> Candidates<PK> {
 
 impl<PK> Candidates<PK> {
     /// Convenience method which returns `self.max_validators` as `usize`.
-    fn max_validators(&self) -> usize { usize::from(self.max_validators.get()) }
+    fn max_validators(&self) -> usize {
+        usize::from(self.max_validators.get())
+    }
 }
 
 /// Rotates subslice such that element at `old_pos` moves to `new_pos`.
@@ -371,7 +368,9 @@ impl<PK: Ord> core::cmp::Ord for Candidate<PK> {
     /// That is orders candidates by their stake in descending order and (in
     /// case of equal stakes) by public key in ascending order.
     fn cmp(&self, rhs: &Self) -> core::cmp::Ordering {
-        rhs.stake.cmp(&self.stake).then_with(|| self.pubkey.cmp(&rhs.pubkey))
+        rhs.stake
+            .cmp(&self.stake)
+            .then_with(|| self.pubkey.cmp(&rhs.pubkey))
     }
 }
 
@@ -383,7 +382,10 @@ impl<PK: crate::PubKey> From<&Candidate<PK>> for crate::Validator<PK> {
 
 impl<PK: crate::PubKey> From<&crate::Validator<PK>> for Candidate<PK> {
     fn from(validator: &crate::Validator<PK>) -> Self {
-        Self { pubkey: validator.pubkey().clone(), stake: validator.stake() }
+        Self {
+            pubkey: validator.pubkey().clone(),
+            stake: validator.stake(),
+        }
     }
 }
 

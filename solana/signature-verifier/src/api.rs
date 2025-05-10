@@ -4,7 +4,6 @@ use solana_program::pubkey::Pubkey;
 
 type Result<T = (), E = ProgramError> = core::result::Result<T, E>;
 
-
 /// A signature hash as stored in the [`SignaturesAccount`].
 ///
 /// When the signature verifier program confirms that a signature has been
@@ -15,9 +14,7 @@ type Result<T = (), E = ProgramError> = core::result::Result<T, E>;
 /// record (independent on message length).  Side effect of this approach is
 /// that it’s not possible to extract signatures that are stored in the account
 /// (but of course it is possible to check if known signature is present).
-#[derive(
-    Clone, Copy, Debug, Eq, PartialEq, derive_more::From, derive_more::Into,
-)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, derive_more::From, derive_more::Into)]
 #[repr(transparent)]
 pub struct SignatureHash([u8; 32]);
 
@@ -27,36 +24,25 @@ impl SignatureHash {
 
     /// Constructs a new SignatureHash for given Ed25519 signature.
     #[inline]
-    pub fn new_ed25519(
-        key: &[u8; 32],
-        signature: &[u8; 64],
-        message: &[u8],
-    ) -> Self {
+    pub fn new_ed25519(key: &[u8; 32], signature: &[u8; 64], message: &[u8]) -> Self {
         Self::new(Self::ED25519_HASH_MAGIC, key, signature, message)
     }
 
-    fn new(
-        magic: [u8; 8],
-        key: &[u8; 32],
-        signature: &[u8; 64],
-        message: &[u8],
-    ) -> Self {
+    fn new(magic: [u8; 8], key: &[u8; 32], signature: &[u8; 64], message: &[u8]) -> Self {
         let mut prelude = [0; 16];
         let (head, tail) = stdx::split_array_mut::<8, 8, 16>(&mut prelude);
         *head = magic;
         *tail = u64::try_from(message.len()).unwrap().to_le_bytes();
-        let hash = lib::hash::CryptoHash::digestv(&[
-            &prelude[..],
-            &key[..],
-            &signature[..],
-            message,
-        ]);
+        let hash =
+            lib::hash::CryptoHash::digestv(&[&prelude[..], &key[..], &signature[..], message]);
         Self(hash.into())
     }
 }
 
 impl AsRef<[u8; 32]> for SignatureHash {
-    fn as_ref(&self) -> &[u8; 32] { &self.0 }
+    fn as_ref(&self) -> &[u8; 32] {
+        &self.0
+    }
 }
 
 impl<'a> From<crate::ed25519_program::Entry<'a>> for SignatureHash {
@@ -72,7 +58,6 @@ impl<'a> From<&crate::ed25519_program::Entry<'a>> for SignatureHash {
         Self::new_ed25519(entry.pubkey, entry.signature, entry.message)
     }
 }
-
 
 /// Wrapper around signatures account created by the verifier program.
 #[derive(Clone, Copy, derive_more::Deref, derive_more::DerefMut)]
@@ -112,8 +97,7 @@ impl<'a, 'info> SignaturesAccount<'a, 'info> {
     #[cfg(any(test, not(feature = "library")))]
     pub(crate) fn read_count(&self) -> Result<u32> {
         let data = self.0.try_borrow_data()?;
-        let (head, _) = stdx::split_at::<4, u8>(&data)
-            .ok_or(ProgramError::AccountDataTooSmall)?;
+        let (head, _) = stdx::split_at::<4, u8>(&data).ok_or(ProgramError::AccountDataTooSmall)?;
         Ok(u32::from_le_bytes(*head))
     }
 
@@ -121,8 +105,8 @@ impl<'a, 'info> SignaturesAccount<'a, 'info> {
     #[cfg(any(test, not(feature = "library")))]
     pub(crate) fn write_count_and_sort(&self, count: u32) -> Result {
         let mut data = self.0.try_borrow_mut_data()?;
-        let (head, tail) = stdx::split_at_mut::<4, _>(&mut *data)
-            .ok_or(ProgramError::AccountDataTooSmall)?;
+        let (head, tail) =
+            stdx::split_at_mut::<4, _>(&mut *data).ok_or(ProgramError::AccountDataTooSmall)?;
         let entries = stdx::as_chunks_mut::<{ SignatureHash::SIZE }, _>(tail)
             .0
             .get_mut(..usize::try_from(count).unwrap())
@@ -170,14 +154,10 @@ impl<'a, 'info> SignaturesAccount<'a, 'info> {
 ///
 /// Returns whether the signature has been found.  Returns an error if the
 /// account data is malformed.
-pub(crate) fn find_sighash(
-    data: &[u8],
-    signature: SignatureHash,
-) -> Result<bool> {
-    let (head, tail) = stdx::split_at::<4, _>(data)
-        .ok_or(ProgramError::AccountDataTooSmall)?;
-    let count = usize::try_from(u32::from_le_bytes(*head))
-        .map_err(|_| ProgramError::InvalidAccountData)?;
+pub(crate) fn find_sighash(data: &[u8], signature: SignatureHash) -> Result<bool> {
+    let (head, tail) = stdx::split_at::<4, _>(data).ok_or(ProgramError::AccountDataTooSmall)?;
+    let count =
+        usize::try_from(u32::from_le_bytes(*head)).map_err(|_| ProgramError::InvalidAccountData)?;
     let entries = stdx::as_chunks::<{ SignatureHash::SIZE }, _>(tail)
         .0
         .get(..count)
@@ -200,7 +180,6 @@ pub(crate) fn find_sighash(
 //         .iter()
 //         .map(SignatureHash::wrap_ref))
 // }
-
 
 #[test]
 fn test_ed25519() {
@@ -226,8 +205,7 @@ fn test_ed25519() {
         is_writable: false,
         executable: false,
     };
-    let signatures =
-        SignaturesAccount::new_checked_owner(&account, &owner).unwrap();
+    let signatures = SignaturesAccount::new_checked_owner(&account, &owner).unwrap();
 
     let yes = Ok(true);
     let nah = Ok(false);

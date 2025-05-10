@@ -71,7 +71,9 @@ impl<PK: PubKey> Header<PK> {
 }
 
 impl<PK: PubKey> From<Header<PK>> for proto::Header {
-    fn from(header: Header<PK>) -> Self { Self::from(&header) }
+    fn from(header: Header<PK>) -> Self {
+        Self::from(&header)
+    }
 }
 
 impl<PK: PubKey> From<&Header<PK>> for proto::Header {
@@ -120,10 +122,7 @@ impl<PK: PubKey> Header<PK> {
         Self::try_from_impl(msg, Some(base))
     }
 
-    fn try_from_impl(
-        msg: &proto::Header,
-        base: Option<&Self>,
-    ) -> Result<Self, proto::BadMessage> {
+    fn try_from_impl(msg: &proto::Header, base: Option<&Self>) -> Result<Self, proto::BadMessage> {
         let genesis_hash = if msg.genesis_hash.is_empty() {
             base.ok_or(proto::BadMessage)?.genesis_hash.clone()
         } else {
@@ -132,8 +131,8 @@ impl<PK: PubKey> Header<PK> {
         };
 
         let bytes = msg.block_header.as_slice();
-        let block_header = borsh::BorshDeserialize::try_from_slice(bytes)
-            .map_err(|_| proto::BadMessage)?;
+        let block_header =
+            borsh::BorshDeserialize::try_from_slice(bytes).map_err(|_| proto::BadMessage)?;
         let block_hash = CryptoHash::digest(bytes);
 
         let (epoch_commitment, epoch) = if msg.epoch.is_empty() {
@@ -141,8 +140,8 @@ impl<PK: PubKey> Header<PK> {
             (base.epoch_commitment.clone(), base.epoch.clone())
         } else {
             let bytes = msg.epoch.as_slice();
-            let epoch = borsh::BorshDeserialize::try_from_slice(bytes)
-                .map_err(|_| proto::BadMessage)?;
+            let epoch =
+                borsh::BorshDeserialize::try_from_slice(bytes).map_err(|_| proto::BadMessage)?;
             (CryptoHash::digest(bytes), epoch)
         };
 
@@ -150,8 +149,7 @@ impl<PK: PubKey> Header<PK> {
             .signatures
             .iter()
             .map(|signature| {
-                let index = u16::try_from(signature.index)
-                    .map_err(|_| proto::BadMessage)?;
+                let index = u16::try_from(signature.index).map_err(|_| proto::BadMessage)?;
                 let signature = PK::Signature::from_bytes(&signature.signature)
                     .map_err(|_| proto::BadMessage)?;
                 Ok((index, signature))
@@ -168,7 +166,6 @@ impl<PK: PubKey> Header<PK> {
         })
     }
 }
-
 
 proto_utils::define_wrapper! {
     proto: proto::Header,

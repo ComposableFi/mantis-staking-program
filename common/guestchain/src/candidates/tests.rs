@@ -55,7 +55,11 @@ struct Cfg {
 
 impl Default for Cfg {
     fn default() -> Self {
-        Self { min_validators: 1, min_validator_stake: 1, min_total_stake: 1 }
+        Self {
+            min_validators: 1,
+            min_validator_stake: 1,
+            min_total_stake: 1,
+        }
     }
 }
 
@@ -64,8 +68,7 @@ impl From<Cfg> for crate::Config {
         crate::Config {
             max_validators: NonZeroU16::MAX,
             min_validators: NonZeroU16::new(cfg.min_validators).unwrap(),
-            min_validator_stake: NonZeroU128::new(cfg.min_validator_stake)
-                .unwrap(),
+            min_validator_stake: NonZeroU128::new(cfg.min_validator_stake).unwrap(),
             min_total_stake: NonZeroU128::new(cfg.min_total_stake).unwrap(),
             min_quorum_stake: NonZeroU128::MIN,
             min_block_length: crate::height::HostDelta::from(1),
@@ -76,25 +79,37 @@ impl From<Cfg> for crate::Config {
 }
 
 fn cfg_with_min_validators(min_validators: u16) -> crate::Config {
-    Cfg { min_validators, ..Default::default() }.into()
+    Cfg {
+        min_validators,
+        ..Default::default()
+    }
+    .into()
 }
 
 fn cfg_with_min_validator_stake(min_validator_stake: u128) -> crate::Config {
-    Cfg { min_validator_stake, ..Default::default() }.into()
+    Cfg {
+        min_validator_stake,
+        ..Default::default()
+    }
+    .into()
 }
 
 fn cfg_with_min_total_stake(min_total_stake: u128) -> crate::Config {
-    Cfg { min_total_stake, ..Default::default() }.into()
+    Cfg {
+        min_total_stake,
+        ..Default::default()
+    }
+    .into()
 }
 
 #[track_caller]
-fn check<const N: usize>(
-    want_candidates: [(char, u128); N],
-    candidates: &Candidates<MockPubKey>,
-) {
+fn check<const N: usize>(want_candidates: [(char, u128); N], candidates: &Candidates<MockPubKey>) {
     let max = usize::from(candidates.max_validators.get());
-    let want_stake =
-        want_candidates.iter().take(max).map(|(_, stake)| stake).sum::<u128>();
+    let want_stake = want_candidates
+        .iter()
+        .take(max)
+        .map(|(_, stake)| stake)
+        .sum::<u128>();
     let want_candidates = want_candidates
         .into_iter()
         .map(|(pubkey, stake)| candidate(pubkey, stake))
@@ -110,8 +125,7 @@ fn stake_setter(
     pubkey: char,
     old_stake: u128,
     new_stake: u128,
-) -> impl Fn(Option<&Candidate<MockPubKey>>) -> Result<u128, UpdateCandidateError>
-{
+) -> impl Fn(Option<&Candidate<MockPubKey>>) -> Result<u128, UpdateCandidateError> {
     move |got| {
         let want = NonZeroU128::new(old_stake).map(|stake| {
             let pubkey = MockPubKey(pubkey as u32);
@@ -127,14 +141,19 @@ fn test_candidates_0() {
     use candidate as c;
     use UpdateCandidateError::*;
 
-    fn pk(pubkey: char) -> MockPubKey { MockPubKey(pubkey as u32) }
+    fn pk(pubkey: char) -> MockPubKey {
+        MockPubKey(pubkey as u32)
+    }
 
     // Create candidates set
     let mut candidates = Candidates::from_candidates(
         NonZeroU16::new(3).unwrap(),
         [c('A', 1), c('B', 2), c('C', 3), c('D', 4), c('E', 5)].to_vec(),
     );
-    check([('E', 5), ('D', 4), ('C', 3), ('B', 2), ('A', 1)], &candidates);
+    check(
+        [('E', 5), ('D', 4), ('C', 3), ('B', 2), ('A', 1)],
+        &candidates,
+    );
 
     // Check minimum total stake and count are checked
     assert_eq!(
@@ -156,23 +175,43 @@ fn test_candidates_0() {
 
     // Removal is idempotent
     candidates
-        .update(&cfg_with_min_validators(2), pk('E'), stake_setter('E', 5, 0))
+        .update(
+            &cfg_with_min_validators(2),
+            pk('E'),
+            stake_setter('E', 5, 0),
+        )
         .unwrap();
     check([('D', 4), ('C', 3), ('B', 2), ('A', 1)], &candidates);
     candidates
-        .update(&cfg_with_min_validators(2), pk('E'), stake_setter('E', 0, 0))
+        .update(
+            &cfg_with_min_validators(2),
+            pk('E'),
+            stake_setter('E', 0, 0),
+        )
         .unwrap();
     check([('D', 4), ('C', 3), ('B', 2), ('A', 1)], &candidates);
 
     // Go below max_validators of candidates.
     candidates
-        .update(&cfg_with_min_validators(1), pk('C'), stake_setter('C', 3, 0))
+        .update(
+            &cfg_with_min_validators(1),
+            pk('C'),
+            stake_setter('C', 3, 0),
+        )
         .unwrap();
     candidates
-        .update(&cfg_with_min_validators(1), pk('B'), stake_setter('B', 2, 0))
+        .update(
+            &cfg_with_min_validators(1),
+            pk('B'),
+            stake_setter('B', 2, 0),
+        )
         .unwrap();
     candidates
-        .update(&cfg_with_min_validators(1), pk('A'), stake_setter('A', 1, 0))
+        .update(
+            &cfg_with_min_validators(1),
+            pk('A'),
+            stake_setter('A', 1, 0),
+        )
         .unwrap();
     check([('D', 4)], &candidates);
 
@@ -190,19 +229,35 @@ fn test_candidates_0() {
     // adding candidates and stake.  This theoretically may be a situation
     // after chain configuration change so we need to support it.
     candidates
-        .update(&cfg_with_min_total_stake(20), pk('A'), stake_setter('A', 0, 3))
+        .update(
+            &cfg_with_min_total_stake(20),
+            pk('A'),
+            stake_setter('A', 0, 3),
+        )
         .unwrap();
     candidates
-        .update(&cfg_with_min_total_stake(20), pk('B'), stake_setter('B', 0, 2))
+        .update(
+            &cfg_with_min_total_stake(20),
+            pk('B'),
+            stake_setter('B', 0, 2),
+        )
         .unwrap();
     candidates
-        .update(&cfg_with_min_total_stake(20), pk('C'), stake_setter('C', 0, 3))
+        .update(
+            &cfg_with_min_total_stake(20),
+            pk('C'),
+            stake_setter('C', 0, 3),
+        )
         .unwrap();
     check([('D', 4), ('A', 3), ('C', 3), ('B', 2)], &candidates);
 
     // Increase stake.  Again, minimums are not checked.
     candidates
-        .update(&cfg_with_min_total_stake(20), pk('C'), stake_setter('C', 3, 4))
+        .update(
+            &cfg_with_min_total_stake(20),
+            pk('C'),
+            stake_setter('C', 3, 4),
+        )
         .unwrap();
     check([('C', 4), ('D', 4), ('A', 3), ('B', 2)], &candidates);
 
@@ -226,13 +281,21 @@ fn test_candidates_0() {
     check([('C', 4), ('D', 4), ('A', 3), ('B', 2)], &candidates);
 
     candidates
-        .update(&cfg_with_min_total_stake(10), pk('B'), stake_setter('B', 2, 3))
+        .update(
+            &cfg_with_min_total_stake(10),
+            pk('B'),
+            stake_setter('B', 2, 3),
+        )
         .unwrap();
     check([('C', 4), ('D', 4), ('A', 3), ('B', 3)], &candidates);
     // `C` is moved out of validators but incoming `B` candidate has enough
     // stake to meet min total stake limit.
     candidates
-        .update(&cfg_with_min_total_stake(10), pk('C'), stake_setter('C', 4, 2))
+        .update(
+            &cfg_with_min_total_stake(10),
+            pk('C'),
+            stake_setter('C', 4, 2),
+        )
         .unwrap();
     check([('D', 4), ('A', 3), ('B', 3), ('C', 2)], &candidates);
 }
@@ -282,10 +345,13 @@ impl TestCtx {
             .map(|c| (c.pubkey, c.stake.get()))
             .collect::<alloc::collections::BTreeMap<_, _>>();
 
-        let candidates =
-            Candidates::from_candidates(config.max_validators, candidates);
+        let candidates = Candidates::from_candidates(config.max_validators, candidates);
 
-        Self { config, candidates, by_key }
+        Self {
+            config,
+            candidates,
+            by_key,
+        }
     }
 
     /// Generates a test config.
@@ -303,8 +369,7 @@ impl TestCtx {
     /// configuration file.
     fn check(&self) {
         assert!(
-            self.candidates.candidates.len() >=
-                usize::from(self.config.min_validators.get()),
+            self.candidates.candidates.len() >= usize::from(self.config.min_validators.get()),
             "Violated min validators constraint: {} < {}",
             self.candidates.candidates.len(),
             self.config.min_validators.get(),
@@ -325,8 +390,9 @@ impl TestCtx {
         let count = self.candidates.candidates.len();
         let head_stake = self.candidates.head_stake;
 
-        let res =
-            self.candidates.update(&self.config, pubkey.clone(), |_| Ok(0));
+        let res = self
+            .candidates
+            .update(&self.config, pubkey.clone(), |_| Ok(0));
         self.check();
 
         if let Err(err) = res {
@@ -344,15 +410,12 @@ impl TestCtx {
                         .candidates
                         .get(usize::from(self.config.max_validators.get()))
                         .map_or(0, |c: &Candidate<_>| c.stake.get());
-                    assert!(
-                        head_stake - old_stake + new_stake <
-                            self.config.min_total_stake.get()
-                    );
+                    assert!(head_stake - old_stake + new_stake < self.config.min_total_stake.get());
                 }
                 NotEnoughValidators => {
                     assert!(
-                        self.candidates.candidates.len() <=
-                            usize::from(self.config.min_validators.get())
+                        self.candidates.candidates.len()
+                            <= usize::from(self.config.min_validators.get())
                     );
                 }
             }
@@ -385,10 +448,7 @@ impl TestCtx {
         } else {
             let entry = self.by_key.entry(pubkey.clone());
             let new = matches!(&entry, Entry::Vacant(_));
-            assert_eq!(
-                count + usize::from(new),
-                self.candidates.candidates.len()
-            );
+            assert_eq!(count + usize::from(new), self.candidates.candidates.len());
             if new {
                 assert!(head_stake <= self.candidates.head_stake);
             }
@@ -397,12 +457,7 @@ impl TestCtx {
     }
 
     /// Verifies failed attempt at updating candidate’s stake.
-    fn verify_update_error(
-        &self,
-        err: UpdateCandidateError,
-        pubkey: MockPubKey,
-        new_stake: u128,
-    ) {
+    fn verify_update_error(&self, err: UpdateCandidateError, pubkey: MockPubKey, new_stake: u128) {
         use super::UpdateCandidateError::*;
 
         match err {
@@ -425,19 +480,21 @@ impl TestCtx {
             .candidates
             .get(usize::from(self.config.max_validators.get()));
         let kicked_out = last.clone().map_or(false, |candidiate| {
-            candidiate <
-                &Candidate {
+            candidiate
+                < &Candidate {
                     pubkey,
                     stake: NonZeroU128::new(new_stake).unwrap(),
                 }
         });
 
-        let new_stake =
-            if kicked_out { last.unwrap().stake.get() } else { new_stake };
+        let new_stake = if kicked_out {
+            last.unwrap().stake.get()
+        } else {
+            new_stake
+        };
 
         assert!(
-            self.candidates.head_stake - old_stake + new_stake <
-                self.config.min_total_stake.get()
+            self.candidates.head_stake - old_stake + new_stake < self.config.min_total_stake.get()
         );
     }
 

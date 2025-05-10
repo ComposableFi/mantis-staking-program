@@ -96,12 +96,16 @@ pub enum Error {
 
 impl From<memory::OutOfMemory> for Error {
     #[inline]
-    fn from(_: memory::OutOfMemory) -> Self { Self::OutOfMemory }
+    fn from(_: memory::OutOfMemory) -> Self {
+        Self::OutOfMemory
+    }
 }
 
 impl From<crate::nodes::DecodeError> for Error {
     #[inline]
-    fn from(err: crate::nodes::DecodeError) -> Self { Self::BadRawNode(err) }
+    fn from(err: crate::nodes::DecodeError) -> Self {
+        Self::BadRawNode(err)
+    }
 }
 
 type Result<T, E = Error> = ::core::result::Result<T, E>;
@@ -122,14 +126,22 @@ macro_rules! proof {
 impl<A: memory::Allocator<Value = Value>> Trie<A> {
     /// Creates a new empty trie using given allocator.
     pub fn new(alloc: A) -> Self {
-        Self { root_ptr: None, root_hash: EMPTY_TRIE_ROOT, alloc }
+        Self {
+            root_ptr: None,
+            root_hash: EMPTY_TRIE_ROOT,
+            alloc,
+        }
     }
 
     /// Returns hash of the root node.
-    pub fn hash(&self) -> &CryptoHash { &self.root_hash }
+    pub fn hash(&self) -> &CryptoHash {
+        &self.root_hash
+    }
 
     /// Returns whether the trie is empty.
-    pub fn is_empty(&self) -> bool { self.root_hash == EMPTY_TRIE_ROOT }
+    pub fn is_empty(&self) -> bool {
+        self.root_hash == EMPTY_TRIE_ROOT
+    }
 
     /// Deconstructs the object into the individual parts — allocator, root
     /// pointer and root hash.
@@ -142,12 +154,12 @@ impl<A: memory::Allocator<Value = Value>> Trie<A> {
     /// It’s up to the caller to guarantee that the `root_ptr` and `root_hash`
     /// values are correct and correspond to nodes stored within the pool
     /// allocator `alloc`.
-    pub fn from_parts(
-        alloc: A,
-        root_ptr: Option<Ptr>,
-        root_hash: CryptoHash,
-    ) -> Self {
-        Self { root_ptr, root_hash, alloc }
+    pub fn from_parts(alloc: A, root_ptr: Option<Ptr>, root_hash: CryptoHash) -> Self {
+        Self {
+            root_ptr,
+            root_hash,
+            alloc,
+        }
     }
 
     /// Retrieves value at given key.
@@ -163,10 +175,7 @@ impl<A: memory::Allocator<Value = Value>> Trie<A> {
     ///
     /// Returns `None` if there’s no value at given key.  Returns an error if
     /// the value (or its ancestor) has been sealed.
-    pub fn prove(
-        &self,
-        key: &[u8],
-    ) -> Result<(Option<CryptoHash>, proof::Proof)> {
+    pub fn prove(&self, key: &[u8]) -> Result<(Option<CryptoHash>, proof::Proof)> {
         let (value, proof) = self.get_impl(key, true)?;
         Ok((value, proof.unwrap()))
     }
@@ -201,7 +210,10 @@ impl<A: memory::Allocator<Value = Value>> Trie<A> {
                     }
                 }
 
-                Node::Extension { key: ext_key, child } => {
+                Node::Extension {
+                    key: ext_key,
+                    child,
+                } => {
                     if key.strip_prefix(ext_key.into()) {
                         proof!(proof push proof::Item::extension(ext_key.len()).unwrap());
                         child
@@ -233,10 +245,7 @@ impl<A: memory::Allocator<Value = Value>> Trie<A> {
     }
 
     /// Returns all keys and values in a given subtrie.
-    pub fn get_subtrie<'a>(
-        &'a self,
-        key: &'a [u8],
-    ) -> Result<Vec<iter::Entry>> {
+    pub fn get_subtrie<'a>(&'a self, key: &'a [u8]) -> Result<Vec<iter::Entry>> {
         if self.is_empty() {
             Ok(Vec::new())
         } else {
@@ -257,11 +266,7 @@ impl<A: memory::Allocator<Value = Value>> Trie<A> {
         self.set_impl(key, value_hash)
     }
 
-    fn set_impl(
-        &mut self,
-        key: bits::Slice<'_>,
-        value_hash: &CryptoHash,
-    ) -> Result<()> {
+    fn set_impl(&mut self, key: bits::Slice<'_>, value_hash: &CryptoHash) -> Result<()> {
         let (ptr, hash) = set::Context::new(&mut self.alloc, key, value_hash)
             .set(self.root_ptr, &self.root_hash)?;
         self.root_ptr = Some(ptr);
@@ -305,11 +310,7 @@ impl<A: memory::Allocator<Value = Value>> Trie<A> {
     /// efficient).
     // TODO(mina86): Implement optimised version.
     // TODO(mina86): Add set_and_seal_with_proof
-    pub fn set_and_seal(
-        &mut self,
-        key: &[u8],
-        value_hash: &CryptoHash,
-    ) -> Result<()> {
+    pub fn set_and_seal(&mut self, key: &[u8], value_hash: &CryptoHash) -> Result<()> {
         let key = bits::Slice::from_bytes(key).ok_or(Error::KeyTooLong)?;
         self.set_impl(key, value_hash)?;
         self.seal_impl(key)
@@ -318,8 +319,7 @@ impl<A: memory::Allocator<Value = Value>> Trie<A> {
     /// Deletes value at given key.  Returns `false` if key was not found.
     pub fn del(&mut self, key: &[u8]) -> Result<bool> {
         let key = bits::Slice::from_bytes(key).ok_or(Error::KeyTooLong)?;
-        let res = del::Context::new(&mut self.alloc, key)
-            .del(self.root_ptr, &self.root_hash);
+        let res = del::Context::new(&mut self.alloc, key).del(self.root_ptr, &self.root_hash);
         match res {
             Ok(res) => {
                 let (ptr, hash) = res.unwrap_or((None, EMPTY_TRIE_ROOT));
@@ -380,7 +380,6 @@ impl<A: memory::Allocator<Value = Value>> Trie<A> {
         }
     }
 }
-
 
 #[cfg(test)]
 impl Trie<memory::test_utils::TestAllocator<Value>> {

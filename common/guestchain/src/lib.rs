@@ -19,6 +19,4 @@ pub use config::Config;
 pub use epoch::Epoch;
 pub use height::{BlockDelta, BlockHeight, HostDelta, HostHeight};
 pub use manager::ChainManager;
-pub use validators::{
-    BadFormat, PubKey, Signature, Signer, Validator, Verifier,
-};
+pub use validators::{BadFormat, PubKey, Signature, Signer, Validator, Verifier};

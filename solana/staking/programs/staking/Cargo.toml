@@ -1,12 +1,12 @@
 [package]
-name = "restaking_v2"
+name = "staking"
 version = "0.1.0"
 description = "Created with Anchor"
 edition = "2021"
 
 [lib]
 crate-type = ["cdylib", "lib"]
-name = "restaking_v2"
+name = "staking"
 
 [features]
 # added so that we can compile this along with `solana-ibc` with mocks features. Currently unused.
@@ -20,10 +20,11 @@ default = []
 [dependencies]
 anchor-lang = { workspace = true, features = ["init-if-needed"] }
 anchor-spl = { workspace = true, features = ["metadata"] }
-solana-ibc = { workspace = true, features = ["cpi"] }
+merkle-distributor = { workspace = true, features = ["cpi"] }
 solana-program.workspace = true
-solana-signature-verifier.workspace = true
-pyth-solana-receiver-sdk.workspace = true
+# solana-signature-verifier.workspace = true
+# pyth-solana-receiver-sdk.workspace = true
+bs58.workspace = true
 
 [dev-dependencies]
 anchor-client.workspace = true

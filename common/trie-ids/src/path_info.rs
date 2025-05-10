@@ -40,13 +40,13 @@ pub enum SequenceKind {
 }
 
 impl From<SequenceKind> for usize {
-    fn from(kind: SequenceKind) -> usize { kind as usize }
+    fn from(kind: SequenceKind) -> usize {
+        kind as usize
+    }
 }
 
 /// Error when converting IBC path into a trie key.
-#[derive(
-    Clone, Debug, PartialEq, Eq, derive_more::From, derive_more::Display,
-)]
+#[derive(Clone, Debug, PartialEq, Eq, derive_more::From, derive_more::Display)]
 pub enum Error {
     BadChannel(ibc::ChannelId),
     BadClient(ibc::ClientId),
@@ -177,9 +177,11 @@ impl PathInfo {
         make: impl FnOnce(crate::ClientIdx) -> TrieKey,
     ) -> Result<Self, Error> {
         match crate::ClientIdx::try_from(&client_id).map(make) {
-            Ok(key) => {
-                Ok(Self { key, client_id: Some(client_id), seq_kind: None })
-            }
+            Ok(key) => Ok(Self {
+                key,
+                client_id: Some(client_id),
+                seq_kind: None,
+            }),
             Err(_) => Err(client_id.into()),
         }
     }
@@ -189,10 +191,8 @@ impl PathInfo {
         port_id: ibc::PortId,
         channel_id: ibc::ChannelId,
     ) -> Result<Self, Error> {
-        let port_key =
-            crate::PortKey::try_from(&port_id).map_err(|_| port_id)?;
-        let channel_idx =
-            crate::ChannelIdx::try_from(&channel_id).map_err(|_| channel_id)?;
+        let port_key = crate::PortKey::try_from(&port_id).map_err(|_| port_id)?;
+        let channel_idx = crate::ChannelIdx::try_from(&channel_id).map_err(|_| channel_id)?;
         Ok(Self {
             key: TrieKey::new(tag, (port_key, channel_idx)),
             client_id: None,
@@ -205,8 +205,10 @@ impl PathInfo {
         port_id: ibc::PortId,
         channel_id: ibc::ChannelId,
     ) -> Result<Self, Error> {
-        Self::with_channel(Tag::NextSequence, port_id, channel_id)
-            .map(|info| Self { seq_kind: Some(seq_kind), ..info })
+        Self::with_channel(Tag::NextSequence, port_id, channel_id).map(|info| Self {
+            seq_kind: Some(seq_kind),
+            ..info
+        })
     }
 
     fn with_seq(
@@ -215,10 +217,8 @@ impl PathInfo {
         channel_id: ibc::ChannelId,
         seq: ibc::Sequence,
     ) -> Result<Self, Error> {
-        let port_key =
-            crate::PortKey::try_from(&port_id).map_err(|_| port_id)?;
-        let channel_idx =
-            crate::ChannelIdx::try_from(&channel_id).map_err(|_| channel_id)?;
+        let port_key = crate::PortKey::try_from(&port_id).map_err(|_| port_id)?;
+        let channel_idx = crate::ChannelIdx::try_from(&channel_id).map_err(|_| channel_id)?;
         Ok(Self {
             key: TrieKey::new(tag, ((port_key, channel_idx), u64::from(seq))),
             client_id: None,
@@ -226,7 +226,6 @@ impl PathInfo {
         })
     }
 }
-
 
 #[test]
 fn test_try_from_path() {
@@ -239,8 +238,7 @@ fn test_try_from_path() {
     {
         let want = Ok(PathInfo {
             key: TrieKey::from_bytes(want_key),
-            client_id: want_client
-                .then(|| ibc::ClientId::from_str("foo-bar-1").unwrap()),
+            client_id: want_client.then(|| ibc::ClientId::from_str("foo-bar-1").unwrap()),
             seq_kind: match want_seq {
                 0 => Some(SequenceKind::Send),
                 1 => Some(SequenceKind::Recv),

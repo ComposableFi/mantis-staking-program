@@ -14,9 +14,7 @@ type Result<T, E = borsh::maybestd::io::Error> = core::result::Result<T, E>;
 /// set of validators which can sign the block.  A new epoch is introduced by
 /// setting `next_epoch` field; epoch becomes current one starting from the
 /// following block.
-#[derive(
-    Clone, Debug, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize,
-)]
+#[derive(Clone, Debug, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize)]
 pub struct BlockHeader {
     /// Version of the structure.  At the moment always zero byte.
     version: crate::common::VersionZero,
@@ -69,9 +67,7 @@ pub struct BlockHeader {
 /// A single block of the guest blockchain.
 ///
 /// This is the block header bundled together with the next epoch if any.
-#[derive(
-    Clone, Debug, PartialEq, Eq, derive_more::Deref, derive_more::DerefMut,
-)]
+#[derive(Clone, Debug, PartialEq, Eq, derive_more::Deref, derive_more::DerefMut)]
 pub struct Block<PK> {
     /// The block header.
     #[deref]
@@ -112,10 +108,8 @@ where
         let timestamp_ns = NonZeroU64::deserialize_reader(reader)?;
         let state_root = CryptoHash::deserialize_reader(reader)?;
         let epoch_id = CryptoHash::deserialize_reader(reader)?;
-        let next_epoch =
-            Option::<crate::Epoch<PK>>::deserialize_reader(reader)?;
-        let next_epoch_commitment =
-            next_epoch.as_ref().map(crate::Epoch::calc_commitment);
+        let next_epoch = Option::<crate::Epoch<PK>>::deserialize_reader(reader)?;
+        let next_epoch_commitment = next_epoch.as_ref().map(crate::Epoch::calc_commitment);
         Ok(Self {
             header: BlockHeader {
                 version,
@@ -187,8 +181,7 @@ impl BlockHeader {
 
     /// Returns whether the block is a valid genesis block.
     pub fn is_genesis(&self) -> bool {
-        self.prev_block_hash == CryptoHash::DEFAULT &&
-            self.epoch_id == CryptoHash::DEFAULT
+        self.prev_block_hash == CryptoHash::DEFAULT && self.epoch_id == CryptoHash::DEFAULT
     }
 
     /// Calculates hash of the block.
@@ -224,8 +217,7 @@ impl BlockHeader {
             false => self.epoch_id.clone(),
             true => prev_block_hash.clone(),
         };
-        let next_epoch_commitment =
-            next_epoch.as_ref().map(crate::Epoch::calc_commitment);
+        let next_epoch_commitment = next_epoch.as_ref().map(crate::Epoch::calc_commitment);
         Ok(Block {
             header: Self {
                 version: crate::common::VersionZero,
@@ -268,7 +260,9 @@ impl<PK: crate::PubKey> Block<PK> {
 }
 
 impl Default for Fingerprint {
-    fn default() -> Self { Self([0; 72]) }
+    fn default() -> Self {
+        Self([0; 72])
+    }
 }
 
 impl Fingerprint {
@@ -304,14 +298,13 @@ impl Fingerprint {
 
     /// Returns the fingerprint as bytes slice.
     #[inline]
-    pub fn as_slice(&self) -> &[u8] { &self.0[..] }
+    pub fn as_slice(&self) -> &[u8] {
+        &self.0[..]
+    }
 
     /// Signs the fingerprint
     #[inline]
-    pub fn sign<PK: crate::PubKey>(
-        &self,
-        signer: &impl crate::Signer<PK>,
-    ) -> PK::Signature {
+    pub fn sign<PK: crate::PubKey>(&self, signer: &impl crate::Signer<PK>) -> PK::Signature {
         signer.sign(self.as_slice())
     }
 
@@ -451,15 +444,13 @@ fn test_signatures() {
     assert!(!fingerprint.verify(&MockPubKey(88), &signature, &()));
     assert!(!fingerprint.verify(&pk, &MockSignature((0, 0, 0), pk), &()));
 
-    let fingerprint =
-        Fingerprint::from_hash(&CryptoHash::test(66), height, &hash);
+    let fingerprint = Fingerprint::from_hash(&CryptoHash::test(66), height, &hash);
     assert!(!fingerprint.verify(&pk, &signature, &()));
 
     let fingerprint = Fingerprint::from_hash(&genesis, 66.into(), &hash);
     assert!(!fingerprint.verify(&pk, &signature, &()));
 
-    let fingerprint =
-        Fingerprint::from_hash(&genesis, height, &CryptoHash::test(66));
+    let fingerprint = Fingerprint::from_hash(&genesis, height, &CryptoHash::test(66));
     assert!(!fingerprint.verify(&pk, &signature, &()));
 }
 
@@ -472,10 +463,7 @@ fn test_borsh() {
 
     fn check<T>(obj: &T) -> alloc::vec::Vec<u8>
     where
-        T: core::fmt::Debug
-            + PartialEq
-            + borsh::BorshSerialize
-            + borsh::BorshDeserialize,
+        T: core::fmt::Debug + PartialEq + borsh::BorshSerialize + borsh::BorshDeserialize,
     {
         let serialised = borsh::to_vec(obj).unwrap();
         assert_eq!(obj, &T::try_from_slice(&serialised).unwrap());

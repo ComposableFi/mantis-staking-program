@@ -8,13 +8,7 @@ use crate::ibc;
 ///
 /// The events are logged in their borsh-serialised form.
 #[derive(
-    Clone,
-    Debug,
-    PartialEq,
-    Eq,
-    borsh::BorshSerialize,
-    borsh::BorshDeserialize,
-    derive_more::From,
+    Clone, Debug, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize, derive_more::From,
 )]
 pub enum Event<'a> {
     IbcEvent(ibc::IbcEvent),
@@ -27,13 +21,7 @@ pub enum Event<'a> {
 
 /// Event emitted once blockchain is implemented.
 #[derive(
-    Clone,
-    Debug,
-    PartialEq,
-    Eq,
-    borsh::BorshSerialize,
-    borsh::BorshDeserialize,
-    derive_more::From,
+    Clone, Debug, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize, derive_more::From,
 )]
 pub struct Initialised<'a> {
     /// Genesis block of the chain.
@@ -46,13 +34,7 @@ pub struct Initialised<'a> {
 /// signature is added a [`BlockSigned`] event is emitted.  Once quorum is
 /// reached, [`BlockFinalised`] event is emitted.
 #[derive(
-    Clone,
-    Debug,
-    PartialEq,
-    Eq,
-    borsh::BorshSerialize,
-    borsh::BorshDeserialize,
-    derive_more::From,
+    Clone, Debug, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize, derive_more::From,
 )]
 pub struct NewBlock<'a> {
     /// The new block.
@@ -71,13 +53,7 @@ pub struct NewBlock<'a> {
 /// validators is reached, in addition to this event [`BlockFinalised`] event is
 /// emitted.
 #[derive(
-    Clone,
-    Debug,
-    PartialEq,
-    Eq,
-    borsh::BorshSerialize,
-    borsh::BorshDeserialize,
-    derive_more::From,
+    Clone, Debug, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize, derive_more::From,
 )]
 pub struct BlockSigned {
     /// Hash of the block to which signature was added.
@@ -98,13 +74,7 @@ pub struct BlockSigned {
 
 /// Event emitted once a block is finalised.
 #[derive(
-    Clone,
-    Debug,
-    PartialEq,
-    Eq,
-    borsh::BorshSerialize,
-    borsh::BorshDeserialize,
-    derive_more::From,
+    Clone, Debug, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize, derive_more::From,
 )]
 pub struct BlockFinalised {
     /// Hash of the block that has been finalised.
@@ -119,13 +89,7 @@ pub struct BlockFinalised {
 
 /// Event emitted each time IBC client state is updated.
 #[derive(
-    Clone,
-    Debug,
-    PartialEq,
-    Eq,
-    borsh::BorshSerialize,
-    borsh::BorshDeserialize,
-    derive_more::From,
+    Clone, Debug, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize, derive_more::From,
 )]
 pub struct ClientStateUpdate<'a> {
     /// Client identifier which got updated.
@@ -146,7 +110,6 @@ impl Event<'_> {
 pub fn emit<'a>(event: impl Into<Event<'a>>) -> Result<(), String> {
     event.into().emit()
 }
-
 
 /// Defines Copy-on-Write wrapper for specified type.
 ///
@@ -205,20 +168,14 @@ macro_rules! impl_cow {
 
         impl core::fmt::Debug for $Type {
             #[inline]
-            fn fmt(
-                &self,
-                fmtr: &mut core::fmt::Formatter,
-            ) -> core::fmt::Result {
+            fn fmt(&self, fmtr: &mut core::fmt::Formatter) -> core::fmt::Result {
                 self.0.fmt(fmtr)
             }
         }
 
         impl core::fmt::Debug for $Boxed {
             #[inline]
-            fn fmt(
-                &self,
-                fmtr: &mut core::fmt::Formatter,
-            ) -> core::fmt::Result {
+            fn fmt(&self, fmtr: &mut core::fmt::Formatter) -> core::fmt::Result {
                 self.0.fmt(fmtr)
             }
         }
@@ -239,7 +196,6 @@ pub fn client_id(value: &crate::ibc::ClientId) -> CowClientId {
 pub fn bytes(value: &[u8]) -> alloc::borrow::Cow<'_, [u8]> {
     alloc::borrow::Cow::Borrowed(value)
 }
-
 
 #[cfg(test)]
 // insta uses open to read the snapshot file which is not available when running

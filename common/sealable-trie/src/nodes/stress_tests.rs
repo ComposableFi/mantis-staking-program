@@ -27,10 +27,7 @@ fn stress_test_raw_encoding_round_trip() {
 }
 
 /// Generates a random raw node representation in canonical representation.
-fn gen_random_raw_node(
-    rng: &mut impl rand::Rng,
-    bytes: &mut [u8; RawNode::SIZE],
-) {
+fn gen_random_raw_node(rng: &mut impl rand::Rng, bytes: &mut [u8; RawNode::SIZE]) {
     fn make_ref_canonical(bytes: &mut [u8]) {
         if bytes[0] & 0x40 == 0 {
             // Node reference.  Pointer can be non-zero.
@@ -88,14 +85,8 @@ fn stress_test_node_encoding_round_trip() {
 }
 
 /// Generates a random Node.
-fn gen_random_node<'a>(
-    rng: &mut impl rand::Rng,
-    buf: &'a mut [u8; 66],
-) -> Node<'a> {
-    fn rand_ref<'a>(
-        rng: &mut impl rand::Rng,
-        hash: &'a [u8; 32],
-    ) -> Reference<'a> {
+fn gen_random_node<'a>(rng: &mut impl rand::Rng, buf: &'a mut [u8; 66]) -> Node<'a> {
+    fn rand_ref<'a>(rng: &mut impl rand::Rng, hash: &'a [u8; 32]) -> Reference<'a> {
         let num = rng.gen::<u32>();
         if num < 0x8000_0000 {
             Reference::node(Ptr::new(num).ok().flatten(), hash.into())

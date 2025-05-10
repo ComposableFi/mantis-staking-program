@@ -54,13 +54,17 @@ define_proto!(Misbehaviour; test_misbehaviour; Self {
 impl From<Header> for ClientMessage {
     #[inline]
     fn from(msg: Header) -> Self {
-        Self { message: Some(client_message::Message::Header(msg)) }
+        Self {
+            message: Some(client_message::Message::Header(msg)),
+        }
     }
 }
 
 impl From<Misbehaviour> for ClientMessage {
     #[inline]
     fn from(msg: Misbehaviour) -> Self {
-        Self { message: Some(client_message::Message::Misbehaviour(msg)) }
+        Self {
+            message: Some(client_message::Message::Misbehaviour(msg)),
+        }
     }
 }

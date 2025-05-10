@@ -24,8 +24,7 @@ const STAKE_TOKEN_MINT_DECIMALS: u8 = 6;
 const MINT_AMOUNT: u64 = 1000000000000;
 const STAKE_AMOUNT: u64 = 100_000;
 
-const TOKEN_FEED_ID: &str =
-    "0xeaa020c61cc479712813461ce153894a96a6c00b21ed0cfc2798d1f9a9e9c94a";
+const TOKEN_FEED_ID: &str = "0xeaa020c61cc479712813461ce153894a96a6c00b21ed0cfc2798d1f9a9e9c94a";
 
 fn airdrop(client: &RpcClient, account: Pubkey, lamports: u64) -> Signature {
     let balance_before = client.get_balance(&account).unwrap();
@@ -55,11 +54,9 @@ fn restaking_test_deliver() -> Result<()> {
     let program = client.program(crate::ID).unwrap();
 
     let sol_rpc_client = program.rpc();
-    let _airdrop_signature =
-        airdrop(&sol_rpc_client, authority.pubkey(), lamports);
+    let _airdrop_signature = airdrop(&sol_rpc_client, authority.pubkey(), lamports);
 
-    let common_state =
-        Pubkey::find_program_address(&[crate::COMMON_SEED], &crate::ID).0;
+    let common_state = Pubkey::find_program_address(&[crate::COMMON_SEED], &crate::ID).0;
 
     /*
      * Creating Token Mint
@@ -72,7 +69,9 @@ fn restaking_test_deliver() -> Result<()> {
     let create_account_ix = create_account(
         &authority.pubkey(),
         &token_mint_key,
-        sol_rpc_client.get_minimum_balance_for_rent_exemption(82).unwrap(),
+        sol_rpc_client
+            .get_minimum_balance_for_rent_exemption(82)
+            .unwrap(),
         82,
         &anchor_spl::token::ID,
     );
@@ -86,9 +85,14 @@ fn restaking_test_deliver() -> Result<()> {
     )
     .expect("invalid mint instruction");
 
-    let create_token_acc_ix = spl_associated_token_account::instruction::create_associated_token_account(&authority.pubkey(), &authority.pubkey(), &token_mint_key, &anchor_spl::token::ID);
-    let associated_token_addr =
-        get_associated_token_address(&authority.pubkey(), &token_mint_key);
+    let create_token_acc_ix =
+        spl_associated_token_account::instruction::create_associated_token_account(
+            &authority.pubkey(),
+            &authority.pubkey(),
+            &token_mint_key,
+            &anchor_spl::token::ID,
+        );
+    let associated_token_addr = get_associated_token_address(&authority.pubkey(), &token_mint_key);
     let mint_ix = spl_token::instruction::mint_to(
         &anchor_spl::token::ID,
         &token_mint_key,
@@ -157,20 +161,13 @@ fn restaking_test_deliver() -> Result<()> {
     )
     .0;
 
-    let staker_receipt_token_account =
-        spl_associated_token_account::get_associated_token_address(
-            &authority.pubkey(),
-            &receipt_token_mint,
-        );
+    let staker_receipt_token_account = spl_associated_token_account::get_associated_token_address(
+        &authority.pubkey(),
+        &receipt_token_mint,
+    );
 
-    let trie =
-        Pubkey::find_program_address(&[solana_ibc::TRIE_SEED], &solana_ibc::ID)
-            .0;
-    let chain = Pubkey::find_program_address(
-        &[solana_ibc::CHAIN_SEED],
-        &solana_ibc::ID,
-    )
-    .0;
+    let trie = Pubkey::find_program_address(&[solana_ibc::TRIE_SEED], &solana_ibc::ID).0;
+    let chain = Pubkey::find_program_address(&[solana_ibc::CHAIN_SEED], &solana_ibc::ID).0;
 
     /*
         Update the token price
@@ -245,7 +242,9 @@ fn restaking_test_deliver() -> Result<()> {
             guest_chain_program: solana_ibc::ID,
             instruction: solana_program::sysvar::instructions::ID,
         })
-        .args(crate::instruction::Deposit { amount: STAKE_AMOUNT })
+        .args(crate::instruction::Deposit {
+            amount: STAKE_AMOUNT,
+        })
         .payer(authority.clone())
         .signer(&*authority)
         .send_with_spinner_and_config(RpcSendTransactionConfig {
@@ -265,14 +264,14 @@ fn restaking_test_deliver() -> Result<()> {
         .unwrap();
 
     assert_eq!(
-        (staker_receipt_token_acc_balance_after.ui_amount.unwrap() *
-            10_f64.powf(crate::RECEIPT_TOKEN_DECIMALS.into())) as u64,
+        (staker_receipt_token_acc_balance_after.ui_amount.unwrap()
+            * 10_f64.powf(crate::RECEIPT_TOKEN_DECIMALS.into())) as u64,
         STAKE_AMOUNT
     );
     assert_eq!(
-        ((staker_token_acc_balance_before.ui_amount.unwrap() -
-            staker_token_acc_balance_after.ui_amount.unwrap()) *
-            10_f64.powf(STAKE_TOKEN_MINT_DECIMALS.into()))
+        ((staker_token_acc_balance_before.ui_amount.unwrap()
+            - staker_token_acc_balance_after.ui_amount.unwrap())
+            * 10_f64.powf(STAKE_TOKEN_MINT_DECIMALS.into()))
         .round() as u64,
         STAKE_AMOUNT
     );
@@ -353,7 +352,9 @@ fn restaking_test_deliver() -> Result<()> {
             guest_chain_program: solana_ibc::ID,
             instruction: solana_program::sysvar::instructions::ID,
         })
-        .args(crate::instruction::Withdraw { amount: STAKE_AMOUNT / 2 })
+        .args(crate::instruction::Withdraw {
+            amount: STAKE_AMOUNT / 2,
+        })
         .payer(authority.clone())
         .signer(&*authority)
         .send_with_spinner_and_config(RpcSendTransactionConfig {
@@ -369,16 +370,16 @@ fn restaking_test_deliver() -> Result<()> {
         .unwrap();
 
     assert_eq!(
-        ((staker_receipt_token_acc_balance_before.ui_amount.unwrap() -
-            staker_receipt_token_acc_balance_after.ui_amount.unwrap()) *
-            10_f64.powf(crate::RECEIPT_TOKEN_DECIMALS.into()))
+        ((staker_receipt_token_acc_balance_before.ui_amount.unwrap()
+            - staker_receipt_token_acc_balance_after.ui_amount.unwrap())
+            * 10_f64.powf(crate::RECEIPT_TOKEN_DECIMALS.into()))
         .round() as u64,
         STAKE_AMOUNT / 2
     );
     assert_eq!(
-        ((staker_token_acc_balance_after.ui_amount.unwrap() -
-            staker_token_acc_balance_before.ui_amount.unwrap()) *
-            10_f64.powf(STAKE_TOKEN_MINT_DECIMALS.into()))
+        ((staker_token_acc_balance_after.ui_amount.unwrap()
+            - staker_token_acc_balance_before.ui_amount.unwrap())
+            * 10_f64.powf(STAKE_TOKEN_MINT_DECIMALS.into()))
         .round() as u64,
         STAKE_AMOUNT / 2
     );

@@ -19,7 +19,9 @@ pub trait PubKey:
     type Signature: Signature;
 
     fn as_bytes(&self) -> alloc::borrow::Cow<'_, [u8]>;
-    fn to_vec(&self) -> Vec<u8> { self.as_bytes().into_owned() }
+    fn to_vec(&self) -> Vec<u8> {
+        self.as_bytes().into_owned()
+    }
     fn from_bytes(bytes: &[u8]) -> Result<Self, BadFormat>;
 }
 
@@ -28,19 +30,16 @@ pub trait Signature:
     Clone + Eq + core::fmt::Debug + borsh::BorshSerialize + borsh::BorshDeserialize
 {
     fn as_bytes(&self) -> alloc::borrow::Cow<'_, [u8]>;
-    fn to_vec(&self) -> Vec<u8> { self.as_bytes().into_owned() }
+    fn to_vec(&self) -> Vec<u8> {
+        self.as_bytes().into_owned()
+    }
     fn from_bytes(bytes: &[u8]) -> Result<Self, BadFormat>;
 }
 
 /// Function verifying a signature.
 pub trait Verifier<PK: PubKey> {
     /// Verify signature for given message.
-    fn verify(
-        &self,
-        message: &[u8],
-        pubkey: &PK,
-        signature: &PK::Signature,
-    ) -> bool;
+    fn verify(&self, message: &[u8], pubkey: &PK, signature: &PK::Signature) -> bool;
 }
 
 /// Function generating signatures.
@@ -50,9 +49,7 @@ pub trait Signer<PK: PubKey> {
 }
 
 /// A validator
-#[derive(
-    Clone, Debug, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize,
-)]
+#[derive(Clone, Debug, PartialEq, Eq, borsh::BorshSerialize, borsh::BorshDeserialize)]
 pub struct Validator<PK> {
     /// Version of the structure.  Used to support forward-compatibility.  At
     /// the moment this is always zero.
@@ -67,16 +64,26 @@ pub struct Validator<PK> {
 
 impl<PK> Validator<PK> {
     pub fn new(pubkey: PK, stake: NonZeroU128) -> Self {
-        Self { version: crate::common::VersionZero, pubkey, stake }
+        Self {
+            version: crate::common::VersionZero,
+            pubkey,
+            stake,
+        }
     }
 
-    pub fn pubkey(&self) -> &PK { &self.pubkey }
+    pub fn pubkey(&self) -> &PK {
+        &self.pubkey
+    }
 
-    pub fn stake(&self) -> NonZeroU128 { self.stake }
+    pub fn stake(&self) -> NonZeroU128 {
+        self.stake
+    }
 }
 
 impl From<core::array::TryFromSliceError> for BadFormat {
-    fn from(_: core::array::TryFromSliceError) -> BadFormat { BadFormat }
+    fn from(_: core::array::TryFromSliceError) -> BadFormat {
+        BadFormat
+    }
 }
 
 #[cfg(any(test, feature = "test_utils"))]
@@ -99,7 +106,9 @@ pub(crate) mod test_utils {
     pub struct MockPubKey(pub u32);
 
     impl MockPubKey {
-        pub fn make_signer(&self) -> MockSigner { MockSigner(*self) }
+        pub fn make_signer(&self) -> MockSigner {
+            MockSigner(*self)
+        }
     }
 
     /// A mock implementation of a Signer.  Offers no security; intended for
@@ -205,18 +214,14 @@ pub(crate) mod test_utils {
     }
 
     impl super::Signer<MockPubKey> for MockSigner {
-        fn sign(
-            &self,
-            message: &[u8],
-        ) -> <MockPubKey as super::PubKey>::Signature {
+        fn sign(&self, message: &[u8]) -> <MockPubKey as super::PubKey>::Signature {
             MockSignature(short_fp(message), self.0)
         }
     }
 
     fn short_fp(message: &[u8]) -> (u32, u64, u32) {
         fn h32(hash: &lib::hash::CryptoHash) -> u32 {
-            let (bytes, _) =
-                stdx::split_array_ref::<4, 28, 32>(hash.as_array());
+            let (bytes, _) = stdx::split_array_ref::<4, 28, 32>(hash.as_array());
             u32::from_be_bytes(*bytes)
         }
 
