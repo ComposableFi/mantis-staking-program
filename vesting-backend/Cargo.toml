@@ -38,7 +38,7 @@ vesting = { path = "../solana/merkle-distributor", package = "merkle-distributor
 cosmrs = "0.10" # Adjust version as needed
 hex = "0.4"
 sha2 = "0.10"
-ring = "0.17.0"
+ring = "0.17.13"
 
 sp-core = { git = "https://github.com/paritytech/substrate", default-features = false, branch = "polkadot-v0.9.42", features = [
     "full_crypto",
