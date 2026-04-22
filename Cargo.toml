@@ -84,7 +84,7 @@ primitive-types = "0.12.2"
 prost = { version = "0.12.3", default-features = false }
 prost-build = { version = "0.12.3", default-features = false }
 pyth-solana-receiver-sdk ="0.1.0"
-rand = { version = "0.8.5" }
+rand = { version = "0.8.6" }
 reqwest = "0.12.3"
 # TODO(mina86): Change to "1" once we update the toolchain.  Building
 # with serde 1.0.204 breaks due to the use of ‘diagnostic’ attribute.
